@@ -52,6 +52,23 @@ def _guard_seed(seed):
         raise ValueError("QUAL seed sealed: refused in the observatory")
 
 
+def _clean(o):
+    """Replace non-finite floats with None, recursively.
+
+    Checkpoints must never carry Infinity/NaN: Python's json writes
+    them as bare Infinity tokens (invalid JSON, read back as inf),
+    which then poisons every future snapshot serialization. The
+    frontend already renders null as 'not visited' / skips it.
+    """
+    if isinstance(o, float) and (o != o or o in (float("inf"), float("-inf"))):
+        return None
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    return o
+
+
 class Engine:
     """Owns one Forest and steps it forever. All mutation under self.lock."""
 
@@ -88,6 +105,7 @@ class Engine:
         self.skip_tally = {}   # net_id -> lifetime slot-skips
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
+        self.lift = {}         # net_id -> consultation lift, last cycle
         # Fixed label-blind probe inputs for the cell inspector (no labels
         # are ever sent to the browser for these; activations only).
         _guard_seed(4242)
@@ -180,6 +198,20 @@ class Engine:
             for net in f.nets:
                 f.probe[net.id] = f._eval_consult(net, probe)
                 f.regime_probe.setdefault(regime, {})[net.id] = f.probe[net.id]
+            # Consultation lift: how much of this net's trained performance
+            # is owed to its connections. stripped = same net, same probe,
+            # messages removed. Positive = the connections earn their keep.
+            # Runs on the declared measurement budget, never training.
+            lift = {}
+            for nid in trained:
+                net = f.by_id[nid]
+                in_ids = frozenset(e.id for e in f._active_in(net.id))
+                if in_ids:
+                    stripped = f._eval_consult(net, probe, stripped=in_ids)
+                    lift[nid] = stripped - f.probe[net.id]
+                else:
+                    lift[nid] = 0.0
+            self.lift = lift
             self.science = self._science(regime, probe)
             self.science_cycle = f.cycle
             self.competence_history.append(
@@ -366,6 +398,9 @@ class Engine:
                 "skips": self.skip_tally.get(n.id, 0),
                 "in_msgs": in_delta.get(n.id, 0),
                 "out_msgs": out_delta.get(n.id, 0),
+                "lift": self.lift.get(n.id, 0.0),
+                "parent": getattr(n, "parent", None),
+                "born": getattr(n, "born_cycle", None),
             })
         edges = []
         for e in f.edges.values():
@@ -527,6 +562,7 @@ class Engine:
                 self.skip_tally = {}
                 self.prev_snaps = {}
                 self.net_status = {}
+                self.lift = {}
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
                 self._op("fresh", seed_start=seed)
@@ -590,10 +626,13 @@ class Engine:
                           for e in f.edges.values()},
                 "history": self.history[-HISTORY_CAP:],
                 "manifest": self.manifest}
-        self._ckpt_path(name).write_text(json.dumps(data), encoding="utf-8")
+        CKPT_DIR.mkdir(parents=True, exist_ok=True)
+        self._ckpt_path(name).write_text(json.dumps(_clean(data)),
+                                         encoding="utf-8")
 
     def _restore_checkpoint(self, name):
-        data = json.loads(self._ckpt_path(name).read_text(encoding="utf-8"))
+        data = _clean(json.loads(self._ckpt_path(name).read_text(
+            encoding="utf-8")))
         init = data["init"]
         self.nets_n, self.hidden = init["nets"], init["hidden"]
         self.capacity = data["capacity"]

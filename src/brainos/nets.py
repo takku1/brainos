@@ -73,6 +73,28 @@ class TinyNet:
     def n_params(self):
         return self.n_in * self.n_hidden + 2 * self.n_hidden + 1 + self.n_in
 
+    def grow(self, n_new, seed):
+        """Add hidden units (value-gated by the caller, never blind).
+
+        Newcomers start small and quiet: input weights near zero,
+        biases zero, output weights near zero, so growth perturbs the
+        current function minimally and training decides whether the
+        capacity earns its keep. Counters are untouched: growth is a
+        structural change, not training.
+        """
+        import random
+        if n_new <= 0:
+            raise ValueError("growth must add units")
+        rng = random.Random(seed)
+        lim = 0.01 * (6.0 / (self.n_in + self.n_hidden)) ** 0.5
+        for _ in range(n_new):
+            self.w1.append([rng.uniform(-lim, lim)
+                            for _ in range(self.n_in)])
+            self.b1.append(0.0)
+            self.w2.append(rng.uniform(-lim, lim))
+        self.n_hidden += n_new
+        return self.n_hidden
+
     def gains(self):
         return [_sigmoid(m) for m in self.mask]
 
@@ -162,13 +184,14 @@ class TinyNet:
         return {"w1": [list(r) for r in self.w1], "b1": list(self.b1),
                 "w2": list(self.w2), "b2": self.b2,
                 "mask": list(self.mask), "experience": self.experience,
-                "flops": self.flops}
+                "flops": self.flops, "n_hidden": self.n_hidden}
 
     def restore(self, snap):
         self.w1 = [list(r) for r in snap["w1"]]
         self.b1 = list(snap["b1"])
         self.w2 = list(snap["w2"])
         self.b2 = snap["b2"]
+        self.n_hidden = snap.get("n_hidden", len(snap["w2"]))
         self.mask = list(snap["mask"])
         # Conservation: rollback restores model state, never erases the
         # expenditure that produced the rejected candidate.

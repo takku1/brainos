@@ -82,7 +82,7 @@ a{color:var(--teal)}
 <i style="background:var(--blue)"></i>g2-focus
 <i style="background:var(--lav)"></i>balanced
 <i style="background:var(--amber)"></i>unfocused
-&nbsp;· dashed ring = compute share · dot = msg in flight<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now</div></div>
+&nbsp;· dashed ring = compute share · dot = msg in flight<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift (messages measurably help)</div></div>
 <aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Click a network or connection.</p></div></aside>
 </main>
 <div id="env">
@@ -190,12 +190,14 @@ S.parts.forEach(p=>{p.t+=0.012;if(p.t<0)return;const e=emap[p.e];if(!e||!e._x1)r
 const x=e._x1+(e._x2-e._x1)*p.t,y=e._y1+(e._y2-e._y1)*p.t;
 ctx.fillStyle=C.mint;ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();});
 // nodes
+const maxL=Math.max(...s.nets.map(n=>Math.abs(n.lift||0)),1e-9);
 s.nets.forEach(n=>{if(!vis.has(n.id))return;const p=S.pos[n.id],col=specColor(n.gains);
 const r=12+14*n.size_norm,pu=S.pulse[n.id]||0;S.pulse[n.id]=pu*0.94;
 ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=col;ctx.globalAlpha=0.35+0.4*n.flops_share*5;ctx.lineWidth=1;
 ctx.beginPath();ctx.arc(p.x,p.y,r+7,0,7);ctx.stroke();ctx.restore();
 ctx.globalAlpha=0.14+0.1*pu;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();ctx.globalAlpha=1;
 ctx.strokeStyle=col;ctx.lineWidth=S.sel===n.id?2.5:1;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();
+if((n.lift||0)>0.02*maxL){ctx.save();ctx.strokeStyle=C.mint;ctx.globalAlpha=0.65*(n.lift/maxL);ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,r+4,0,7);ctx.stroke();ctx.restore();}
 if(n.status==="starving"){ctx.save();ctx.setLineDash([2,3]);ctx.strokeStyle=C.amber;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,r+13,0,7);ctx.stroke();ctx.restore();}
 else if(n.status==="skipped-budget"){ctx.save();ctx.setLineDash([2,4]);ctx.strokeStyle="#8497ad";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,r+13,0,7);ctx.stroke();ctx.restore();}
 if(pu>0.05){ctx.globalAlpha=pu*0.7;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,r*0.5,0,7);ctx.fill();ctx.globalAlpha=1;}
@@ -253,6 +255,8 @@ el.innerHTML=`<h2>CELL ${n.id.toUpperCase()}</h2>
 <div class="kv"><span>state</span><b style="color:${stColor}">${n.status}${n.status==="learning"?" · training this cycle":n.status==="skipped-budget"?" · slot refused":n.status==="starving"?` · idle ${n.idle_cycles}cyc`:""}</b></div>
 <div class="kv"><span>held-probe MSE</span><b>${isFinite(n.mse)?n.mse.toFixed(4):"–"}</b></div>
 <div class="kv"><span>Thompson ρ (contribution)</span><b>${n.rho.toExponential(2)}</b></div>
+<div class="kv"><span>consultation lift</span><b>${(n.lift||0)>=0?"+":""}${(n.lift||0).toFixed(4)}${n.lift>1e-9?" · connections earn their keep":n.lift<-1e-9?" · connections currently hurt":" · no measured help"}</b></div>
+<div class="kv"><span>lineage</span><b>${n.parent?("spawn of "+String(n.parent).toUpperCase()+" @cycle "+n.born):"founder — no spawning mechanism in the engine yet, so no new nodes appear"}</b></div>
 <div class="kv"><span>parameters</span><b>${n.params}</b></div>
 <div class="kv"><span>compute spent</span><b>${fmt(n.flops)} (${(n.flops_share*100).toFixed(1)}%)</b></div>
 <div class="kv"><span>experience</span><b>${fmt(n.experience)} samples</b></div>

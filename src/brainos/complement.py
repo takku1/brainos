@@ -19,7 +19,9 @@ must separate these before any claim about the forest is trusted.
 """
 import math
 
-__all__ = ["pearson", "mean_offdiag", "error_report"]
+__all__ = ["pearson", "mean_offdiag", "error_report",
+           "complementarity_index", "routing_index",
+           "compositional_index", "developmental_index"]
 
 
 def pearson(a, b):
@@ -67,12 +69,51 @@ def error_report(errs):
 
 
 def complementarity_index(best_solo_mse, deploy_mse, oracle_mse):
-    """Fraction of the oracle advantage captured without labels.
+    """ROUTING complementarity: fraction of the oracle advantage
+    captured by selecting between experts without labels.
 
     1.0: deployable routing matches the oracle. 0.0: routing adds
     nothing over the best solo net. Negative: routing hurts.
+    This is the frozen 1B-C metric. It cannot see joint features:
+    on the product control (y=x1*x2) it reads ~0 even though the
+    combined information solves the task. That limit is why
+    routing, compositional, and developmental complementarity are
+    three separate quantities.
     """
     gap = best_solo_mse - oracle_mse
     if gap <= 0:
         return 0.0
     return (best_solo_mse - deploy_mse) / gap
+
+
+routing_index = complementarity_index
+
+
+def compositional_index(best_solo_mse, joint_mse, oracle_mse):
+    """COMPOSITIONAL complementarity: fraction of the oracle gap
+    captured by a JOINT predictor trained on combined information.
+
+    Same scale as routing, different deployable: the joint model may
+    synthesize features no solo net holds (e.g. the product of two
+    views). Registered for future composition experiments; NOT part
+    of the frozen 1B-C gates.
+    """
+    gap = best_solo_mse - oracle_mse
+    if gap <= 0:
+        return 0.0
+    return (best_solo_mse - joint_mse) / gap
+
+
+def developmental_index(baseline_mse, taught_mse, oracle_mse):
+    """DEVELOPMENTAL complementarity: fraction of the oracle gap
+    closed by one cell improving another (teaching/transfer).
+
+    baseline: the student's solo MSE before contact. taught: the
+    same student's solo MSE after learning from a peer, measured
+    alone (no consultation at scoring time). Registered for future
+    peer-teaching experiments; NOT part of the frozen 1B-C gates.
+    """
+    gap = baseline_mse - oracle_mse
+    if gap <= 0:
+        return 0.0
+    return (baseline_mse - taught_mse) / gap

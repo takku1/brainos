@@ -32,7 +32,9 @@ class Runtime:
         self.scheduler = Scheduler(self.store, self.budgets, self.budget_id,
                                    principal, clock)
         self.scheduler.medium = Medium()
-        self.lifecycle = Lifecycle(self.store, self.scheduler, clock)
+        self.lifecycle = Lifecycle(self.store, self.scheduler, clock,
+                                   authority=self.authority,
+                                   principal=principal)
 
     def close(self):
         self.store.close()

@@ -84,7 +84,8 @@ class Forest:
     def __init__(self, store, authority, budgets, budget_id, principal,
                  seed=11, n_nets=8, hidden=6, arm="F0", epochs_per_slot=6,
                  lr=0.05, edge_mode="none", clock=time.time,
-                 measure_bid=None):
+                 measure_bid=None, seasons=None, growth=False,
+                 growth_units=2, growth_min_samples=3):
         self.store = store
         self.authority = authority
         self.budgets = budgets
@@ -105,8 +106,14 @@ class Forest:
         self.lr = lr
         self.clock = clock
         self.edge_mode = edge_mode
-        self.seasons = Seasons()
-        self.nets = [TinyNet("n%d" % i, 4, hidden, seed * 100 + i)
+        self.seasons = seasons if seasons is not None else Seasons()
+        if isinstance(hidden, (list, tuple)):
+            if len(hidden) != n_nets:
+                raise ValueError("hidden list must match n_nets")
+            hiddens = list(hidden)
+        else:
+            hiddens = [hidden] * n_nets
+        self.nets = [TinyNet("n%d" % i, 4, hiddens[i], seed * 100 + i)
                      for i in range(n_nets)]
         self.by_id = {n.id: n for n in self.nets}
         self.edges = {}
@@ -126,6 +133,13 @@ class Forest:
         self.cycle = 0
         self.measure_flops = 0
         self.gains = GainPerCost()  # diagnostic magnitude-per-cost ledger
+        # Evidence-gated growth (E5, experimental, default OFF): a net
+        # that demonstrates sustained positive gain per flop may earn
+        # capacity. Growth is a licensed structural change, never a
+        # reward for complexity: failed growth rolls back.
+        self.growth = growth
+        self.growth_units = growth_units
+        self.growth_min_samples = growth_min_samples
         self._regime_counts = {}  # regime -> occurrences (freshness salt)
         self._stale = {}  # edge id -> previous-block probe sender outputs
 
@@ -271,8 +285,12 @@ class Forest:
             finally:
                 # Completed work is charged even when the candidate is
                 # rejected; the reservation is atomic (charge-or-release).
+                # Every successful charge is journaled, so the ledger
+                # always reconciles against journaled causes.
                 try:
                     self.budgets.charge(hold, {"flops": int(reserved)})
+                    self._journal("spent", what="edge-candidate",
+                                  flops=int(reserved))
                 except Refused:
                     try:
                         self.budgets.release(hold)
@@ -339,6 +357,8 @@ class Forest:
         finally:
             try:
                 self.budgets.charge(hold, {"flops": int(reserved)})
+                self._journal("spent", what="edge-revalidate",
+                              flops=int(reserved))
             except Refused:
                 try:
                     self.budgets.release(hold)
@@ -388,6 +408,8 @@ class Forest:
         finally:
             try:
                 self.budgets.charge(hold, cost)
+                self._journal("spent", what="cell-train",
+                              flops=int(cost["flops"]))
             except Refused:
                 try:
                     self.budgets.release(hold)
@@ -431,8 +453,20 @@ class Forest:
         salt = self._regime_counts.get(regime, 0)
         self._regime_counts[regime] = salt + 1
         train, probe = self.seasons.train_block(regime, seed, salt=salt)
+        self.run_custom_cycle(train, probe, regime=regime)
+
+    def run_custom_cycle(self, train, probe, regime="custom",
+                         trainees=None):
+        """One developmental cycle on a caller-supplied block.
+
+        The asymmetry harness (1B-C) uses this to give different nets
+        different blocks, views, or schedules. trainees=None selects
+        via _pick; otherwise exactly those net ids train. Groups here
+        are exposure schedules, never permanent specialist identities.
+        """
         self.phase1(train, probe)
-        for nid in self._pick():
+        picked = self._pick() if trainees is None else list(trainees)
+        for nid in picked:
             net = self.by_id[nid]
             delta, _, ran = self._train_slot(net, train, probe)
             if not ran:
@@ -445,7 +479,63 @@ class Forest:
             self.regime_probe.setdefault(regime, {})[nid] = self.probe[nid]
             self.last_trained[nid] = self.cycle
             self.slot_counts[nid] += 1
+        if self.growth:
+            self.consider_growth(train, probe)
         self.cycle += 1
+
+    def consider_growth(self, train, probe):
+        """Evidence-gated capacity growth. A net earns new units only
+        with sustained positive gain per flop, a funded reservation,
+        an operation-bound permit, and a probe win after growing.
+        Failed growth restores size (counters conserved)."""
+        for net in self.nets:
+            exp = self.gains.expected(net.id)
+            if exp is None or exp <= 0:
+                continue
+            if self.gains.samples.get(net.id, 0) < self.growth_min_samples:
+                continue
+            # Declared price: two trial epochs at post-growth width,
+            # so the ledger covers the counter increments the trial
+            # causes even when growth is rolled back.
+            new_params = (net.n_params()
+                          + self.growth_units * (net.n_in + 2))
+            price = {"flops": int(2 * max(1, len(train)) * new_params)}
+            try:
+                hold = self.budgets.hold(self.budget_id, self.principal,
+                                         price)
+            except Refused:
+                self._journal("growth-skipped-budget", net=net.id)
+                continue
+            snap = net.snapshot()
+            before = self._eval_consult(net, probe)
+            net.grow(self.growth_units,
+                     seed=edge_seed(self.cycle, net.id))
+            net.train(train, 2, self.lr)
+            after = self._eval_consult(net, probe)
+            try:
+                self.budgets.charge(hold, price)
+                self._journal("spent", what="cell-growth",
+                              flops=int(price["flops"]))
+            except Refused:
+                try:
+                    self.budgets.release(hold)
+                except Refused:
+                    pass
+                net.restore(snap)
+                self._journal("growth-skipped-budget", net=net.id,
+                              reason="charge-refused")
+                continue
+            if after < before:
+                tok = self._permit(net.id, "grow-cell")
+                self.authority.check(tok, self.principal, "lifecycle",
+                                     net.id, "grow-cell")
+                self._journal("grown", net=net.id, before=before,
+                              after=after,
+                              hidden=net.n_hidden)
+            else:
+                net.restore(snap)
+                self._journal("growth-held", net=net.id, before=before,
+                              after=after)
 
     # -- label-blind deployment routing --------------------------------
     def deploy_choice(self, regime=None):

@@ -45,6 +45,39 @@ class Scheduler:
         self.edges[(edge.source, edge.target)] = edge
         self.store.event("edge-added", source=edge.source, target=edge.target)
 
+    def detach(self, cell_id):
+        """Remove a cell with its heap entries and incident edges.
+
+        Returns {"edges": {(s, t): edge}} for archival. Heap entries
+        are purged so dormant cells leave no stale deadlines.
+        """
+        import heapq
+        cell = self.cells.pop(cell_id, None)
+        if cell is None:
+            from .contracts import Refused
+            raise Refused("no such scheduled cell")
+        kept = [(d, s, c) for d, s, c in self._heap if c != cell_id]
+        dropped = len(self._heap) - len(kept)
+        self._heap = kept
+        heapq.heapify(self._heap)
+        incident = {k: e for k, e in self.edges.items()
+                    if k[0] == cell_id or k[1] == cell_id}
+        for k in incident:
+            del self.edges[k]
+        self.store.event("cell-detached", cell=cell_id,
+                         heap_dropped=dropped,
+                         edges=[list(k) for k in incident])
+        return {"cell": cell, "edges": incident,
+                "heap_dropped": dropped}
+
+    def attach(self, cell, edges=None):
+        """Re-schedule a cell with its incident edges. Inverse of detach."""
+        self.add_cell(cell)
+        for key, edge in (edges or {}).items():
+            self.edges[key] = edge
+            self.store.event("edge-added", source=key[0], target=key[1],
+                             restored=True)
+
     def _push(self, cell_id, due):
         self._seq += 1
         heapq.heappush(self._heap, (due, self._seq, cell_id))
