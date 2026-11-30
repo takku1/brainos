@@ -1,0 +1,402 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>BrainOS — Live Developmental Observatory</title>
+<style>
+:root{--bg:#0c1420;--panel:#101c2c;--line:#354454;--txt:#aebed0;
+--teal:#5bd4bc;--lav:#b49af5;--blue:#8b9bf5;--amber:#e5b76c;--mint:#a1ffe1;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:13px/1.45 ui-sans-serif,system-ui,sans-serif;
+max-width:1180px;margin:0 auto;padding:10px 14px 30px}
+header{display:flex;align-items:center;gap:14px;padding:8px 2px;flex-wrap:wrap}
+header h1{font-size:15px;letter-spacing:2px;color:#ededef}
+header h1 span{color:var(--teal)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.dot.paused{background:var(--amber)}
+.stat b{color:#ededef;font-size:15px}
+.stat small{display:block;font-size:10px;letter-spacing:1px;color:#8497ad}
+#views{display:flex;gap:6px;margin:6px 0}
+#views button{background:var(--panel);color:var(--txt);border:1px solid var(--line);
+border-radius:5px;padding:4px 14px;cursor:pointer;font-size:12px;letter-spacing:1px}
+#views button.on{border-color:var(--teal);color:var(--mint)}
+main{display:flex;gap:10px;min-height:480px}
+#stage{flex:1;position:relative;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#graph{width:100%;height:520px;display:block;cursor:pointer}
+#legend{position:absolute;left:10px;top:8px;font-size:10px;color:#8497ad;background:rgba(12,20,32,.8);padding:6px 9px;border-radius:5px}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px}
+aside{width:300px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow:auto;max-height:522px}
+aside h2{font-size:12px;letter-spacing:1.5px;color:#ededef;margin-bottom:6px}
+aside h3{font-size:11px;letter-spacing:1px;color:#8497ad;margin:10px 0 4px}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:1px 0}
+.kv b{color:#ededef;font-weight:600}
+.bars div{display:flex;align-items:center;gap:6px;font-size:11px}
+.bars .bar{height:8px;background:var(--teal);border-radius:2px}
+#env{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;background:var(--panel);
+border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+#env button,#env select,#env input{background:#0c1420;color:var(--txt);border:1px solid var(--line);
+border-radius:5px;padding:4px 10px;font-size:12px}
+#env button:hover{border-color:var(--teal);color:var(--mint)}
+#env button.warn:hover{border-color:var(--amber);color:var(--amber)}
+#env label{font-size:11px;color:#8497ad}
+#bottom{display:flex;gap:10px}
+#tlwrap{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px}
+#timeline{width:100%;height:110px;display:block}
+#feedwrap{width:340px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+#feedwrap h2{font-size:11px;letter-spacing:1.5px;color:#ededef;margin-bottom:4px}
+#feed{list-style:none;max-height:180px;overflow:auto;font-size:12px}
+#feed li{padding:3px 0;border-bottom:1px dotted #22303f}
+#feed li.op{color:var(--amber)}
+#feed li .t{color:#8497ad;font-size:11px;margin-right:6px}
+.note{font-size:11px;color:#8497ad;margin-top:6px}
+#sciencepanel{position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg);display:none}
+#sciencepanel h2{font-size:12px;letter-spacing:1.5px;color:var(--mint);margin:12px 0 6px}
+#sciencepanel h2:first-child{margin-top:0}
+#sciencepanel table{border-collapse:collapse;font-size:11px;margin:4px 0 6px}
+#sciencepanel th,#sciencepanel td{border:1px solid #22303f;padding:3px 8px;text-align:right}
+#sciencepanel th{color:#8497ad;font-weight:600;text-align:center}
+#sciencepanel td.c{text-align:center}
+#sciencepanel details{font-size:11px;color:#8497ad;margin:3px 0}
+#sciencepanel summary{cursor:pointer;color:var(--teal)}
+a{color:var(--teal)}
+</style></head>
+<body>
+<header>
+<h1>BRAINOS <span>/ OBSERVATORY</span></h1>
+<div class="dot" id="rundot"></div><div class="stat"><b id="runstate">…</b><small>STATUS</small></div>
+<div class="stat"><b id="mPop">–</b><small>POPULATION</small></div>
+<div class="stat"><b id="mComp">–</b><small>COMPUTE</small></div>
+<div class="stat"><b id="mSeason">–</b><small>SEASON</small></div>
+<div class="stat"><b id="mCycle">–</b><small>CYCLE</small></div>
+<div class="stat"><b id="mMse">–</b><small>AVG HELD-PROBE MSE</small></div>
+<div class="stat"><b id="mEdges">–</b><small>ACTIVE EDGES</small></div>
+<div class="stat"><b id="mMsg">–</b><small>MSGS / CYCLE</small></div>
+</header>
+<div id="views">
+<button data-v="forest" class="on">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button>
+</div>
+<main>
+<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel"></div>
+<div id="legend">DEVELOPMENTAL GRAPH
+<i style="background:var(--teal)"></i>g1-focus
+<i style="background:var(--blue)"></i>g2-focus
+<i style="background:var(--lav)"></i>balanced
+<i style="background:var(--amber)"></i>unfocused
+&nbsp;· dashed ring = compute share · dot = msg in flight</div></div>
+<aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Click a network or connection.</p></div></aside>
+</main>
+<div id="env">
+<button id="bPause">Pause</button><button id="bStep">Step</button>
+<label>speed <input id="bSpeed" type="range" min="0.5" max="10" step="0.5" value="1" style="width:90px"> <span id="speedv">1×</span></label>
+<label>season <select id="bRegime"><option value="">auto</option><option>stationary</option><option>g1-season</option><option>g2-season</option><option>shifted</option></select></label>
+<button id="bTop">+1M flops</button>
+<button id="bSave">Save ckpt</button><button id="bRestore">Restore</button>
+<button id="bReplay" title="Rebuild from manifest init and re-execute recorded cycle sequence">Replay</button>
+<button id="bFresh" class="warn">Fresh pop</button>
+<span class="note">Every control is journaled as an operator-* event.</span>
+</div>
+<div id="bottom">
+<div id="tlwrap"><canvas id="timeline"></canvas>
+<div class="note">avg held-probe MSE (teal) · active edges (lavender) · msgs/cycle (mint). Held-probe only — QUAL-sealed oracle bounds are never displayed.</div></div>
+<div id="feedwrap"><h2>DEVELOPMENTAL EVENT STREAM</h2><ul id="feed"></ul></div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const C={teal:"#5bd4bc",lav:"#b49af5",blue:"#8b9bf5",amber:"#e5b76c",mint:"#a1ffe1"};
+let S={snap:null,view:"forest",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set()};
+function specColor(g){const g1=g[0]+g[1],g2=g[2]+g[3],m=Math.max(...g);
+if(m<0.55)return C.amber;if(g1-g2>0.15)return C.teal;if(g2-g1>0.15)return C.blue;return C.lav;}
+function fmt(n){if(n==null||!isFinite(n))return "–";if(Math.abs(n)>=1e6)return (n/1e6).toFixed(1)+"M";
+if(Math.abs(n)>=1e3)return (n/1e3).toFixed(1)+"k";return (+n).toFixed(3);}
+const cv=$("graph"),ctx=cv.getContext("2d");
+function sizeCanvas(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=520*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+addEventListener("resize",sizeCanvas);sizeCanvas();
+function ensureNodes(snap){const W=cv.getBoundingClientRect().width,H=520;
+snap.nets.forEach((n,i)=>{if(!S.pos[n.id]){const a=2*Math.PI*i/snap.nets.length-Math.PI/2;
+S.pos[n.id]={x:W/2+150*Math.cos(a),y:H/2+120*Math.sin(a)};S.vel[n.id]={x:0,y:0};S.pulse[n.id]=0;}});}
+// live snapshot stream
+const es=new EventSource("/api/stream");
+es.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.type==="snapshot")onSnap(m.snapshot);};
+async function onSnap(snap){S.snap=snap;ensureNodes(snap);
+if(S.view==="science")renderScience();
+snap.trained.forEach(id=>S.pulse[id]=1);
+snap.edges.forEach(e=>{if(e.delta>0)for(let k=0;k<Math.min(3,1+(e.delta/2000|0));k++)
+S.parts.push({e:e.id,t:-k*0.25});});
+updateHeader(snap);renderFeed(snap);renderInspector();drawTimeline();}
+es.onerror=()=>{$("runstate").textContent="disconnected";};
+function updateHeader(s){$("runstate").textContent=s.running?("running · "+s.speed+"×"):"paused";
+$("rundot").className="dot"+(s.running?"":" paused");
+$("mPop").textContent=s.nets.length+" cells";$("mComp").textContent=s.metrics.compute_pct.toFixed(1)+"%";
+$("mSeason").textContent=s.pinned||s.regime;$("mCycle").textContent=String(s.cycle).padStart(2,"0");
+$("mMse").textContent=isFinite(s.metrics.avg_mse)?s.metrics.avg_mse.toFixed(4):"–";
+$("mEdges").textContent=s.metrics.active_edges;$("mMsg").textContent=fmt(s.metrics.deliveries);}
+// stable force layout: springs on real edges, weak centering, heavy damping
+function tickLayout(){const s=S.snap;if(!s)return;const W=cv.getBoundingClientRect().width,H=520;
+const ids=s.nets.map(n=>n.id);
+for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=S.pos[ids[i]],b=S.pos[ids[j]];
+let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||1;const f=Math.min(4,900/(d*d));
+S.vel[ids[i]].x+=dx/d*f;S.vel[ids[i]].y+=dy/d*f;S.vel[ids[j]].x-=dx/d*f;S.vel[ids[j]].y-=dy/d*f;}
+s.edges.forEach(e=>{const a=S.pos[e.source],b=S.pos[e.target];if(!a||!b)return;
+const rest=e.state==="active"?150:220;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+const f=(d-rest)*0.004;S.vel[e.source].x+=dx/d*f*10;S.vel[e.source].y+=dy/d*f*10;
+S.vel[e.target].x-=dx/d*f*10;S.vel[e.target].y-=dy/d*f*10;});
+ids.forEach(id=>{const p=S.pos[id],v=S.vel[id];
+v.x+=(W/2-p.x)*0.002;v.y+=(H/2-p.y)*0.002;v.x*=0.86;v.y*=0.86;
+p.x=Math.max(40,Math.min(W-40,p.x+v.x));p.y=Math.max(40,Math.min(H-40,p.y+v.y));});}
+function visibleIds(){const s=S.snap;if(!s)return new Set();
+if(S.view==="circuit"&&S.sel){const keep=new Set([S.sel]);
+s.edges.forEach(e=>{if(e.source===S.sel)keep.add(e.target);if(e.target===S.sel)keep.add(e.source);});return keep;}
+return new Set(s.nets.map(n=>n.id));}
+function drawGrid(W,H){ctx.strokeStyle="#354454";ctx.lineWidth=0.4;ctx.globalAlpha=0.3;ctx.beginPath();
+for(let x=0;x<W;x+=23){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<H;y+=18){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();ctx.globalAlpha=1;}
+function draw(){requestAnimationFrame(draw);const s=S.snap;if(!s||S.view==="science")return;
+tickLayout();const W=cv.getBoundingClientRect().width,H=520;
+ctx.clearRect(0,0,W,H);drawGrid(W,H);
+if(S.view==="cell"){drawCell(W,H);return;}
+const vis=visibleIds(),byId={};s.nets.forEach(n=>byId[n.id]=n);
+const maxC=Math.max(...s.edges.map(e=>e.contrib),1e-9);
+// edges
+s.edges.forEach(e=>{if(!vis.has(e.source)||!vis.has(e.target))return;
+const a=S.pos[e.source],b=S.pos[e.target];
+const act=e.state==="active";
+ctx.strokeStyle=act?C.lav:"#49c5aa";ctx.globalAlpha=act?0.9:0.45;
+ctx.lineWidth=act?1+3*(e.contrib/maxC):1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+ctx.globalAlpha=1;e._x1=a.x;e._y1=a.y;e._x2=b.x;e._y2=b.y;});
+// particles: only edges with measured deliveries this cycle
+const emap={};s.edges.forEach(e=>emap[e.id]=e);
+S.parts=S.parts.filter(p=>p.t<1.15);
+S.parts.forEach(p=>{p.t+=0.012;if(p.t<0)return;const e=emap[p.e];if(!e||!e._x1)return;
+const x=e._x1+(e._x2-e._x1)*p.t,y=e._y1+(e._y2-e._y1)*p.t;
+ctx.fillStyle=C.mint;ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();});
+// nodes
+s.nets.forEach(n=>{if(!vis.has(n.id))return;const p=S.pos[n.id],col=specColor(n.gains);
+const r=12+14*n.size_norm,pu=S.pulse[n.id]||0;S.pulse[n.id]=pu*0.94;
+ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=col;ctx.globalAlpha=0.35+0.4*n.flops_share*5;ctx.lineWidth=1;
+ctx.beginPath();ctx.arc(p.x,p.y,r+7,0,7);ctx.stroke();ctx.restore();
+ctx.globalAlpha=0.14+0.1*pu;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();ctx.globalAlpha=1;
+ctx.strokeStyle=col;ctx.lineWidth=S.sel===n.id?2.5:1;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();
+if(pu>0.05){ctx.globalAlpha=pu*0.7;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,r*0.5,0,7);ctx.fill();ctx.globalAlpha=1;}
+// inner gain dots: the real 4 input-mask gains
+n.gains.forEach((g,k)=>{const a=-Math.PI/2+k*Math.PI/2,dx=Math.cos(a)*r*0.45,dy=Math.sin(a)*r*0.45;
+ctx.fillStyle=col;ctx.globalAlpha=0.35+0.65*g;ctx.beginPath();ctx.arc(p.x+dx,p.y+dy,2.5+g*2,0,7);ctx.fill();ctx.globalAlpha=1;});
+ctx.fillStyle="#aebed0";ctx.font="9px sans-serif";ctx.textAlign="center";
+ctx.fillText(n.id.toUpperCase(),p.x,p.y+r+18);});
+ctx.textAlign="left";}
+// selection
+cv.addEventListener("click",ev=>{const s=S.snap;if(!s)return;
+const r=cv.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top;
+let best=null,bd=30;s.nets.forEach(n=>{const p=S.pos[n.id],d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=n.id;}});
+if(best){S.sel=best;S.selEdge=null;fetchDetail(best);renderInspector();return;}
+let be=null,bed=8;s.edges.forEach(e=>{if(e._x1==null)return;
+const dx=e._x2-e._x1,dy=e._y2-e._y1,L2=dx*dx+dy*dy||1;
+let t=((mx-e._x1)*dx+(my-e._y1)*dy)/L2;t=Math.max(0,Math.min(1,t));
+const d=Math.hypot(mx-(e._x1+dx*t),my-(e._y1+dy*t));if(d<bed){bed=d;be=e.id;}});
+S.selEdge=be;if(be)S.sel=null;renderInspector();});
+async function fetchDetail(id){try{const r=await fetch("/api/net/"+id);S.detail=await r.json();}
+catch(e){S.detail=null;}if(S.view==="cell")renderInspector();}
+function barRow(label,v){return `<div><span style="width:34px">${label}</span><div class="bar" style="width:${(v*64)|0}px"></div><span>${v.toFixed(2)}</span></div>`;}
+function renderInspector(){const s=S.snap,el=$("insp");if(!s){el.innerHTML="";return;}
+if(S.selEdge){const e=s.edges.find(x=>x.id===S.selEdge);
+if(!e){el.innerHTML="";return;}
+const ev=e.evidence||{};
+el.innerHTML=`<h2>EDGE ${e.source.toUpperCase()} → ${e.target.toUpperCase()}</h2>
+<div class="kv"><span>state</span><b>${e.state}</b></div>
+<div class="kv"><span>adapter (a·m+b)</span><b>y=f(x)+${e.w.toFixed(3)}·(${e.a.toFixed(2)}·z${e.b>=0?"+":""}${e.b.toFixed(2)})</b></div>
+<div class="kv"><span>receiving weight w</span><b>${e.w>=0?"+":""}${e.w.toFixed(4)}</b></div>
+<div class="kv"><span>messages delivered</span><b>${fmt(e.sends)} (+${fmt(e.delta)} this cycle)</b></div>
+<div class="kv"><span>training cost</span><b>${fmt(e.flops)} flops</b></div>
+<h3>PROMOTION EVIDENCE (held probe)</h3>
+<div class="kv"><span>true message</span><b>${ev.true!=null?ev.true.toFixed(4):"–"}</b></div>
+<div class="kv"><span>shuffled message</span><b>${ev.shuffled!=null?ev.shuffled.toFixed(4):"–"}</b></div>
+<div class="kv"><span>no-message baseline</span><b>${ev.baseline!=null?ev.baseline.toFixed(4):"–"}</b></div>
+<p class="note">1B-R gate: beats the no-message baseline AND the shuffled control by ≥1% relative and 1e-9 absolute, plus the stale-message control when present — and an operation-bound authority permit. Never density or volume. A connection here is a measured relationship, not decoration.</p>`;
+return;}
+if(S.sel){const n=s.nets.find(x=>x.id===S.sel);if(!n){el.innerHTML="";return;}
+const inE=s.edges.filter(e=>e.target===n.id),outE=s.edges.filter(e=>e.source===n.id);
+el.innerHTML=`<h2>CELL ${n.id.toUpperCase()}</h2>
+<div class="kv"><span>held-probe MSE</span><b>${isFinite(n.mse)?n.mse.toFixed(4):"–"}</b></div>
+<div class="kv"><span>Thompson ρ (contribution)</span><b>${n.rho.toExponential(2)}</b></div>
+<div class="kv"><span>parameters</span><b>${n.params}</b></div>
+<div class="kv"><span>compute spent</span><b>${fmt(n.flops)} (${(n.flops_share*100).toFixed(1)}%)</b></div>
+<div class="kv"><span>experience</span><b>${fmt(n.experience)} samples</b></div>
+<div class="kv"><span>training slots</span><b>${n.slots} · idle ${n.idle_cycles}cyc</b></div>
+<div class="kv"><span>lifecycle</span><b>active (no dormancy mechanism yet)</b></div>
+<h3>LEARNED INPUT MASK (gains)</h3><div class="bars">
+${n.gains.map((g,k)=>barRow("x"+k,g)).join("")}</div>
+<h3>RELATIONSHIPS</h3>
+<div class="kv"><span>in (${inE.length})</span><b>${inE.map(e=>e.source.toUpperCase()+":"+e.state).join(" ")||"–"}</b></div>
+<div class="kv"><span>out (${outE.length})</span><b>${outE.map(e=>e.target.toUpperCase()+":"+e.state).join(" ")||"–"}</b></div>
+<p class="note">Open the CELL tab for neurons, weights and live activations. Per-net × season competence, edge utility, error structure, retention and productivity live in the SCIENCE tab.</p>`;
+return;}
+el.innerHTML=`<h2>POPULATION</h2>
+<div class="kv"><span>cells</span><b>${s.nets.length}</b></div>
+<div class="kv"><span>total params</span><b>${s.metrics.total_params}</b></div>
+<div class="kv"><span>compute</span><b>${fmt(s.metrics.spent)} / ${fmt(s.metrics.capacity)}</b></div>
+<div class="kv"><span>training-budget ledger</span><b>${fmt(s.metrics.budget_spent_train||0)}</b></div>
+<div class="kv"><span>measurement spend</span><b>${fmt(s.metrics.measured_flops)} (declared budget)</b></div>
+<div class="kv"><span>functional diversity</span><b>${s.metrics.diversity.toFixed(4)}</b></div>
+<div class="kv"><span>resource concentration</span><b>${s.metrics.concentration.toFixed(3)}</b></div>
+<h3>NOT YET IMPLEMENTED</h3><p class="note">${s.not_implemented.join(" · ")} — absent from the engine, so absent here. Nothing is faked.</p>
+<p class="note">Click a network or connection.</p>`;}
+// event stream: journaled engine events + measured consultations
+function humanize(r){const k=r.kind||"";
+if(k==="promoted")return `${(r.net||"").toUpperCase()} checkpoint promoted (${r.reason||"improved"}) Δ+${(+r.before-(+r.after)).toFixed(4)} (before-after, + = better)`;
+if(k==="held")return `${(r.net||"").toUpperCase()} candidate rejected (no improvement)`;
+if(k==="edge-promoted")return `${r.edge} gate passed: true ${(r.true??NaN).toFixed?.(3)??"–"} beats baseline ${(r.baseline??NaN).toFixed?.(3)??"–"} + shuffled ${(r.shuffled??NaN).toFixed?.(3)??"–"}${r.stale!=null?" + stale "+(+r.stale).toFixed(3):""}`;
+if(k==="edge-dormant")return `${r.edge} dormant (gate failed)`;
+if(k==="slot-skipped-budget")return `${(r.net||"").toUpperCase()} slot skipped — budget refused`;
+if(k==="edge-skipped-budget")return `${r.edge} message unpaid — not delivered`;
+if(k.startsWith("operator-"))return `operator: ${k.slice(9)} ${Object.entries(r).filter(([kk])=>!["kind","seq","cycle"].includes(kk)).map(([kk,v])=>kk+"="+v).join(" ")}`;
+if(k==="cell-dormant"||k==="cell-woken"||k==="cell-retired"||k==="cell-assessed")return `${k} ${(r.cell||"").toUpperCase()}`;
+// accounting noise lives in the journal but not in the feed:
+if(["spent","measured","budget-held","budget-charged","budget-created","authorized","revoked","epoch-cut","effect-journaled","effect-acked","effect-reconciled"].includes(k))return null;
+return null;}
+function renderFeed(s){const f=$("feed");const items=[];
+s.edges.forEach(e=>{if(e.delta>0)items.push({t:"",op:false,
+txt:`${e.source.toUpperCase()} → ${e.target.toUpperCase()} consultation · ${fmt(e.delta)} msgs (measured)`});});
+s.events.forEach(r=>{const h=humanize(r);if(h)items.push({t:"c"+(r.cycle??"?"),op:(r.kind||"").startsWith("operator-"),txt:h,seq:r.seq});});
+items.reverse().slice(0,40).forEach(it=>{const li=document.createElement("li");
+if(it.op)li.className="op";li.innerHTML=`<span class="t">${it.t}</span>${it.txt}`;f.prepend(li);});
+while(f.children.length>120)f.lastChild.remove();}
+const tl=$("timeline"),tlx=tl.getContext("2d");
+function drawTimeline(){const s=S.snap;if(!s||!s.history.length)return;
+const r=tl.getBoundingClientRect();tl.width=r.width*devicePixelRatio;tl.height=110*devicePixelRatio;
+tlx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);tlx.clearRect(0,0,r.width,110);
+const H=s.history,pad=6,W=r.width;
+function series(key,fn){const v=H.map(fn).filter(isFinite);
+const lo=Math.min(...v,0),hi=Math.max(...v,1e-9);
+return H.map(h=>{const x=pad+(W-2*pad)*(h.cycle-H[0].cycle)/Math.max(1,H[H.length-1].cycle-H[0].cycle);
+return [x,104-(100)*(fn(h)-lo)/Math.max(1e-9,hi-lo)];});}
+function poly(pts,col){tlx.strokeStyle=col;tlx.lineWidth=1.5;tlx.beginPath();
+pts.forEach(([x,y],i)=>i?tlx.lineTo(x,y):tlx.moveTo(x,y));tlx.stroke();}
+poly(series(0,h=>h.avg_mse),C.teal);poly(series(1,h=>h.active),C.lav);poly(series(2,h=>h.deliveries),C.mint);
+tlx.fillStyle="#8497ad";tlx.font="10px sans-serif";
+tlx.fillText("mse "+(H[H.length-1].avg_mse.toFixed?.(4)??"–"),8,12);
+tlx.fillText("edges "+H[H.length-1].active,90,12);
+tlx.fillText("msgs "+fmt(H[H.length-1].deliveries),150,12);
+tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle,240,12);}
+// CELL view: real neurons, weights, live activations
+let cellSample=0;
+function drawCell(W,H){const d=S.detail;
+if(!S.sel){ctx.fillStyle="#8497ad";ctx.font="13px sans-serif";
+ctx.fillText("Select a network to zoom into its neurons.",20,30);return;}
+if(!d){ctx.fillStyle="#8497ad";ctx.fillText("loading "+S.sel+" …",20,30);return;}
+const sm=d.samples[cellSample%d.samples.length];
+const xs=70,xh=W/2,xo=W-110,top=90,bot=H-40;
+ctx.fillStyle="#ededef";ctx.font="12px sans-serif";
+ctx.fillText(d.id.toUpperCase()+" · "+d.params+" params · mse "+(isFinite(d.mse)?d.mse.toFixed(4):"–"),20,24);
+ctx.font="10px sans-serif";
+// input layer with gain ring
+sm.x.forEach((v,k)=>{const y=top+(bot-top)*k/3;
+ctx.fillStyle=C.blue;ctx.globalAlpha=0.4+0.6*d.gains[k];
+ctx.beginPath();ctx.arc(xs,y,10,0,7);ctx.fill();ctx.globalAlpha=1;
+ctx.fillStyle="#aebed0";ctx.fillText("x"+k+" "+v.toFixed(2)+" (g "+d.gains[k].toFixed(2)+")",xs+16,y+3);});
+// hidden neurons colored by activation
+d.w1.forEach((row,j)=>{const y=top+(bot-top)*j/(d.w1.length-1||1);
+const a=sm.h[j],col=a>=0?C.teal:C.lav;
+ctx.fillStyle=col;ctx.globalAlpha=0.25+0.75*Math.min(1,Math.abs(a));
+ctx.beginPath();ctx.arc(xh,y,12,0,7);ctx.fill();ctx.globalAlpha=1;
+ctx.strokeStyle=col;ctx.beginPath();ctx.arc(xh,y,12,0,7);ctx.stroke();});
+// output
+ctx.fillStyle=C.amber;ctx.beginPath();ctx.arc(xo,(top+bot)/2,14,0,7);ctx.fill();
+ctx.fillStyle="#0c1420";ctx.font="10px sans-serif";ctx.textAlign="center";
+ctx.fillText(sm.y.toFixed(2),xo,(top+bot)/2+3);ctx.textAlign="left";
+// weights in -> hidden (all real w1)
+const mx=Math.max(...d.w1.flat().map(Math.abs),1e-9);
+sm.x.forEach((v,k)=>{const y1=top+(bot-top)*k/3;
+d.w1.forEach((row,j)=>{const y2=top+(bot-top)*j/(d.w1.length-1||1);
+const w=row[k];ctx.strokeStyle=w>=0?C.teal:C.lav;
+ctx.globalAlpha=0.08+0.5*Math.abs(w)/mx;ctx.lineWidth=0.5+1.5*Math.abs(w)/mx;
+ctx.beginPath();ctx.moveTo(xs,y1);ctx.lineTo(xh,y2);ctx.stroke();});});
+ctx.globalAlpha=1;
+// weights hidden -> out
+const m2=Math.max(...d.w2.map(Math.abs),1e-9);
+d.w2.forEach((w,j)=>{const y2=top+(bot-top)*j/(d.w1.length-1||1);
+ctx.strokeStyle=w>=0?C.teal:C.lav;ctx.globalAlpha=0.15+0.6*Math.abs(w)/m2;
+ctx.lineWidth=0.5+2*Math.abs(w)/m2;ctx.beginPath();ctx.moveTo(xh,y2);ctx.lineTo(xo,(top+bot)/2);ctx.stroke();});
+ctx.globalAlpha=1;ctx.fillStyle="#8497ad";ctx.font="10px sans-serif";
+ctx.fillText("sample "+(cellSample%d.samples.length)+" — double-click to change sample",20,H-12);}
+// SCIENCE view: instruments, not decoration. Every number below
+// traces to engine state on the current validation probe; labels are
+// used for scoring only, never for selection. Null = no data yet.
+function heat(v,lo,hi){if(v==null||!isFinite(v))return "";
+const t=Math.max(0,Math.min(1,(v-lo)/Math.max(1e-9,hi-lo)));
+const r=Math.round(91+134*t),g=Math.round(212-90*t),b=Math.round(188-110*t);
+return `background:rgb(${r},${g},${b});color:#0c1420`;}
+function sciTable(headers,rows){return `<table><tr><th>${headers.join("</th><th>")}</th></tr>`+
+rows.map(r=>`<tr>${r.map(c=>`<td${c[1]?` style="${c[1]}" class="c"`:``}>${c[0]}</td>`).join("")}</tr>`).join("")+`</table>`;}
+function renderScience(){const s=S.snap,el=$("sciencepanel");
+if(!s){el.innerHTML="";return;}
+const sc=s.science,defs=s.science_defs||{};
+if(!sc||!Object.keys(sc).length){el.innerHTML=`<h2>SCIENCE</h2><p class="note">Waiting for the first completed cycle (science is computed per cycle on the validation probe).</p>`;return;}
+const cyc=s.science_cycle!=null?` · computed at cycle ${s.science_cycle}`:"";
+const comp=sc.competence,regs=Object.keys(comp[Object.keys(comp)[0]]||{});
+const allv=[];Object.values(comp).forEach(m=>Object.values(m).forEach(v=>{if(v!=null&&isFinite(v))allv.push(v);}));
+const lo=Math.min(...allv,0),hi=Math.max(...allv,1e-9);
+const hrows=Object.keys(comp).map(nid=>[ [`<b>${nid.toUpperCase()}</b>`,""],
+...regs.map(r=>{const v=comp[nid][r];return [v==null?"–":v.toFixed(3),v==null?"":heat(v,lo,hi)];})]);
+const eu=sc.edge_utility||{};
+const erows=Object.keys(eu).length?Object.keys(eu).sort().map(id=>
+[[id,""],[(eu[id].delta>=0?"+":"")+eu[id].delta.toFixed(5),""],
+[fmt(eu[id].sends),""],[eu[id].w.toFixed(3),""]]):
+[[["<i>no active edges — nothing to value</i>",""]]];
+const pr=(sc.correlations.pairs_signed||[]).slice().sort((a,b)=>a.r-b.r);
+const pairHtml=pr.length?`most complementary ${pr[0].a.toUpperCase()}↔${pr[0].b.toUpperCase()} r=${pr[0].r.toFixed(2)} · most alike ${pr[pr.length-1].a.toUpperCase()}↔${pr[pr.length-1].b.toUpperCase()} r=${pr[pr.length-1].r.toFixed(2)}`:"–";
+const ret=sc.retention||{},rd=ret.delta_vs_last_visit||{};
+const rrows=Object.keys(rd).length?Object.keys(rd).sort().map(nid=>
+[[nid.toUpperCase(),""],[(rd[nid]>=0?"+":"")+rd[nid].toFixed(4),""]]):
+[[["<i>first visit — no previous baseline</i>",""]]];
+const gpf=sc.econ.gain_per_flop||{};
+const grows=Object.keys(gpf).sort().map(nid=>[[nid.toUpperCase(),""],
+[gpf[nid]==null?"–":gpf[nid].toExponential(2),""]]);
+const gov=sc.governance||{};
+const ghtml=["promoted","held","edge-promoted","edge-dormant","edge-demoted","edge-retained","slot-skipped-budget","edge-skipped-budget"]
+.filter(k=>gov[k]).map(k=>`${k} <b>${gov[k]}</b>`).join(" · ")||"no outcomes journaled yet";
+const d=k=>defs[k]?`<details><summary>${k}</summary>${defs[k]}</details>`:"";
+el.innerHTML=`<h2>COLLECTIVE INTELLIGENCE (validation probe${cyc})</h2>
+<div class="kv"><span>label-blind deploy (one net)</span><b>${fmt(sc.collective.deploy)} MSE</b></div>
+<div class="kv"><span>label-blind deploy (per-season)</span><b>${fmt(sc.collective.deploy_ctx)} MSE</b></div>
+<div class="kv"><span>best solo net</span><b>${fmt(sc.collective.best_solo)} MSE</b></div>
+<div class="kv"><span>complementarity index</span><b>${(+sc.collective.complementarity).toFixed(3)}</b></div>
+<div class="kv"><span>oracle bound (diagnostic)</span><b>${fmt(sc.collective.oracle_bound_diagnostic)} MSE</b></div>
+${d("deploy")}${d("complementarity")}${d("oracle_bound_diagnostic")}
+<h2>COMPETENCE HEATMAP (per net × season, MSE)</h2>
+${sciTable(["net",...regs],hrows)}${d("competence")}
+<h2>EDGE UTILITY — VALUE, NOT TRAFFIC</h2>
+${sciTable(["edge","removal Δ MSE","msgs sent","w"],erows)}${d("removal_delta")}
+<h2>ERROR STRUCTURE</h2>
+<div class="kv"><span>mean signed-residual r</span><b>${(+sc.correlations.mean_signed).toFixed(3)}</b></div>
+<div class="kv"><span>mean squared-error r</span><b>${(+sc.correlations.mean_sq).toFixed(3)}</b></div>
+<div class="kv"><span>extremes</span><b>${pairHtml}</b></div>
+${d("mean_signed")}${d("mean_sq")}
+<h2>RETENTION — ${ret.regime||"–"}</h2>
+${sciTable(["net","Δ vs last visit"],rrows)}${d("retention")}
+<h2>LEARNING PRODUCTIVITY</h2>
+${sciTable(["net","mean gain / flop"],grows)}
+<div class="kv"><span>cumulative gain / flop</span><b>${(+sc.econ.cumulative_gain_per_flop).toExponential(2)}</b></div>
+${d("gain_per_flop")}${d("rho")}
+<h2>GOVERNANCE OUTCOMES (cumulative journal)</h2>
+<p style="font-size:12px">${ghtml}</p>`;}
+// controls
+async function ctl(op,args){await fetch("/api/control",{method:"POST",
+headers:{"Content-Type":"application/json"},body:JSON.stringify({op,...args})});}
+$("bPause").onclick=async e=>{const s=S.snap;await ctl(s&&s.running?"pause":"resume",{});
+e.target.textContent=s&&s.running?"Resume":"Pause";};
+$("bStep").onclick=()=>ctl("step",{});
+$("bSpeed").oninput=e=>{$("speedv").textContent=e.target.value+"×";ctl("speed",{v:+e.target.value});};
+$("bRegime").onchange=e=>ctl("pin",{regime:e.target.value||null});
+$("bTop").onclick=()=>ctl("topup",{flops:1000000});
+$("bSave").onclick=async()=>{const n=prompt("checkpoint name:","manual");if(n)await ctl("save",{name:n});};
+$("bRestore").onclick=async()=>{const r=await(await fetch("/api/checkpoints")).json();
+const n=prompt("restore which? available: "+(r.join(", ")||"none"),"manual");if(n)await ctl("restore",{name:n});};
+$("bReplay").onclick=async()=>{const n=prompt("re-execute how many recorded cycles? (fast, then paused)",""+(S.snap?S.snap.cycle:0));
+if(n!=null)await ctl("replay",{cycles:+n});};
+$("bFresh").onclick=async()=>{if(confirm("Start a fresh population? History clears; the journal keeps going."))await ctl("fresh",{});};
+document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{
+document.querySelectorAll("#views button").forEach(x=>x.classList.remove("on"));
+b.classList.add("on");S.view=b.dataset.v;
+$("sciencepanel").style.display=S.view==="science"?"block":"none";
+if(S.view==="science")renderScience();
+if(S.view==="cell"&&S.sel)fetchDetail(S.sel);renderInspector();});
+cv.addEventListener("dblclick",()=>{cellSample++;});
+draw();
+</script></body></html>

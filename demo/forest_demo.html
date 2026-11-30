@@ -1,0 +1,38 @@
+<!doctype><html><head><meta charset="utf-8">
+<title>Forest demo — 12 cycles, 6 nets</title></head>
+<body style="font-family:sans-serif;max-width:560px;margin:24px auto">
+<h2>Forest demo — 12 cycles, 6 nets, 12 active edges</h2>
+<svg width="520" height="340" style="border:1px solid #ccc">
+<line x1="156" y1="110" x2="260" y2="50" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en5->n0 active w=-0.122</title></line>
+<line x1="260" y1="290" x2="260" y2="50" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en3->n0 active w=-0.031</title></line>
+<line x1="260" y1="50" x2="364" y2="110" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en0->n1 active w=0.010</title></line>
+<line x1="156" y1="230" x2="364" y2="110" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en4->n1 active w=0.123</title></line>
+<line x1="364" y1="110" x2="364" y2="230" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en1->n2 active w=-0.046</title></line>
+<line x1="156" y1="110" x2="364" y2="230" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en5->n2 active w=-0.055</title></line>
+<line x1="364" y1="230" x2="260" y2="290" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en2->n3 active w=0.114</title></line>
+<line x1="260" y1="50" x2="260" y2="290" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en0->n3 active w=0.079</title></line>
+<line x1="260" y1="290" x2="156" y2="230" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en3->n4 active w=-0.101</title></line>
+<line x1="364" y1="110" x2="156" y2="230" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en1->n4 active w=-0.060</title></line>
+<line x1="156" y1="230" x2="156" y2="110" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en4->n5 active w=0.133</title></line>
+<line x1="364" y1="230" x2="156" y2="110" stroke="#2ca02c" stroke-width="2.5" opacity="0.8"><title>en2->n5 active w=0.114</title></line>
+<g><circle cx="260" cy="50" r="26" fill="#1f77b4" fill-opacity="0.85" stroke="#fff" stroke-width="2"><title>n0 mse=0.4935</title></circle><text x="260" y="48" text-anchor="middle" fill="#fff" font-size="13">n0</text><text x="260" y="63" text-anchor="middle" fill="#fff" font-size="10">0.493</text></g>
+<g><circle cx="364" cy="110" r="26" fill="#1f77b4" fill-opacity="0.85" stroke="#fff" stroke-width="2"><title>n1 mse=0.7593</title></circle><text x="364" y="108" text-anchor="middle" fill="#fff" font-size="13">n1</text><text x="364" y="123" text-anchor="middle" fill="#fff" font-size="10">0.759</text></g>
+<g><circle cx="364" cy="230" r="26" fill="#1f77b4" fill-opacity="0.85" stroke="#fff" stroke-width="2"><title>n2 mse=0.0814</title></circle><text x="364" y="228" text-anchor="middle" fill="#fff" font-size="13">n2</text><text x="364" y="243" text-anchor="middle" fill="#fff" font-size="10">0.081</text></g>
+<g><circle cx="260" cy="290" r="26" fill="#1f77b4" fill-opacity="0.85" stroke="#fff" stroke-width="2"><title>n3 mse=0.6075</title></circle><text x="260" y="288" text-anchor="middle" fill="#fff" font-size="13">n3</text><text x="260" y="303" text-anchor="middle" fill="#fff" font-size="10">0.608</text></g>
+<g><circle cx="156" cy="230" r="26" fill="#1f77b4" fill-opacity="0.85" stroke="#fff" stroke-width="2"><title>n4 mse=0.1374</title></circle><text x="156" y="228" text-anchor="middle" fill="#fff" font-size="13">n4</text><text x="156" y="243" text-anchor="middle" fill="#fff" font-size="10">0.137</text></g>
+<g><circle cx="156" cy="110" r="26" fill="#1f77b4" fill-opacity="0.85" stroke="#fff" stroke-width="2"><title>n5 mse=0.2041</title></circle><text x="156" y="108" text-anchor="middle" fill="#fff" font-size="13">n5</text><text x="156" y="123" text-anchor="middle" fill="#fff" font-size="10">0.204</text></g>
+</svg>
+<p style="font-size:12px">green = active edge, grey = proposed, red = dormant.
+Hover a node/edge for numbers.</p>
+<h3>Probe MSE per cycle</h3>
+<svg width="520" height="180" style="border:1px solid #ccc">
+<polyline points="30.0,109.5 71.8,108.7 113.6,143.5 155.5,91.1 197.3,95.5 239.1,80.5 280.9,80.1 322.7,79.2 364.5,150.0 406.4,112.2 448.2,30.0 490.0,110.1" fill="none" stroke="#1f77b4" stroke-width="2"><title>n0</title></polyline>
+<polyline points="30.0,65.5 71.8,78.1 113.6,135.9 155.5,58.0 197.3,93.2 239.1,48.2 280.9,35.4 322.7,69.3 364.5,139.6 406.4,83.4 448.2,58.3 490.0,85.9" fill="none" stroke="#ff7f0e" stroke-width="2"><title>n1</title></polyline>
+<polyline points="30.0,115.6 71.8,136.1 113.6,140.6 155.5,118.6 197.3,65.3 239.1,137.2 280.9,131.1 322.7,144.6 364.5,128.9 406.4,144.0 448.2,104.5 490.0,147.8" fill="none" stroke="#2ca02c" stroke-width="2"><title>n2</title></polyline>
+<polyline points="30.0,54.9 71.8,89.5 113.6,133.8 155.5,66.6 197.3,93.5 239.1,80.0 280.9,67.2 322.7,100.2 364.5,141.5 406.4,96.4 448.2,79.8 490.0,99.7" fill="none" stroke="#d62728" stroke-width="2"><title>n3</title></polyline>
+<polyline points="30.0,93.3 71.8,110.9 113.6,140.8 155.5,116.9 197.3,88.3 239.1,125.8 280.9,128.6 322.7,141.4 364.5,137.6 406.4,141.5 448.2,106.3 490.0,142.7" fill="none" stroke="#9467bd" stroke-width="2"><title>n4</title></polyline>
+<polyline points="30.0,63.6 71.8,95.4 113.6,139.9 155.5,82.0 197.3,30.7 239.1,107.0 280.9,105.3 322.7,128.0 364.5,146.1 406.4,128.6 448.2,110.6 490.0,136.6" fill="none" stroke="#8c564b" stroke-width="2"><title>n5</title></polyline>
+</svg>
+<p style="font-size:13px"><span style="color:#1f77b4">■ n0</span> <span style="color:#ff7f0e">■ n1</span> <span style="color:#2ca02c">■ n2</span> <span style="color:#d62728">■ n3</span> <span style="color:#9467bd">■ n4</span> <span style="color:#8c564b">■ n5</span> </p>
+<p style="font-size:12px;color:#666">log range 0.0570 – 1.3712; lower is better.</p>
+</body></html>

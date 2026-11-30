@@ -55,7 +55,9 @@ class EdgeAdapter:
     def restore(self, snap):
         self.a, self.b, self.w = snap["a"], snap["b"], snap["w"]
         self.version, self.state = snap["version"], snap["state"]
-        self.flops = snap["flops"]
+        # Conservation: rollback restores the mapping, never erases the
+        # flops spent training the rejected candidate.
+        self.flops = max(self.flops, snap["flops"])
 
     def train_interface(self, f_vals, z_vals, targets, epochs, lr):
         """Fit (a, b, w) on residual loss with both endpoints frozen.

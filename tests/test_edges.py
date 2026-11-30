@@ -52,12 +52,18 @@ class GateTest(unittest.TestCase):
             self.assertNotIn(j, srcs)
 
     def test_promotion_needs_permit_path(self):
-        # promotion path issues lifecycle permits; active edges hold one
+        # promotion path issues operation-bound lifecycle permits: every
+        # ACTIVE edge holds a promote-edge permit for its own id, and
+        # every gate decision records baseline + shuffled evidence.
         f, store = make_forest()
         f.run_cycle("stationary", 11)
         permits = store.find("permit")
-        kinds = {p["operation"] for p in permits}
-        self.assertIn("promote-edge", kinds)
+        edge_permits = {p["target"] for p in permits
+                        if p["operation"] == "promote-edge"}
+        for e in f.edges.values():
+            self.assertIn("baseline", e.evidence)
+            if e.state == "active":
+                self.assertIn(e.id, edge_permits)
         store.close()
 
 

@@ -7,24 +7,27 @@
 
 ## Active Focus
 
-Slice-1b checkpoint COMPLETE, stopped per protocol (no QUAL).
-1A replicated on seeds 21–23 (ordering + specialization hold).
-Primary 1B question REFUTED for output-mixing consultation:
-C-E ≡ C, F-E ≡ F0 ≡ F-R, F-P (capacity) wins outright; gate
-promoted 16/16 (too permissive); population errors correlate
-0.68–0.88 so nothing complementary exists to share. Next for
-review: gate redesign (margin + capacity-matched baseline) and
-composition vs consultation as the 1C candidate.
+Slice-1B-R checkpoint COMPLETE, stopped per protocol (no QUAL).
+All 11 validity + governance defects repaired with failing-first
+regressions (50 tests green); 1A/1B rerun on dev seeds, two init
+replicates. Deployable routing shows no systematic edge-arm gain
+(F-E ≡ F0 holds honestly); margin gate + revalidation retain 12–15
+edges with small-but-positive removal utility; signed error
+correlation 0.83–0.92 confirms the complementarity gap is real;
+allocation sign fixed (Herfindahl now ≈ uniform). Next for review:
+conditions for complementarity — NOT composition, NOT 1C.
 
 ## Architecture Summary
 
 One package (`src/brainos`) holds the trusted kernel (journal,
-authority, budgets) and the ecology (cells, trainable edges,
-scheduler, valuation, lifecycle). Cells keep persistent state and run
-at native timescales; edges are trainable adapters with uncertainty
-and usefulness; semantic and regulatory traffic ride separate planes;
-teaching and lifecycle decisions are priced by marginal contribution,
-selected with Thompson sampling so idle arms can still be discovered.
+operation-bound authority, atomic hold/charge/release budgets) and
+the ecology (cells, evidence-gated edges with revalidation, deadline
+scheduler, valuation). Cells keep persistent state; allocation ranks
+validated improvement per flop (rho, sign-fixed) with GainPerCost as
+the magnitude diagnostic beside the binary Thompson baseline. Routing
+is label-blind by construction; the oracle is a labeled bound only.
+A demo observatory (`demo/`) exposes competence, utility, retention
+and governance instruments over the validation probe.
 
 ## Key Decisions
 
@@ -35,6 +38,11 @@ selected with Thompson sampling so idle arms can still be discovered.
   learned per edge; functional compatibility earned by evidence.
 - Oscillatory coordination is an optional regulatory experiment
   (slice 5), never the semantic substrate.
+- 1B-R established: reserve-before-compute everywhere; rollback keeps
+  expenditure; recurrences serve fresh observations (salted); mask
+  penalty is L1 on gains; edge init is hash-stable; permits bind
+  operation; losers keep deadlines; measurement rides a declared
+  budget, always reported.
 - Contribution-aware selection, never global fitness: a cell earns
   sunlight by improving the system, teaching, redundancy, or rare
   knowledge — not by solo benchmark score.
@@ -56,4 +64,4 @@ selected with Thompson sampling so idle arms can still be discovered.
 
 ## Last Updated
 
-2026-11-30
+2026-12-01

@@ -43,10 +43,10 @@ class AuthorityTest(unittest.TestCase):
         s = Store(p)
         a = Authority(s)
         tok = a.issue(Scope("task", "cell-a", "operator", "run"))
-        a.check(tok, "operator", "task", "cell-a")
+        a.check(tok, "operator", "task", "cell-a", "run")
         a.cut_epoch()
         with self.assertRaises(Refused):
-            a.check(tok, "operator", "task", "cell-a")
+            a.check(tok, "operator", "task", "cell-a", "run")
         s.close()
 
     def test_wrong_principal_refused(self):
@@ -55,7 +55,7 @@ class AuthorityTest(unittest.TestCase):
         a = Authority(s)
         tok = a.issue(Scope("task", "cell-a", "operator", "run"))
         with self.assertRaises(Refused):
-            a.check(tok, "intruder", "task", "cell-a")
+            a.check(tok, "intruder", "task", "cell-a", "run")
         s.close()
 
 

@@ -56,10 +56,11 @@ class Authority:
             self.store.event("authorized", permit=token, target=scope.target)
         return token
 
-    def check(self, token, principal, kind, target):
+    def check(self, token, principal, kind, target, operation):
         permit = self.store.get("permit", token)
         require_owner(permit, principal)
-        if permit["kind"] != kind or permit["target"] != target:
+        if (permit["kind"] != kind or permit["target"] != target
+                or permit["operation"] != operation):
             raise Refused("permit scope mismatch")
         if permit["revoked"] or permit["expires"] <= self.clock():
             raise Refused("permit revoked or expired")

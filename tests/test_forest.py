@@ -8,7 +8,7 @@ from brainos.contracts import Refused
 from brainos.forest import Forest, run_arm
 from brainos.nets import TinyNet
 from brainos.resources import Budgets
-from brainos.seasons import Seasons, QUAL_SEEDS
+from brainos.seasons import Seasons, QUAL_SEEDS, MEASURE_SEEDS
 from brainos.store import Store
 
 
@@ -53,7 +53,7 @@ class GateTest(unittest.TestCase):
         noise = [([rng.uniform(-1, 1)] * 4, rng.gauss(0, 5)) for _ in range(30)]
         probe = [([rng.uniform(-1, 1)] * 4, rng.gauss(0, 5)) for _ in range(30)]
         f.epochs = 30
-        delta, promoted = f._train_slot(net, noise, probe)
+        delta, promoted, ran = f._train_slot(net, noise, probe)
         self.assertFalse(promoted)
         self.assertEqual(net.snapshot()["w1"], before["w1"])
         store.close()
@@ -69,7 +69,7 @@ class GateTest(unittest.TestCase):
         train, probe = s.train_block("stationary", 11)
         # governed skip, never a crash: slot refused, weights untouched
         before = f.nets[0].snapshot()
-        delta, promoted = f._train_slot(f.nets[0], train, probe)
+        delta, promoted, ran = f._train_slot(f.nets[0], train, probe)
         self.assertFalse(promoted)
         self.assertEqual(f.nets[0].snapshot()["w1"], before["w1"])
         store.close()
@@ -86,7 +86,7 @@ class EmergenceTest(unittest.TestCase):
         out = run_arm("F0", train_seeds=(11,), tmpdir=tempfile.mkdtemp(),
                       capacity=10 ** 9)
         forest = out["forest"]
-        qual = forest.seasons.qual_set("stationary", QUAL_SEEDS[0])
+        qual = forest.seasons.qual_set("stationary", 501)  # MEASURE, not QUAL
         m = forest.emergence(qual)
         self.assertLessEqual(m["routed_ensemble"], m["best_solo"])
         self.assertEqual(len(m["masks"]), 8)

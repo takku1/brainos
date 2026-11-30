@@ -1,21 +1,36 @@
-"""The forest with learned consultation (slice 1b).
+"""The forest with learned consultation (slice 1b, repaired in 1B-R).
 
 Cells train on residual targets: the active in-edges explain part of
 the label, the cell learns the rest. y_j = f(x) + SUM w*m. Nobody
 imitates weights.
 
-Per block, phase 1 freezes both endpoints and trains each proposed
-edge's (a, b, w); promotion needs the causal gate (true message beats
-shuffled message on held probe) plus an authority permit. Phase 2 is
-ordinary cell training with active edges consulting. Messages are
-computed fresh each slot and metered as sender inference flops —
-communication is a resource, charged to the same budget. Budget
-exhaustion skips the slot (journaled), never crashes the run.
+EXECUTION MODEL: this is a synchronous experimental training harness,
+not the asynchronous runtime. run_cycle() drives training directly;
+it never touches Scheduler, and no result here establishes anything
+about asynchronous execution benefits. Scheduler findings come only
+from Scheduler-driven runs (see tests/test_1br.py).
+
+Per block, phase 1 reserves budget FIRST, then freezes both endpoints
+and trains each proposed edge's (a, b, w); promotion needs the 1B-R
+causal gate (candidate beats BOTH the no-edge baseline and the
+shuffled-message control by a declared margin on held probe, with a
+stale-message control reported) plus an operation-bound authority
+permit. Refused funding rolls the candidate back and journals the
+skip. Phase 2 is ordinary cell training with active edges consulting.
+Sender inference is metered in every path: training consultation is
+charged to the training budget, evaluation/measurement consultation to
+a separately declared measurement budget that is always reported --
+never silently omitted. Budget exhaustion skips the slot (journaled,
+deadlines and starvation state untouched), never crashes the run.
+
+Allocation sign convention (1B-R fix): delta = before - after, so a
+POSITIVE delta is an improvement, and _pick() ranks rho descending.
 
 Arm behavior: C/F0 ignore edges; C-E/F-E learn them; F-R uses fixed
 random projections (interface w still learns); F-P has no edges but
 wider nets as the capacity control.
 """
+import hashlib
 import time
 
 from .authority import Scope
@@ -23,18 +38,67 @@ from .contracts import Refused
 from .edges import EdgeAdapter, FIXED_GRAPH
 from .nets import TinyNet
 from .seasons import Seasons
+from .valuation import GainPerCost
 
-__all__ = ["Forest", "run_arm"]
+__all__ = ["Forest", "run_arm", "edge_seed", "gate_decision",
+           "PROMOTE_MARGIN_REL", "PROMOTE_MARGIN_ABS"]
+
+# Promotion margins (declared resource/evidence price of a new edge):
+# the candidate must beat the no-edge baseline AND the shuffled
+# control by at least 1% relative and 1e-9 absolute MSE.
+PROMOTE_MARGIN_REL = 0.01
+PROMOTE_MARGIN_ABS = 1e-9
+
+
+def edge_seed(seed, edge_id):
+    """Stable edge-init derivation across interpreter processes.
+
+    The old code used the salted builtin hash() over (seed, edge_id),
+    so the same seed initialized different edges under different
+    PYTHONHASHSEED values. This derivation is stable by construction.
+    """
+    return int(hashlib.sha256(("%s:%s" % (seed, edge_id)).encode())
+               .hexdigest(), 16) % (2 ** 31)
+
+
+def gate_decision(base, true, shuf, stale=None):
+    """1B-R promotion gate: beat doing nothing AND beat noise.
+
+    base: held-probe loss with no message. true: with the candidate
+    message. shuf: with a shuffled (content-destroyed) message.
+    stale (optional): with a previous-block message; reported, and
+    when present the candidate must beat it too.
+    """
+    if not (true + PROMOTE_MARGIN_ABS < base):
+        return False
+    if (base - true) / max(base, 1e-12) < PROMOTE_MARGIN_REL:
+        return False
+    if not (true + PROMOTE_MARGIN_ABS < shuf):
+        return False
+    if stale is not None and not (true + PROMOTE_MARGIN_ABS < stale):
+        return False
+    return True
 
 
 class Forest:
     def __init__(self, store, authority, budgets, budget_id, principal,
                  seed=11, n_nets=8, hidden=6, arm="F0", epochs_per_slot=6,
-                 lr=0.05, edge_mode="none", clock=time.time):
+                 lr=0.05, edge_mode="none", clock=time.time,
+                 measure_bid=None):
         self.store = store
         self.authority = authority
         self.budgets = budgets
         self.budget_id = budget_id
+        # Measurement budget: evaluation/analysis consultation is real
+        # consumption on a separately declared budget, always reported.
+        # When None, a large auto-provisioned measurement budget is used
+        # and its spend is still reported in full.
+        if measure_bid is None:
+            measure_bid = budgets.create(
+                principal, {"flops": 10 ** 12},
+                issued_by="operator" if "operator" in budgets.operators
+                else next(iter(budgets.operators)))
+        self.measure_bid = measure_bid
         self.principal = principal
         self.arm = arm
         self.epochs = epochs_per_slot
@@ -53,12 +117,17 @@ class Forest:
                     fixed = edge_mode == "fixed"
                     self.edges[eid] = EdgeAdapter(
                         eid, self.nets[s].id, self.nets[j].id,
-                        seed=hash((seed, eid)) % (2 ** 31), fixed=fixed)
+                        seed=edge_seed(seed, eid), fixed=fixed)
         self.rho = {n.id: 0.0 for n in self.nets}
         self.last_trained = {n.id: -10 for n in self.nets}
         self.probe = {n.id: float("inf") for n in self.nets}
+        self.regime_probe = {}  # regime -> {net_id: probe mse}
         self.slot_counts = {n.id: 0 for n in self.nets}
         self.cycle = 0
+        self.measure_flops = 0
+        self.gains = GainPerCost()  # diagnostic magnitude-per-cost ledger
+        self._regime_counts = {}  # regime -> occurrences (freshness salt)
+        self._stale = {}  # edge id -> previous-block probe sender outputs
 
     # -- consultation machinery -------------------------------------
     def _active_in(self, net_id, stripped=frozenset()):
@@ -74,20 +143,55 @@ class Forest:
         try:
             self.budgets.charge(hold, {"flops": int(flops)})
         except Refused:
+            try:
+                self.budgets.release(hold)
+            except Refused:
+                pass
             raise
         self._journal("spent", what=what, flops=int(flops))
 
-    def _contrib(self, net, xs, stripped=frozenset(), meter=True):
+    def _measure_spend(self, flops, what):
+        """Meter evaluation-only consumption on the declared measurement
+        budget. Never silent, never mixed into the training budget."""
+        if flops <= 0:
+            return
+        hold = self.budgets.hold(self.measure_bid, self.principal,
+                                 {"flops": int(flops)})
+        try:
+            self.budgets.charge(hold, {"flops": int(flops)})
+        except Refused:
+            try:
+                self.budgets.release(hold)
+            except Refused:
+                pass
+            raise
+        self.measure_flops += int(flops)
+        self._journal("measured", what=what, flops=int(flops))
+
+    def _contrib(self, net, xs, stripped=frozenset(), meter="train"):
         """SUM w*m over active in-edges. Sender inference is metered
-        communication cost."""
+        communication cost in every mode: 'train' charges the training
+        budget (an unpaid message is not delivered); 'measure' charges
+        the separately declared measurement budget; None skips the
+        charge but still records the inference flops on the edge
+        counter, so no path consumes silently."""
         out = [0.0] * len(xs)
         for e in self._active_in(net.id, stripped):
             src = self.by_id[e.source]
-            if meter:
+            infer = len(xs) * src.n_params()
+            e.flops += infer
+            if meter == "train":
                 try:
-                    self._spend(len(xs) * src.n_params(), "edge-infer")
+                    self._spend(infer, "edge-infer")
                 except Refused:
+                    e.flops -= infer
                     continue  # unpaid message is not delivered
+            elif meter == "measure":
+                try:
+                    self._measure_spend(infer, "edge-infer")
+                except Refused:
+                    e.flops -= infer
+                    continue
             for i, x in enumerate(xs):
                 out[i] += e.w * e.message(src.predict(x))
             e.sends += len(xs)
@@ -95,7 +199,7 @@ class Forest:
 
     def _eval_consult(self, net, data, stripped=frozenset()):
         xs = [x for x, _ in data]
-        c = self._contrib(net, xs, stripped, meter=False)
+        c = self._contrib(net, xs, stripped, meter="measure")
         se = 0.0
         for (x, t), ci in zip(data, c):
             e = net.predict(x) + ci - t
@@ -119,7 +223,7 @@ class Forest:
                                                   target=e.target))
             self.store.event(event, cycle=self.cycle, **fields)
 
-    # -- phase 1: freeze endpoints, train + gate edges ----------------
+    # -- phase 1: reserve, freeze endpoints, train + gate edges ----
     def phase1(self, train, probe):
         if self.edge_mode == "none":
             return
@@ -128,46 +232,146 @@ class Forest:
         pxs = [x for x, _ in probe]
         pts = [t for _, t in probe]
         for e in self.edges.values():
+            src, tgt = self.by_id[e.source], self.by_id[e.target]
+            if e.state == "active":
+                self._revalidate(e, src, tgt, probe)
+                continue
             if e.state not in ("proposed", "dormant"):
                 continue
             snap = e.snapshot()
-            src, tgt = self.by_id[e.source], self.by_id[e.target]
+            # Reserve the WHOLE candidate cost before computing: probe
+            # inference plus interface training. No reservation, no
+            # training -- unfunded work must not mutate the candidate.
+            reserved = ((len(xs) + len(pxs)) * (src.n_params()
+                        + tgt.n_params())
+                        + 5 * len(xs) * EdgeAdapter.FLOP_PER_SAMPLE_EPOCH)
             try:
-                self._spend((len(xs) + len(pxs)) * (src.n_params()
-                             + tgt.n_params()), "edge-probe-infer")
+                hold = self.budgets.hold(self.budget_id, self.principal,
+                                         {"flops": int(reserved)})
             except Refused:
                 self._journal("edge-skipped-budget", edge=e.id)
                 continue
-            f_tr = [tgt.predict(x) for x in xs]
-            z_tr = [src.predict(x) for x in xs]
-            e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05)
             try:
-                self._spend(e.flops - snap["flops"], "edge-train")
-            except Refused:
-                pass
-            f_pr = [tgt.predict(x) for x in pxs]
-            z_pr = [src.predict(x) for x in pxs]
-            base = sum((f - t) ** 2 for f, t in zip(f_pr, pts)) / len(pts)
-            true = e.consult_loss(f_pr, z_pr, pts)
-            shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
-            e.evidence = {"true": true, "shuffled": shuf, "baseline": base}
-            if self.edge_mode == "fixed" or true < shuf:
+                f_tr = [tgt.predict(x) for x in xs]
+                z_tr = [src.predict(x) for x in xs]
+                e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05)
+                f_pr = [tgt.predict(x) for x in pxs]
+                z_pr = [src.predict(x) for x in pxs]
+                base = (sum((f - t) ** 2 for f, t in zip(f_pr, pts))
+                        / len(pts))
+                true = e.consult_loss(f_pr, z_pr, pts)
+                shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
+                stale = None
+                if e.id in self._stale and self._stale[e.id]:
+                    old = self._stale[e.id][-1]
+                    if len(old) == len(pts):
+                        stale = e.consult_loss(f_pr, old, pts)
+                e.evidence = {"true": true, "shuffled": shuf,
+                              "baseline": base, "stale": stale}
+            finally:
+                # Completed work is charged even when the candidate is
+                # rejected; the reservation is atomic (charge-or-release).
+                try:
+                    self.budgets.charge(hold, {"flops": int(reserved)})
+                except Refused:
+                    try:
+                        self.budgets.release(hold)
+                    except Refused:
+                        pass
+                    e.restore(snap)
+                    e.state = "dormant"
+                    self._journal("edge-skipped-budget", edge=e.id,
+                                  reason="charge-refused")
+                    continue
+            self._stale.setdefault(e.id, []).append(z_pr)
+            self._stale[e.id] = self._stale[e.id][-2:]
+            if self.edge_mode == "fixed":
+                gated = True
+                reason = "fixed-control"
+            else:
+                gated = gate_decision(base, true, shuf, stale)
+                reason = "causal-gate"
+            if gated:
                 tok = self._permit(e.id, "promote-edge")
-                self.authority.check(tok, self.principal, "lifecycle", e.id)
+                self.authority.check(tok, self.principal, "lifecycle",
+                                     e.id, "promote-edge")
                 e.state = "active"
                 self._journal("edge-promoted", edge=e.id, true=true,
-                              shuffled=shuf, baseline=base,
-                              reason="fixed-control" if self.edge_mode
-                              == "fixed" else "causal-gate")
+                              shuffled=shuf, baseline=base, stale=stale,
+                              reason=reason)
             else:
                 e.restore(snap)
                 e.state = "dormant"
                 e.version = snap["version"] + 1
                 self._journal("edge-dormant", edge=e.id, true=true,
-                              shuffled=shuf, baseline=base)
+                              shuffled=shuf, baseline=base, stale=stale)
+
+    def _revalidate(self, e, src, tgt, probe):
+        """Ongoing evidence for an ACTIVE edge: no training, just the
+        probe. Failure demotes to dormant (operation-bound permit);
+        the mapping is untouched, only its license to consult ends."""
+        pxs = [x for x, _ in probe]
+        pts = [t for _, t in probe]
+        reserved = len(pxs) * (src.n_params() + tgt.n_params())
+        try:
+            hold = self.budgets.hold(self.budget_id, self.principal,
+                                     {"flops": int(reserved)})
+        except Refused:
+            self._journal("edge-skipped-budget", edge=e.id,
+                          reason="revalidate-unfunded")
+            return
+        try:
+            f_pr = [tgt.predict(x) for x in pxs]
+            z_pr = [src.predict(x) for x in pxs]
+            base = (sum((f - t) ** 2 for f, t in zip(f_pr, pts))
+                    / max(1, len(pts)))
+            true = e.consult_loss(f_pr, z_pr, pts)
+            shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
+            stale = None
+            if e.id in self._stale and self._stale[e.id]:
+                old = self._stale[e.id][-1]
+                if len(old) == len(pts):
+                    stale = e.consult_loss(f_pr, old, pts)
+            e.evidence = {"true": true, "shuffled": shuf,
+                          "baseline": base, "stale": stale}
+            self._stale.setdefault(e.id, []).append(z_pr)
+            self._stale[e.id] = self._stale[e.id][-2:]
+        finally:
+            try:
+                self.budgets.charge(hold, {"flops": int(reserved)})
+            except Refused:
+                try:
+                    self.budgets.release(hold)
+                except Refused:
+                    pass
+                self._journal("edge-skipped-budget", edge=e.id,
+                              reason="charge-refused")
+                return
+        if self.edge_mode == "fixed" or gate_decision(base, true, shuf,
+                                                      stale):
+            self._journal("edge-retained", edge=e.id, true=true,
+                          shuffled=shuf, baseline=base, stale=stale,
+                          reason="fixed-control" if self.edge_mode
+                          == "fixed" else "causal-gate")
+            return
+        tok = self._permit(e.id, "demote-edge")
+        self.authority.check(tok, self.principal, "lifecycle", e.id,
+                             "demote-edge")
+        e.state = "dormant"
+        e.version += 1
+        self._journal("edge-demoted", edge=e.id, true=true,
+                      shuffled=shuf, baseline=base, stale=stale)
 
     # -- phase 2: cell training on residuals ---------------------------
     def _train_slot(self, net, train, probe):
+        """Train one candidate; return (delta, promoted, ran).
+
+        delta = before - after (POSITIVE means improvement). ran is
+        False when no training happened (budget refused): the caller
+        must leave starvation/allocation state untouched. Completed
+        work is charged even when the candidate is rejected; model
+        rollback never erases the expenditure counters.
+        """
         xs = [x for x, _ in train]
         contrib = self._contrib(net, xs)
         resid = [(x, t - c) for (x, t), c in zip(train, contrib)]
@@ -178,25 +382,36 @@ class Forest:
             hold = self.budgets.hold(self.budget_id, self.principal, cost)
         except Refused:
             self._journal("slot-skipped-budget", net=net.id)
-            return 0.0, False
+            return 0.0, False, False
         try:
             net.train(resid, self.epochs, self.lr)
         finally:
-            self.budgets.charge(hold, cost)
+            try:
+                self.budgets.charge(hold, cost)
+            except Refused:
+                try:
+                    self.budgets.release(hold)
+                except Refused:
+                    pass
+                net.restore(snap)
+                self._journal("slot-skipped-budget", net=net.id,
+                              reason="charge-refused")
+                return 0.0, False, False
         after = self._eval_consult(net, probe)
         improved = after < before
         young = net.experience < 3 * len(train) * self.epochs
         if improved or (young and self.arm in ("F0", "F-E")):
             tok = self._permit(net.id, "promote")
-            self.authority.check(tok, self.principal, "lifecycle", net.id)
+            self.authority.check(tok, self.principal, "lifecycle", net.id,
+                                 "promote")
             self._journal("promoted", net=net.id, before=before,
                           after=after, reason="improved" if improved
                           else "canopy-young")
-            return after - before, True
+            return before - after, True, True
         net.restore(snap)
         self._journal("held", net=net.id, before=before, after=after,
                       reason="no-improvement")
-        return after - before, False
+        return before - after, False, True
 
     def _pick(self):
         ids = [n.id for n in self.nets]
@@ -211,33 +426,98 @@ class Forest:
         return slots
 
     def run_cycle(self, regime, seed):
-        train, probe = self.seasons.train_block(regime, seed)
+        # Fresh observations per recurrence: the n-th visit to a regime
+        # trains on new draws from the same concept, never replays.
+        salt = self._regime_counts.get(regime, 0)
+        self._regime_counts[regime] = salt + 1
+        train, probe = self.seasons.train_block(regime, seed, salt=salt)
         self.phase1(train, probe)
         for nid in self._pick():
             net = self.by_id[nid]
-            delta, _ = self._train_slot(net, train, probe)
+            delta, _, ran = self._train_slot(net, train, probe)
+            if not ran:
+                continue  # refused work touches no allocation state
             flops = self.epochs * len(train) * net.n_params()
             inst = delta / max(1, flops)
             self.rho[nid] = 0.7 * self.rho[nid] + 0.3 * inst
+            self.gains.observe(nid, delta, flops)
             self.probe[nid] = self._eval_consult(net, probe)
+            self.regime_probe.setdefault(regime, {})[nid] = self.probe[nid]
             self.last_trained[nid] = self.cycle
             self.slot_counts[nid] += 1
         self.cycle += 1
 
+    # -- label-blind deployment routing --------------------------------
+    def deploy_choice(self, regime=None):
+        """Pick ONE net using validation evidence only -- never targets.
+
+        Global best held-probe loss, or best within `regime` when the
+        deployment context names a regime (observable context, not the
+        answer). This is the deployable router; the per-sample oracle
+        in emergence()/analyze() is reported separately as an upper
+        bound, not as performance.
+        """
+        if regime is not None and regime in self.regime_probe:
+            pool = self.regime_probe[regime]
+        else:
+            pool = self.probe
+        return min(pool, key=pool.get)
+
+    def deploy_routed(self, data, regime=None):
+        """MSE of the single label-blind choice on unseen data."""
+        nid = self.deploy_choice(regime)
+        return self._eval_consult(self.by_id[nid], data)
+
     def emergence(self, qual):
+        from .complement import (complementarity_index, error_report,
+                                 pearson)
         masks = {n.id: n.gains() for n in self.nets}
         per_net = {n.id: self._eval_consult(n, qual) for n in self.nets}
         best = min(per_net.values())
+        # Oracle upper bound (uses the target to pick the winner):
+        # diagnostic only, NEVER reported as deployable performance.
+        # Its sender inference is metered on the measurement budget.
         se = 0.0
+        oracle_infer = 0
         for x, t in qual:
             se += min((n.predict(x)
                        + sum(e.w * e.message(self.by_id[e.source].predict(x))
                              for e in self._active_in(n.id)) - t) ** 2
                       for n in self.nets)
+        for e in self.edges.values():
+            if e.state == "active":
+                oracle_infer += (len(qual)
+                                 * self.by_id[e.source].n_params())
+                e.flops += len(qual) * self.by_id[e.source].n_params()
+        if oracle_infer:
+            try:
+                self._measure_spend(oracle_infer, "oracle-infer")
+            except Refused:
+                pass
+        oracle = se / len(qual)
+        deploy = self.deploy_routed(qual)
+        signed = {n.id: [n.predict(x) + sum(
+            e.w * e.message(self.by_id[e.source].predict(x))
+            for e in self._active_in(n.id)) - t for x, t in qual]
+            for n in self.nets}
+        sq = {k: [v * v for v in vs] for k, vs in signed.items()}
+        rep = error_report(signed)
+        rep["sq_corr"] = {(a, b): pearson(sq[a], sq[b])
+                          for a in sq for b in sq}
         return {"masks": masks, "per_net_mse": per_net,
-                "best_solo": best, "routed_ensemble": se / len(qual),
+                "best_solo": best,
+                "oracle_bound": oracle,
+                "routed_ensemble": oracle,  # legacy key: oracle, not deploy
+                "deploy_global": deploy,
+                "complementarity": complementarity_index(best, deploy,
+                                                        oracle),
+                "mean_signed_corr": rep["mean_signed_corr"],
+                "mean_sq_corr": sum(v for (a, b), v in rep["sq_corr"].items()
+                                    if a != b) / max(1, len(sq) * (len(sq)
+                                                                  - 1)),
                 "total_flops": sum(n.flops for n in self.nets)
                 + sum(e.flops for e in self.edges.values()),
+                "measure_flops": self.measure_flops,
                 "active_edges": sum(1 for e in self.edges.values()
                                     if e.state == "active")}
 

@@ -11,7 +11,7 @@ deadlock). Queues are bounded; overflow is counted, never grown.
 import heapq
 import time
 
-from .contracts import Refused
+from .contracts import Refused  # noqa: F401  (re-exported for callers)
 from .valuation import ThompsonSunlight
 
 __all__ = ["Scheduler"]
@@ -50,24 +50,51 @@ class Scheduler:
         heapq.heappush(self._heap, (due, self._seq, cell_id))
 
     def step(self, slots=1, cost_per_tick=None):
-        """Run up to `slots` due cells. Returns ids that ran."""
+        """Run up to `slots` due cells. Returns ids that ran.
+
+        Deadline-preserving: a cell that loses contention or is
+        skipped for lack of budget keeps its ORIGINAL due time, so
+        contention never rewrites deadlines into systematic drift.
+        Ran cells advance by period from their due time (catching up
+        at most one period per tick; further overrun is counted as
+        lateness in the journal). Overdue work is never dropped
+        silently: skips are journaled with their lateness.
+        """
         now = self.clock()
         due = []
         while self._heap and self._heap[0][0] <= now and len(due) < slots * 3:
-            _, _, cid = heapq.heappop(self._heap)
+            orig_due, _, cid = heapq.heappop(self._heap)
             if cid in self.cells:
-                due.append(cid)
+                due.append((orig_due, cid))
         if not due:
             return []
         if len(due) > slots:
-            # Contention: sunlight, not FIFO. Guarantees exploration.
-            due = self.sunlight.allocate(due, slots)
+            # Contention: sunlight sampling, not FIFO. Idle arms keep a
+            # nonzero chance of light (exploration heuristic, no
+            # guarantee); magnitude-per-cost ranking lives in
+            # GainPerCost, not in this binary allocator.
+            ids = [cid for _, cid in due]
+            winners = set(self.sunlight.allocate(ids, slots))
+            losers = [(d, cid) for d, cid in due if cid not in winners]
+            due = [(d, cid) for d, cid in due if cid in winners]
+        else:
+            losers = []
         ran = []
-        for cid in due:
+        for orig_due, cid in due:
             cell = self.cells[cid]
             hold = None
             if cost_per_tick:
-                hold = self.budgets.hold(self.budget_id, self.principal, cost_per_tick)
+                try:
+                    hold = self.budgets.hold(
+                        self.budget_id, self.principal, cost_per_tick)
+                except Refused:
+                    # Unfunded tick: keep the original deadline, journal
+                    # the skip with its lateness, run nothing.
+                    self._push(cid, orig_due)
+                    self.store.event("cell-skipped-budget", cell=cid,
+                                     due=orig_due, now=now,
+                                     late=max(0.0, now - orig_due))
+                    continue
             try:
                 emitted = cell.run(now)
             finally:
@@ -78,10 +105,21 @@ class Scheduler:
                 self._route(msg, now)
             if self.medium is not None:
                 self.medium.report_pressure(cid, cell.dropped)
-            self._push(cid, now + cell.period)
+            # Next deadline advances from the original due time, not
+            # from now: preserves phase, no drift under contention.
+            nxt = orig_due + cell.period
+            while nxt <= now:
+                nxt += cell.period
+            self._push(cid, nxt)
             ran.append(cid)
-            self.store.event("cell-ticked", cell=cid, tick=cell.ticks)
-        # Cells that lost contention keep their place: requeue next tick.
+            self.store.event("cell-ticked", cell=cid, tick=cell.ticks,
+                             late=max(0.0, now - orig_due))
+        # Cells that lost contention keep their original deadlines.
+        queued = {h[2] for h in self._heap}
+        for orig_due, cid in losers:
+            if cid not in queued:
+                self._push(cid, orig_due)
+                queued.add(cid)
         for cid in self.cells:
             if cid not in ran and not any(h[2] == cid for h in self._heap):
                 self._push(cid, now + self.cells[cid].period)

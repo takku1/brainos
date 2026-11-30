@@ -11,3 +11,5 @@ results/
 src/models/
 *.npz
 *.safetensors
+
+demo/.observatory/

@@ -19,7 +19,7 @@ Stdlib only. No frameworks.
 import math
 import random
 
-__all__ = ["TinyNet"]
+__all__ = ["TinyNet", "mask_pull"]
 
 
 def _tanh(x):
@@ -37,6 +37,19 @@ def _sigmoid(x):
     if x < -20.0:
         return 0.0
     return 1.0 / (1.0 + math.exp(-x))
+
+
+def mask_pull(mask_l1, mask_value):
+    """L1-on-gains penalty gradient w.r.t. the logit.
+
+    Objective term: mask_l1 * sigmoid(mask). d/dmask = mask_l1 * g
+    * (1 - g), always >= 0, so unattended gains decay toward 0
+    (sparsity). Task gradients must pay to keep a gain open. This is
+    the 1B-R correction: the old code penalized |logit|, which pulled
+    gains toward 0.5 (dense-open) instead of toward selective focus.
+    """
+    g = _sigmoid(mask_value)
+    return mask_l1 * g * (1.0 - g)
 
 
 class TinyNet:
@@ -128,8 +141,9 @@ class TinyNet:
                     row[k] -= lr * gr[k] / m
             for k in range(self.n_in):
                 # L1 pull on the gain keeps masks honest: focus must pay.
-                pull = self.mask_l1 if self.mask[k] > 0 else -self.mask_l1
-                self.mask[k] -= mlr * (g_mask[k] / m + pull)
+                self.mask[k] -= mlr * (g_mask[k] / m
+                                      + mask_pull(self.mask_l1,
+                                                  self.mask[k]))
             loss = tot / m
         self.experience += n * epochs
         self.flops += epochs * n * self.n_params()
@@ -156,5 +170,7 @@ class TinyNet:
         self.w2 = list(snap["w2"])
         self.b2 = snap["b2"]
         self.mask = list(snap["mask"])
-        self.experience = snap["experience"]
-        self.flops = snap["flops"]
+        # Conservation: rollback restores model state, never erases the
+        # expenditure that produced the rejected candidate.
+        self.experience = max(self.experience, snap["experience"])
+        self.flops = max(self.flops, snap["flops"])

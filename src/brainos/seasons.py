@@ -12,9 +12,14 @@ data for them (defense in depth; the runner enforces the seal too).
 import math
 import random
 
-__all__ = ["REGIMES", "Seasons", "QUAL_SEEDS"]
+__all__ = ["REGIMES", "Seasons", "QUAL_SEEDS", "MEASURE_SEEDS"]
 
-QUAL_SEEDS = (901, 902)
+# Qualification: fresh seeds, never used for development, validation, or
+# measurement. 901/902 were the spent 1A QUAL pair and must not be reused
+# as qualification; development uses TRAIN blocks, validation uses the
+# held-back probe split, measurement uses MEASURE_SEEDS.
+QUAL_SEEDS = (903, 904)
+MEASURE_SEEDS = (501, 502)
 
 
 def g1(a, b):
@@ -48,8 +53,13 @@ class Seasons:
         self.noise = noise
 
     def _samples(self, regime, n, seed):
+        import hashlib
         a, b, lo, hi = REGIMES[regime]
-        rng = random.Random(seed)
+        # Stable derivation: the same (regime, seed) always yields the
+        # same stream on any interpreter (no salted builtin hash).
+        eff = int(hashlib.sha256(("%s:%s" % (regime, seed)).encode())
+                  .hexdigest(), 16) % (2 ** 31)
+        rng = random.Random(eff)
         out = []
         for _ in range(n):
             x = [rng.uniform(lo, hi) for _ in range(4)]
@@ -58,10 +68,14 @@ class Seasons:
             out.append((x, y))
         return out
 
-    def train_block(self, regime, seed):
+    def train_block(self, regime, seed, salt=0):
         if seed in QUAL_SEEDS:
             raise ValueError("QUAL seed sealed: no training data")
-        data = self._samples(regime, self.n_train, seed)
+        # salt separates recurrences: the same regime concept returns
+        # FRESH observations on each recurrence (salt = occurrence
+        # index), so retention is measured on held concepts, never on
+        # memorized samples. Salt 0 reproduces the legacy stream.
+        data = self._samples(regime, self.n_train, (seed, salt))
         k = int(len(data) * 0.7)
         return data[:k], data[k:]   # train, held-back probe
 

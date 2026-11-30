@@ -64,3 +64,22 @@ class Budgets:
             self.store.put("holding", hold_id, holding)
             self.store.put("budget", budget["id"], budget)
             self.store.event("budget-charged", hold=hold_id)
+
+    def release(self, hold_id):
+        """Return unspent held capacity to the budget.
+
+        A refused or abandoned reservation must never strand the
+        available it deducted at hold time. Spent amounts stay spent.
+        """
+        with self.store.transaction():
+            holding = self.store.get("holding", hold_id)
+            if holding["state"] != "HELD":
+                raise Refused("holding not releasable")
+            budget = self.store.get("budget", holding["budget"])
+            for k, v in holding["remaining"].items():
+                budget["available"][k] = budget["available"].get(k, 0) + v
+            holding["remaining"] = {k: 0 for k in holding["remaining"]}
+            holding["state"] = "RELEASED"
+            self.store.put("holding", hold_id, holding)
+            self.store.put("budget", budget["id"], budget)
+            self.store.event("budget-released", hold=hold_id)
