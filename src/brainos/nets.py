@@ -1,0 +1,160 @@
+"""Trainable micronets that discover specialization instead of receiving it.
+
+Same math as the classical tiny MLP (Xavier init, tanh, full-batch
+gradient descent on MSE, deterministic given seeds) with two
+deliberate changes over the 1.x micronets:
+
+1. No fixed input views. Every net starts full-view and comparable;
+   specialization is discovered through a learned per-input gain mask
+   (sigmoid-bounded, L1-pulled toward selective attention). A mask
+   that concentrates on inputs {0,1} is an *observed outcome*, never
+   an assigned role.
+2. Checkpoint discipline is structural: `snapshot()` / `restore()`
+   make candidate-then-promote the only training path, so the forest
+   runner can hold the active net immutable during training and gate
+   promotion on held-back evidence.
+
+Stdlib only. No frameworks.
+"""
+import math
+import random
+
+__all__ = ["TinyNet"]
+
+
+def _tanh(x):
+    if x > 20.0:
+        return 1.0
+    if x < -20.0:
+        return -1.0
+    e = math.exp(2.0 * x)
+    return (e - 1.0) / (e + 1.0)
+
+
+def _sigmoid(x):
+    if x > 20.0:
+        return 1.0
+    if x < -20.0:
+        return 0.0
+    return 1.0 / (1.0 + math.exp(-x))
+
+
+class TinyNet:
+    def __init__(self, net_id, n_in, n_hidden, seed, mask_l1=0.002):
+        self.id = net_id
+        self.n_in = n_in
+        self.n_hidden = n_hidden
+        self.mask_l1 = mask_l1
+        rng = random.Random(seed)
+        lim1 = math.sqrt(6.0 / (n_in + n_hidden))
+        lim2 = math.sqrt(6.0 / (n_hidden + 1))
+        self.w1 = [[rng.uniform(-lim1, lim1) for _ in range(n_in)]
+                   for _ in range(n_hidden)]
+        self.b1 = [0.0] * n_hidden
+        self.w2 = [rng.uniform(-lim2, lim2) for _ in range(n_hidden)]
+        self.b2 = 0.0
+        self.mask = [0.0] * n_in      # logits; gain = sigmoid(mask)
+        self.experience = 0
+        self.flops = 0
+
+    def n_params(self):
+        return self.n_in * self.n_hidden + 2 * self.n_hidden + 1 + self.n_in
+
+    def gains(self):
+        return [_sigmoid(m) for m in self.mask]
+
+    def _forward(self, x):
+        g = self.gains()
+        xg = [x[k] * g[k] for k in range(self.n_in)]
+        h = []
+        for j in range(self.n_hidden):
+            s = self.b1[j]
+            row = self.w1[j]
+            for k in range(self.n_in):
+                s += row[k] * xg[k]
+            h.append(_tanh(s))
+        y = self.b2
+        for j in range(self.n_hidden):
+            y += self.w2[j] * h[j]
+        return y, h, xg
+
+    def predict(self, x):
+        y, _, _ = self._forward(x)
+        return y
+
+    def train(self, data, epochs, lr, mask_lr=None):
+        """Gradient descent on MSE + L1 pull on mask gains toward focus.
+
+        Returns final-epoch mean loss. Deterministic given data order.
+        Records experience and flops (1 flop-unit per param per sample).
+        """
+        n = len(data)
+        if n == 0:
+            return float("inf")
+        mlr = mask_lr if mask_lr is not None else lr * 0.5
+        loss = float("inf")
+        for _ in range(epochs):
+            tot = 0.0
+            g_w1 = [[0.0] * self.n_in for _ in range(self.n_hidden)]
+            g_b1 = [0.0] * self.n_hidden
+            g_w2 = [0.0] * self.n_hidden
+            g_b2 = 0.0
+            g_mask = [0.0] * self.n_in
+            for x, t in data:
+                y, h, xg = self._forward(x)
+                err = y - t
+                tot += err * err
+                g_b2 += 2.0 * err
+                for j in range(self.n_hidden):
+                    g_w2[j] += 2.0 * err * h[j]
+                g = self.gains()
+                for j in range(self.n_hidden):
+                    dh = 1.0 - h[j] * h[j]
+                    d = 2.0 * err * self.w2[j] * dh
+                    g_b1[j] += d
+                    row = self.w1[j]
+                    gr = g_w1[j]
+                    for k in range(self.n_in):
+                        gr[k] += d * xg[k]
+                        g_mask[k] += d * row[k] * x[k] * g[k] * (1.0 - g[k])
+            m = float(n)
+            self.b2 -= lr * g_b2 / m
+            for j in range(self.n_hidden):
+                self.w2[j] -= lr * g_w2[j] / m
+                self.b1[j] -= lr * g_b1[j] / m
+                row = self.w1[j]
+                gr = g_w1[j]
+                for k in range(self.n_in):
+                    row[k] -= lr * gr[k] / m
+            for k in range(self.n_in):
+                # L1 pull on the gain keeps masks honest: focus must pay.
+                pull = self.mask_l1 if self.mask[k] > 0 else -self.mask_l1
+                self.mask[k] -= mlr * (g_mask[k] / m + pull)
+            loss = tot / m
+        self.experience += n * epochs
+        self.flops += epochs * n * self.n_params()
+        return loss
+
+    def evaluate(self, data):
+        if not data:
+            return {"mse": float("inf"), "n": 0}
+        se = 0.0
+        for x, t in data:
+            e = self.predict(x) - t
+            se += e * e
+        return {"mse": se / len(data), "n": len(data)}
+
+    def snapshot(self):
+        return {"w1": [list(r) for r in self.w1], "b1": list(self.b1),
+                "w2": list(self.w2), "b2": self.b2,
+                "mask": list(self.mask), "experience": self.experience,
+                "flops": self.flops}
+
+    def restore(self, snap):
+        self.w1 = [list(r) for r in snap["w1"]]
+        self.b1 = list(snap["b1"])
+        self.w2 = list(snap["w2"])
+        self.b2 = snap["b2"]
+        self.mask = list(snap["mask"])
+        self.experience = snap["experience"]
+        self.flops = snap["flops"]
