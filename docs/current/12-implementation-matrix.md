@@ -33,11 +33,11 @@ observatory shows what it does; governance keeps it bounded.
 | ID | Deliverable | Depends on | Status |
 | -- | ----------- | ---------- | ------ |
 | E0 | Unified cell/edge/resource/lifecycle state + contracts | — | specified |
-| E1 | Transactional birth, dormancy, wake, retirement | E0 | in progress |
+| E1 | Transactional birth, dormancy, wake, retirement | E0 | dormancy/wake/retire integrated + tested; birth specified |
 | E2 | Dynamic discovery, formation, redirect, prune, reactivate | E1 | specified |
 | E3 | General learned composition / representation exchange | E2, 1B-C | specified |
 | E4 | Peer teaching, knowledge transfer | E3 | specified |
-| E5 | Internal rewiring, growth/contraction (value-gated) | E0 | specified |
+| E5 | Internal rewiring, growth/contraction (value-gated) | E0 | growth-on-value implemented behind flag + tested; rewiring specified |
 | E6 | Learned functional geometry + neighborhoods | E2 | proposal only |
 | E7 | Integrated async runtime, adaptive scheduling | E1 | partial |
 | E8 | Long-running autonomous ecology | E7 | specified |
@@ -51,3 +51,18 @@ E5 needs no topology; E6 needs E2's discovery machinery; E3 needs
 specified · implemented · integrated · supported · contradicted ·
 qualified. A row moves right only on evidence; implementation alone
 never implies support.
+
+## Research findings (1B-C, 4 replicates, MEASURE only)
+
+- Routing complementarity: contradicted as a general property of
+  this population (all five control envs FAIL the four-gate rule;
+  base-regime index ≈ 0). Survives only as a bounded phenomenon
+  (overlap: −0.0085 MSE at 4.66× cost).
+- Compositional complementarity: apparatus specified
+  (`compositional_index`), product control predicts routing ≈ 0
+  with joint ≈ 1. Separate experiment, not yet run.
+- Developmental complementarity: apparatus specified
+  (`developmental_index`). Separate experiment, not yet run.
+- Differentiation: imposed views create directional diversity
+  (B3 corr 0.68–0.79); equalized exposure erases it (B4 corr
+  ≈ 0.9). Nothing discovered under symmetric conditions.
