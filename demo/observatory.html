@@ -63,13 +63,15 @@ a{color:var(--teal)}
 <h1>BRAINOS <span>/ OBSERVATORY</span></h1>
 <div class="dot" id="rundot"></div><div class="stat"><b id="runstate">…</b><small>STATUS</small></div>
 <div class="stat"><b id="mPop">–</b><small>POPULATION</small></div>
-<div class="stat"><b id="mComp">–</b><small>COMPUTE</small></div>
+<div class="stat"><b id="mRes">–</b><small>RESERVES (TRAIN)</small></div>
+<div class="stat"><b id="mInc">–</b><small>SUNLIGHT / CYC</small></div>
 <div class="stat"><b id="mSeason">–</b><small>SEASON</small></div>
 <div class="stat"><b id="mCycle">–</b><small>CYCLE</small></div>
 <div class="stat"><b id="mMse">–</b><small>AVG HELD-PROBE MSE</small></div>
 <div class="stat"><b id="mEdges">–</b><small>ACTIVE EDGES</small></div>
 <div class="stat"><b id="mMsg">–</b><small>MSGS / CYCLE</small></div>
 </header>
+<div id="freeze" style="display:none;background:#3a2a10;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="views">
 <button data-v="forest" class="on">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button>
 </div>
@@ -80,7 +82,7 @@ a{color:var(--teal)}
 <i style="background:var(--blue)"></i>g2-focus
 <i style="background:var(--lav)"></i>balanced
 <i style="background:var(--amber)"></i>unfocused
-&nbsp;· dashed ring = compute share · dot = msg in flight</div></div>
+&nbsp;· dashed ring = compute share · dot = msg in flight<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now</div></div>
 <aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Click a network or connection.</p></div></aside>
 </main>
 <div id="env">
@@ -88,10 +90,18 @@ a{color:var(--teal)}
 <label>speed <input id="bSpeed" type="range" min="0.5" max="10" step="0.5" value="1" style="width:90px"> <span id="speedv">1×</span></label>
 <label>season <select id="bRegime"><option value="">auto</option><option>stationary</option><option>g1-season</option><option>g2-season</option><option>shifted</option></select></label>
 <button id="bTop">+1M flops</button>
+<label>sun <input id="bSun" type="checkbox" checked></label>
+<label>income <input id="bIncome" type="number" min="0" step="50000" value="350000" style="width:90px"></label>
+<label>cap <input id="bCap" type="number" min="0" step="500000" value="8000000" style="width:100px"></label>
 <button id="bSave">Save ckpt</button><button id="bRestore">Restore</button>
 <button id="bReplay" title="Rebuild from manifest init and re-execute recorded cycle sequence">Replay</button>
 <button id="bFresh" class="warn">Fresh pop</button>
 <span class="note">Every control is journaled as an operator-* event.</span>
+</div>
+<div id="res" style="background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:12px">
+<b style="color:#ededef;letter-spacing:1px;font-size:11px">RESOURCE FLOW</b>
+<span id="rFlow" style="margin-left:10px"></span>
+<div class="note">income → bounded reserves → burn (cell-train + edge + measured-eval) → lifetime. Charged = budget-ledger truth (always ≤ issued); metered = work counters (include measurement-path inference and reserve estimates, so metered can exceed charged — that is the 194% explained).</div>
 </div>
 <div id="bottom">
 <div id="tlwrap"><canvas id="timeline"></canvas>
@@ -125,10 +135,22 @@ updateHeader(snap);renderFeed(snap);renderInspector();drawTimeline();}
 es.onerror=()=>{$("runstate").textContent="disconnected";};
 function updateHeader(s){$("runstate").textContent=s.running?("running · "+s.speed+"×"):"paused";
 $("rundot").className="dot"+(s.running?"":" paused");
-$("mPop").textContent=s.nets.length+" cells";$("mComp").textContent=s.metrics.compute_pct.toFixed(1)+"%";
+$("mPop").textContent=s.nets.length+" cells";
+const R=s.resources;
+if(R){$("mRes").textContent=fmt(R.reserves)+" / "+fmt(R.reserve_cap);
+$("mInc").textContent=R.sun_on?fmt(R.income):"off";}
 $("mSeason").textContent=s.pinned||s.regime;$("mCycle").textContent=String(s.cycle).padStart(2,"0");
 $("mMse").textContent=isFinite(s.metrics.avg_mse)?s.metrics.avg_mse.toFixed(4):"–";
-$("mEdges").textContent=s.metrics.active_edges;$("mMsg").textContent=fmt(s.metrics.deliveries);}
+$("mEdges").textContent=s.metrics.active_edges;$("mMsg").textContent=fmt(s.metrics.deliveries);
+const F=s.freeze,fb=$("freeze");
+if(F&&F.frozen){fb.style.display="block";
+fb.textContent=`⚠ DEVELOPMENTALLY FROZEN — ${F.cycles_since_learning} cycles since any net trained, while ${fmt(s.metrics.deliveries)} messages/cycle still flow. The population is executing, not developing. Raise sunlight income or cut load.`;}
+else fb.style.display="none";
+if(R){const b=R.burn,L=R.lifetime_metered;
+$("rFlow").innerHTML=`income <b>${fmt(R.income)}</b> → reserves <b>${fmt(R.reserves)}</b> / ${fmt(R.reserve_cap)} · burn: train <b>${fmt(b.cell_train)}</b> + edge <b>${fmt(b.edge_total)}</b> + measured <b>${fmt(b.measured)}</b> · lifetime charged <b>${fmt(R.lifetime_charged_train)}</b> / issued ${fmt(R.lifetime_capacity_issued)} · metered (train ${fmt(L.cell_train)} + edge ${fmt(L.edge_total)} + meas ${fmt(L.measured)}) · ${R.reservations} holds`;
+if(document.activeElement!==$("bIncome"))$("bIncome").value=s.sun? s.sun.income:R.income;
+if(document.activeElement!==$("bCap"))$("bCap").value=s.sun?s.sun.cap:R.reserve_cap;
+if($("bSun").checked!==!!(s.sun?s.sun.on:R.sun_on))$("bSun").checked=!!(s.sun?s.sun.on:R.sun_on);}}
 // stable force layout: springs on real edges, weak centering, heavy damping
 function tickLayout(){const s=S.snap;if(!s)return;const W=cv.getBoundingClientRect().width,H=520;
 const ids=s.nets.map(n=>n.id);
@@ -174,6 +196,8 @@ ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=col;ctx.globalAlpha=0.35+0.4*n
 ctx.beginPath();ctx.arc(p.x,p.y,r+7,0,7);ctx.stroke();ctx.restore();
 ctx.globalAlpha=0.14+0.1*pu;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();ctx.globalAlpha=1;
 ctx.strokeStyle=col;ctx.lineWidth=S.sel===n.id?2.5:1;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();
+if(n.status==="starving"){ctx.save();ctx.setLineDash([2,3]);ctx.strokeStyle=C.amber;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,r+13,0,7);ctx.stroke();ctx.restore();}
+else if(n.status==="skipped-budget"){ctx.save();ctx.setLineDash([2,4]);ctx.strokeStyle="#8497ad";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,r+13,0,7);ctx.stroke();ctx.restore();}
 if(pu>0.05){ctx.globalAlpha=pu*0.7;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,r*0.5,0,7);ctx.fill();ctx.globalAlpha=1;}
 // inner gain dots: the real 4 input-mask gains
 n.gains.forEach((g,k)=>{const a=-Math.PI/2+k*Math.PI/2,dx=Math.cos(a)*r*0.45,dy=Math.sin(a)*r*0.45;
@@ -212,19 +236,35 @@ el.innerHTML=`<h2>EDGE ${e.source.toUpperCase()} → ${e.target.toUpperCase()}</
 return;}
 if(S.sel){const n=s.nets.find(x=>x.id===S.sel);if(!n){el.innerHTML="";return;}
 const inE=s.edges.filter(e=>e.target===n.id),outE=s.edges.filter(e=>e.source===n.id);
+const d=(S.detail&&S.detail.id===n.id)?S.detail:null;
+const stColor={learning:C.mint,"skipped-budget":C.amber,starving:C.amber,consulting:C.teal,idle:"#8497ad"}[n.status]||"#8497ad";
+let inMsg="",pDelta="",regHist="";
+if(d){
+const si=cellSample%d.samples.length;
+inMsg=`<h3>INCOMING MESSAGES (sample ${si}: y=f(x)+Σc)</h3>`+(d.in_messages.length?d.in_messages.map(m=>{
+const c=m.per_sample[si].c,tot=d.samples[si].y+m.per_sample.reduce((a,p)=>a+(m.state==="active"?p.c:0),0);
+return `<div class="kv"><span>${m.source.toUpperCase()} → ${m.state}</span><b>${m.state==="active"?`w=${m.w.toFixed(3)} c=${c>=0?"+":""}${c.toFixed(3)} (${(100*c/(tot||1)).toFixed(0)}% of y=${tot.toFixed(2)})`:`no contribution (edge ${m.state})`}</b></div>`;}).join(""):"<p class='note'>no incoming edges</p>");
+if(d.param_delta){const p=d.param_delta;
+pDelta=`<h3>SINCE LAST CYCLE</h3><div class="kv"><span>‖Δweights‖</span><b>${p.w.toExponential(2)}</b></div><div class="kv"><span>mask Δ₁</span><b>${p.mask_l1.toFixed(4)}</b></div><div class="kv"><span>flops / experience</span><b>+${fmt(p.flops)} / +${fmt(p.experience)}</b></div>`;}
+else pDelta=`<h3>SINCE LAST CYCLE</h3><p class="note">no previous snapshot yet — watch one more cycle.</p>`;
+regHist=`<h3>COMPETENCE BY SEASON</h3>`+Object.entries(d.regime_history||{}).map(([r,v])=>`<div class="kv"><span>${r}</span><b>${v!=null?v.toFixed(4):"not visited"}</b></div>`).join("");
+}
 el.innerHTML=`<h2>CELL ${n.id.toUpperCase()}</h2>
+<div class="kv"><span>state</span><b style="color:${stColor}">${n.status}${n.status==="learning"?" · training this cycle":n.status==="skipped-budget"?" · slot refused":n.status==="starving"?` · idle ${n.idle_cycles}cyc`:""}</b></div>
 <div class="kv"><span>held-probe MSE</span><b>${isFinite(n.mse)?n.mse.toFixed(4):"–"}</b></div>
 <div class="kv"><span>Thompson ρ (contribution)</span><b>${n.rho.toExponential(2)}</b></div>
 <div class="kv"><span>parameters</span><b>${n.params}</b></div>
 <div class="kv"><span>compute spent</span><b>${fmt(n.flops)} (${(n.flops_share*100).toFixed(1)}%)</b></div>
 <div class="kv"><span>experience</span><b>${fmt(n.experience)} samples</b></div>
-<div class="kv"><span>training slots</span><b>${n.slots} · idle ${n.idle_cycles}cyc</b></div>
+<div class="kv"><span>training slots</span><b>${n.slots} · idle ${n.idle_cycles}cyc · skipped ×${n.skips}</b></div>
+<div class="kv"><span>msgs in/out (cycle)</span><b>${fmt(n.in_msgs)} / ${fmt(n.out_msgs)}</b></div>
 <div class="kv"><span>lifecycle</span><b>active (no dormancy mechanism yet)</b></div>
 <h3>LEARNED INPUT MASK (gains)</h3><div class="bars">
 ${n.gains.map((g,k)=>barRow("x"+k,g)).join("")}</div>
 <h3>RELATIONSHIPS</h3>
 <div class="kv"><span>in (${inE.length})</span><b>${inE.map(e=>e.source.toUpperCase()+":"+e.state).join(" ")||"–"}</b></div>
 <div class="kv"><span>out (${outE.length})</span><b>${outE.map(e=>e.target.toUpperCase()+":"+e.state).join(" ")||"–"}</b></div>
+${inMsg}${pDelta}${regHist}
 <p class="note">Open the CELL tab for neurons, weights and live activations. Per-net × season competence, edge utility, error structure, retention and productivity live in the SCIENCE tab.</p>`;
 return;}
 el.innerHTML=`<h2>POPULATION</h2>
@@ -245,6 +285,7 @@ if(k==="edge-promoted")return `${r.edge} gate passed: true ${(r.true??NaN).toFix
 if(k==="edge-dormant")return `${r.edge} dormant (gate failed)`;
 if(k==="slot-skipped-budget")return `${(r.net||"").toUpperCase()} slot skipped — budget refused`;
 if(k==="edge-skipped-budget")return `${r.edge} message unpaid — not delivered`;
+if(k==="operator-sunlight")return null; // journaled every cycle; see RESOURCE FLOW
 if(k.startsWith("operator-"))return `operator: ${k.slice(9)} ${Object.entries(r).filter(([kk])=>!["kind","seq","cycle"].includes(kk)).map(([kk,v])=>kk+"="+v).join(" ")}`;
 if(k==="cell-dormant"||k==="cell-woken"||k==="cell-retired"||k==="cell-assessed")return `${k} ${(r.cell||"").toUpperCase()}`;
 // accounting noise lives in the journal but not in the feed:
@@ -385,6 +426,8 @@ $("bStep").onclick=()=>ctl("step",{});
 $("bSpeed").oninput=e=>{$("speedv").textContent=e.target.value+"×";ctl("speed",{v:+e.target.value});};
 $("bRegime").onchange=e=>ctl("pin",{regime:e.target.value||null});
 $("bTop").onclick=()=>ctl("topup",{flops:1000000});
+function pushSun(){ctl("sunlight",{on:$("bSun").checked,income:+$("bIncome").value||0,cap:+$("bCap").value||0});}
+$("bSun").onchange=pushSun;$("bIncome").onchange=pushSun;$("bCap").onchange=pushSun;
 $("bSave").onclick=async()=>{const n=prompt("checkpoint name:","manual");if(n)await ctl("save",{name:n});};
 $("bRestore").onclick=async()=>{const r=await(await fetch("/api/checkpoints")).json();
 const n=prompt("restore which? available: "+(r.join(", ")||"none"),"manual");if(n)await ctl("restore",{name:n});};

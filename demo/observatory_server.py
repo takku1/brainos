@@ -77,6 +77,17 @@ class Engine:
         self.science = {}        # last computed science block
         self.manifest = {"init": self._init_record(),
                          "cycles": [], "interventions": []}
+        # Demo-side sunlight: recurring income into a bounded reserve,
+        # implemented ONLY with the existing Budgets API (fund a fresh
+        # budget carrying the leftover forward). No src/ semantics are
+        # touched, so the fixed-budget experiments are unchanged.
+        self.sun_on = True
+        self.income = 350000
+        self.reserve_cap = capacity
+        self.life = {"cell_train": 0, "edge_total": 0, "measured": 0}
+        self.skip_tally = {}   # net_id -> lifetime slot-skips
+        self.prev_snaps = {}   # net_id -> previous weight snapshot
+        self.net_status = {}   # net_id -> latest execution state
         # Fixed label-blind probe inputs for the cell inspector (no labels
         # are ever sent to the browser for these; activations only).
         _guard_seed(4242)
@@ -107,16 +118,57 @@ class Engine:
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
 
+    # ---------------- sunlight ----------------
+    def _reserves(self):
+        """Available flops on the live training budget (authoritative)."""
+        try:
+            rec = self.store.get("budget", self.budget_id)
+            return int(rec.get("available", {}).get("flops", 0))
+        except Exception:
+            return 0
+
+    def _fund(self, amount, carry=True):
+        """Fund a fresh training budget, optionally carrying the current
+        leftover forward so reserves are preserved under the cap. The
+        Forest charges whatever budget id it holds, so the engine's copy
+        must be switched too (a past demo bug switched only the
+        Engine's copy, silently stranding top-ups)."""
+        avail = self._reserves() if carry else 0
+        bid = self.budgets.create("operator", {"flops": avail + amount})
+        self.budget_id = bid
+        self.forest.budget_id = bid
+        return avail, amount
+
+    def _sunlight(self):
+        """Recurring income into a bounded reserve, journaled every cycle
+        (traceable) but filtered from the live feed (too chatty)."""
+        if not self.sun_on or self.income <= 0:
+            return
+        avail = self._reserves()
+        add = min(self.income, max(0, self.reserve_cap - avail))
+        if add <= 0:
+            return
+        before = avail
+        self._fund(add, carry=True)
+        with self.store.transaction():
+            self.store.event("operator-sunlight", cycle=self.forest.cycle,
+                             income=self.income, added=add,
+                             reserve_before=before, cap=self.reserve_cap)
+
     # ---------------- main loop ----------------
     def step_one(self):
         """One developmental cycle on the real engine. Returns snapshot."""
         with self.lock:
             f = self.forest
+            self._sunlight()
             regime = self.pinned or f.seasons.schedule()[f.cycle % 6]
             seed = self.seed_start + f.cycle
             _guard_seed(seed)
             before_slots = dict(f.slot_counts)
             sends_before = {e.id: e.sends for e in f.edges.values()}
+            nflops_before = {n.id: n.flops for n in f.nets}
+            eflops_before = {e.id: e.flops for e in f.edges.values()}
+            meas_before = f.measure_flops
             f.run_cycle(regime, seed)
             trained = [nid for nid in f.by_id
                        if f.slot_counts[nid] > before_slots[nid]]
@@ -136,9 +188,20 @@ class Engine:
             del self.competence_history[:-HISTORY_CAP]
             deliveries = {eid: e.sends - sends_before[eid]
                           for eid, e in f.edges.items()}
+            burn = {
+                "cell_train": sum(n.flops - nflops_before[n.id]
+                                  for n in f.nets),
+                "edge_total": sum(e.flops - eflops_before[e.id]
+                                  for e in f.edges.values()),
+                "measured": f.measure_flops - meas_before,
+            }
+            for k in self.life:
+                self.life[k] += burn[k]
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "regime": regime, "seed": seed})
-            snap = self._snapshot(regime, trained, deliveries)
+            snap = self._snapshot(regime, trained, deliveries, burn)
+            for n in f.nets:
+                self.prev_snaps[n.id] = n.snapshot()
             self.history.append(snap["strip"])
             del self.history[:-HISTORY_CAP]
             self._broadcast({"type": "snapshot", "snapshot": snap})
@@ -257,25 +320,52 @@ class Engine:
             k = rec.get("kind")
             if k:
                 self.gov_counts[k] = self.gov_counts.get(k, 0) + 1
+            if k == "slot-skipped-budget" and rec.get("net"):
+                net = rec["net"]
+                self.skip_tally[net] = self.skip_tally.get(net, 0) + 1
         return out
 
     # ---------------- snapshot ----------------
-    def _snapshot(self, regime, trained, deliveries):
+    def _snapshot(self, regime, trained, deliveries, burn=None):
         f = self.forest
         maxflops = max((n.flops for n in f.nets), default=1) or 1
         total = sum(n.flops for n in f.nets) + sum(
             e.flops for e in f.edges.values())
+        events = self._tail_events()
+        skipped_now = {r.get("net") for r in events
+                       if r.get("kind") == "slot-skipped-budget"}
+        in_delta, out_delta = {}, {}
+        for e in f.edges.values():
+            d = deliveries.get(e.id, 0)
+            out_delta[e.source] = out_delta.get(e.source, 0) + d
+            in_delta[e.target] = in_delta.get(e.target, 0) + d
         nets = []
         for n in f.nets:
+            idle = f.cycle - 1 - f.last_trained[n.id]
+            if n.id in trained:
+                st = "learning"
+            elif n.id in skipped_now:
+                st = "skipped-budget"
+            elif idle >= 12:
+                st = "starving"
+            elif in_delta.get(n.id, 0) or out_delta.get(n.id, 0):
+                st = "consulting"
+            else:
+                st = "idle"
+            self.net_status[n.id] = st
             nets.append({
                 "id": n.id, "params": n.n_params(), "flops": n.flops,
                 "experience": n.experience, "gains": n.gains(),
                 "mse": f.probe[n.id], "rho": f.rho[n.id],
                 "slots": f.slot_counts[n.id],
                 "trained": n.id in trained,
-                "idle_cycles": f.cycle - 1 - f.last_trained[n.id],
+                "idle_cycles": idle,
                 "flops_share": n.flops / max(1, total),
                 "size_norm": (n.flops / maxflops) ** 0.5,
+                "status": st,
+                "skips": self.skip_tally.get(n.id, 0),
+                "in_msgs": in_delta.get(n.id, 0),
+                "out_msgs": out_delta.get(n.id, 0),
             })
         edges = []
         for e in f.edges.values():
@@ -286,9 +376,9 @@ class Engine:
                 "flops": e.flops, "evidence": e.evidence,
                 "contrib": abs(e.w) if e.state == "active" else 0.0,
             })
-        events = self._tail_events()
         promoted = sum(1 for r in events if r.get("kind") == "promoted")
         rejected = sum(1 for r in events if r.get("kind") == "held")
+        held_n = sum(1 for r in events if r.get("kind") == "budget-held")
         mses = [n["mse"] for n in nets]
         gains_all = [g for n in nets for g in n["gains"]]
         mean_g = sum(gains_all) / max(1, len(gains_all))
@@ -317,15 +407,54 @@ class Engine:
             "total_params": sum(n["params"] for n in nets),
             "measured_flops": f.measure_flops,
         }
+        burn = burn or {"cell_train": 0, "edge_total": 0, "measured": 0}
+        try:
+            all_budgets = self.store.find("budget")
+            charged_train = sum(
+                b.get("spent", {}).get("flops", 0) for b in all_budgets
+                if b.get("id") != f.measure_bid)
+            train_caps = sum(
+                b.get("capacity", {}).get("flops", 0) for b in all_budgets
+                if b.get("id") != f.measure_bid)
+        except Exception:
+            charged_train, train_caps = budget_train, self.capacity
+        resources = {
+            "income": self.income if self.sun_on else 0,
+            "sun_on": self.sun_on,
+            "reserve_cap": self.reserve_cap,
+            "reserves": self._reserves(),
+            "burn": burn,
+            "lifetime_metered": dict(self.life),
+            "lifetime_charged_train": charged_train,
+            "lifetime_capacity_issued": train_caps,
+            "reservations": held_n,
+        }
         strip = {"cycle": f.cycle, "regime": regime,
                  "avg_mse": metrics["avg_mse"],
                  "active": metrics["active_edges"],
                  "deliveries": metrics["deliveries"],
+                 "trained_n": len(trained), "promoted_n": promoted,
+                 "skipped_n": len(skipped_now),
                  "mse": {n["id"]: n["mse"] for n in nets}}
+        window = ([s for s in self.history[-10:]] + [strip])
+        learned = [s.get("trained_n", 0) for s in window]
+        talked = [s.get("deliveries", 0) for s in window]
+        since_learning = 0
+        for s in reversed(window):
+            if s.get("trained_n", 0):
+                break
+            since_learning += 1
+        freeze = {"frozen": (sum(learned) == 0 and sum(talked) > 0
+                             and len(window) >= 5),
+                  "cycles_since_learning": since_learning,
+                  "window": len(window)}
         return {"cycle": f.cycle, "regime": regime, "running": self.running,
                 "speed": self.speed, "pinned": self.pinned,
                 "arm": f.arm, "seed_start": self.seed_start,
                 "nets": nets, "edges": edges, "metrics": metrics,
+                "resources": resources, "freeze": freeze,
+                "sun": {"on": self.sun_on, "income": self.income,
+                        "cap": self.reserve_cap},
                 "events": events, "trained": trained, "strip": strip,
                 "history": list(self.history),
                 "science": self.science,
@@ -369,9 +498,18 @@ class Engine:
                 if flops <= 0:
                     raise ValueError("topup must be positive")
                 self.capacity += flops
-                self.budget_id = self.budgets.create(
-                    "operator", {"flops": flops})
-                self._op("topup", flops=flops)
+                self.reserve_cap += flops
+                avail, _ = self._fund(flops, carry=True)
+                self._op("topup", flops=flops, reserve_before=avail)
+            elif op == "sunlight":
+                if "on" in args:
+                    self.sun_on = bool(args["on"])
+                if "income" in args:
+                    self.income = max(0, int(args["income"]))
+                if "cap" in args:
+                    self.reserve_cap = max(0, int(args["cap"]))
+                self._op("sunlight", on=self.sun_on, income=self.income,
+                         cap=self.reserve_cap)
             elif op == "fresh":
                 seed = int(args.get("seed_start", self.seed_start + 1000))
                 _guard_seed(seed)
@@ -384,6 +522,11 @@ class Engine:
                 self.gov_counts = {}
                 self.last_visit = {}
                 self.science = {}
+                self.life = {"cell_train": 0, "edge_total": 0,
+                             "measured": 0}
+                self.skip_tally = {}
+                self.prev_snaps = {}
+                self.net_status = {}
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
                 self._op("fresh", seed_start=seed)
@@ -429,6 +572,15 @@ class Engine:
                 "rho": f.rho, "last_trained": f.last_trained,
                 "slot_counts": f.slot_counts, "probe": f.probe,
                 "pinned": self.pinned,
+                "sun": {"on": self.sun_on, "income": self.income,
+                        "cap": self.reserve_cap},
+                "life": self.life, "skip_tally": self.skip_tally,
+                "prev_snaps": self.prev_snaps,
+                "competence_history": self.competence_history[-HISTORY_CAP:],
+                "gov_counts": self.gov_counts,
+                "last_visit": self.last_visit,
+                "science": self.science,
+                "science_cycle": getattr(self, "science_cycle", None),
                 "nets": {n.id: n.snapshot() for n in f.nets},
                 "edges": {e.id: {"snap": e.snapshot(), "state": e.state,
                                  "a": e.a, "b": e.b, "w": e.w,
@@ -479,6 +631,24 @@ class Engine:
         f.cycle = int(data["cycle"])
         self.spent_base = int(data.get("spent_base", 0))
         self.pinned = data.get("pinned")
+        sun = data.get("sun", {})
+        self.sun_on = bool(sun.get("on", True))
+        self.income = int(sun.get("income", 350000))
+        self.reserve_cap = int(sun.get("cap", data.get("capacity",
+                                                       self.capacity)))
+        self.life = {k: int(v) for k, v in
+                     data.get("life", {"cell_train": 0, "edge_total": 0,
+                                       "measured": 0}).items()}
+        self.skip_tally = {k: int(v)
+                           for k, v in data.get("skip_tally", {}).items()}
+        self.prev_snaps = data.get("prev_snaps", {})
+        self.competence_history = data.get("competence_history", [])
+        self.gov_counts = {k: int(v)
+                           for k, v in data.get("gov_counts", {}).items()}
+        self.last_visit = data.get("last_visit", {})
+        self.science = data.get("science", {})
+        if data.get("science_cycle") is not None:
+            self.science_cycle = data["science_cycle"]
         self.history = data.get("history", [])
         self.manifest = data.get("manifest", {"init": init, "cycles": [],
                                               "interventions": []})
@@ -517,17 +687,65 @@ class Engine:
     # ---------------- cell inspector (label-blind) ----------------
     def net_detail(self, net_id):
         with self.lock:
-            net = self.forest.by_id[net_id]
+            f = self.forest
+            net = f.by_id[net_id]
             samples = []
             for x in self.cell_samples:
                 y, h, _ = net._forward(x)
                 samples.append({"x": list(x), "h": list(h), "y": y})
+            # Incoming learned messages, evaluated on the same label-blind
+            # samples with the CURRENT adapter weights. c = w*(a*z+b) is
+            # the edge's actual contribution to this net's output.
+            in_messages = []
+            for e in f.edges.values():
+                if e.target != net_id:
+                    continue
+                src = f.by_id[e.source]
+                per = []
+                for s in samples:
+                    z = src.predict(s["x"])
+                    m = e.a * z + e.b
+                    per.append({"z": z, "m": m,
+                                "c": e.w * m if e.state == "active" else 0.0})
+                in_messages.append({"edge": e.id, "source": e.source,
+                                    "state": e.state, "w": e.w, "a": e.a,
+                                    "b": e.b, "sends": e.sends,
+                                    "per_sample": per})
+            # Recent parameter change vs the previous cycle's snapshot.
+            delta = None
+            prev = self.prev_snaps.get(net_id)
+            cur = net.snapshot()
+            if prev:
+                def _l2(a, b):
+                    if isinstance(a, list):
+                        return sum((_l2(x, y) ** 2 for x, y in zip(a, b))) ** 0.5
+                    return abs(a - b)
+                delta = {"w": _l2(cur["w1"], prev["w1"])
+                         + _l2(cur["w2"], prev["w2"])
+                         + _l2(cur["b1"], prev["b1"])
+                         + abs(cur["b2"] - prev["b2"]),
+                         "mask_l1": sum(abs(a - b) for a, b in
+                                        zip(cur["mask"], prev["mask"])),
+                         "flops": cur["flops"] - prev["flops"],
+                         "experience": (cur["experience"]
+                                        - prev["experience"])}
+            mse_series = [h["mse"].get(net_id)
+                          for h in self.history[-HISTORY_CAP:]]
             return {"id": net.id, "params": net.n_params(),
                     "flops": net.flops, "experience": net.experience,
                     "gains": net.gains(), "mask": list(net.mask),
                     "w1": [list(r) for r in net.w1], "b1": list(net.b1),
-                    "w2": list(net.w2), "b2": net.b2, "mse": self.forest.probe[net.id],
-                    "rho": self.forest.rho[net.id], "samples": samples}
+                    "w2": list(net.w2), "b2": net.b2, "mse": f.probe[net.id],
+                    "rho": f.rho[net.id], "samples": samples,
+                    "in_messages": in_messages, "param_delta": delta,
+                    "status": self.net_status.get(net_id, "unknown"),
+                    "skips": self.skip_tally.get(net_id, 0),
+                    "idle_cycles": f.cycle - f.last_trained[net_id],
+                    "slots": f.slot_counts[net_id],
+                    "regime_history": {
+                        r: f.regime_probe.get(r, {}).get(net_id)
+                        for r in f.seasons.schedule()},
+                    "mse_series": mse_series}
 
     # ---------------- pub/sub ----------------
     def _broadcast(self, msg):
@@ -547,6 +765,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def handle_one_request(self):
+        # Browsers routinely abort idle keep-alive/SSE connections;
+        # that is not a server event worth a traceback.
+        try:
+            super().handle_one_request()
+        except (ConnectionAbortedError, ConnectionResetError,
+                BrokenPipeError):
+            self.close_connection = True
 
     def _send(self, code, body, ctype="application/json"):
         raw = body.encode("utf-8") if isinstance(body, str) else body
