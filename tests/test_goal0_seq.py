@@ -52,17 +52,23 @@ class TestSequentialGoal0(unittest.TestCase):
         store.close(); store2.close()
 
     def test_cause_label_invariance(self):
-        # Same organism-visible stream, different hidden label:
-        # decisions and semantics must be identical.
+        # Identical observation process (primary stream AND second-
+        # measurement draws held fixed), different hidden label:
+        # decisions and semantics must be identical. The label may
+        # only enter through the world, never the decision logic.
+        import random as _random
         env0 = Env("shift", 502)
         obs, act = list(env0._obs), list(env0._act)
         outs = []
         for label in ("shift", "noise"):
             runner, store, _, _ = make_runner(self.cal)
-            outs.append(runner.run(label, 502, "G1",
-                                   env=Env(label, 502,
-                                           observed_override=obs,
-                                           actual_override=act)))
+            env = Env(label, 502, observed_override=obs,
+                      actual_override=act)
+            env._extra_rng = _random.Random(0)  # fix channel draws
+            # fix channel characteristics too (sigma is a world
+            # property; holding it fixed isolates decision logic)
+            env._OBS_SIGMA = dict(Env._OBS_SIGMA, shift=1.0, noise=1.0)
+            outs.append(runner.run(label, 502, "G1", env=env))
             store.close()
         self.assertEqual(outs[0]["resolution"], outs[1]["resolution"])
         self.assertEqual(outs[0]["investigations"],

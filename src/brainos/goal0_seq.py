@@ -105,7 +105,11 @@ class Env:
                 noise = rng.gauss(0, 15.0)
             elif cell == "spiky" and rng.random() < 0.15:
                 d += 40.0
-            elif cell == "over-capacity":
+            elif cell == "over-capacity" and t >= 30:
+                # Injected at tick 30 like every other cause: a cause
+                # present from tick 0 produces no discrepancy for a
+                # surprise-triggered loop to detect, making the
+                # infeasibility cell unwinnable by construction.
                 d *= 2.5
             elif cell == "wrong-model":
                 d = 20.0 if (t // 3) % 2 == 0 else 80.0
@@ -191,6 +195,10 @@ def _probe_bin(g):
     return 0 if g < -0.05 else 1 if g <= 0.10 else 2
 
 
+def _clean_bin(d):
+    return 0 if d <= 5 else 1 if d <= 15 else 2
+
+
 # --- calibration (C0, same causal process) ---------------------------
 def fit_calibration(c0=range(2100, 2120)):
     agg = {}
@@ -212,12 +220,14 @@ def fit_calibration(c0=range(2100, 2120)):
                 est += 0.2 * (obs - est)
             a = agg.setdefault(cause, {"hist": [0.0] * 10, "n": 0,
                                        "persist": 0.0, "atcap": 0.0,
-                                       "probe": [0, 0, 0]})
+                                       "probe": [0, 0, 0], "clean": [0, 0, 0]})
             for k, v in enumerate(_hist10(mags)):
                 a["hist"][k] += v
             a["persist"] += persist / 50
             a["atcap"] += atcap / 50
             a["probe"][_probe_bin(probe_gain_of(obs_hist))] += 1
+            a["clean"][_clean_bin(abs(env.extra_observation()
+                                      - obs_hist[-1]))] += 1
             a["n"] += 1
     out = {}
     for cause, a in agg.items():
@@ -225,13 +235,16 @@ def fit_calibration(c0=range(2100, 2120)):
         out[cause] = {"hist": [(v / n + 0.01) / 1.1 for v in a["hist"]],
                       "persist": (a["persist"] / n * 20 + 1) / 22,
                       "atcap": (a["atcap"] / n * 20 + 1) / 22,
-                      "probe": [(v + 1) / (n + 3) for v in a["probe"]]}
+                      "probe": [(v + 1) / (n + 3) for v in a["probe"]],
+                      "clean": [(v + 1) / (n + 3) for v in a["clean"]]}
     return {"causes": list(CAUSES), "likelihoods": out,
             "priors": {c: 1 / len(CAUSES) for c in CAUSES},
-            "features": "hist10+persist+atcap; evidence: probe-bin(3)",
-            "evidence_note": "probe-bin likelihoods fitted on C0 with the "
-                             "same causal probe; bins are coarse, "
-                             "independence across features assumed+flagged",
+            "features": "hist10+persist+atcap; evidence: probe-bin(3)+clean-bin(3)",
+            "evidence_note": "probe-bin and clean-discrepancy-bin "
+                             "likelihoods fitted on C0 with the same "
+                             "causal probe and one extra_observation per "
+                             "episode; bins are coarse, independence "
+                             "across features assumed+flagged",
             "W": W_CONVERT, "lambda": 1, "c0": "seed family 21 (2100-2119/cell)"}
 
 
@@ -244,10 +257,9 @@ def revise_posterior(post, evidence, cal):
         for c in out:
             out[c] *= cal["likelihoods"][c]["probe"][b]
     if evidence.get("clean_discrepancy") is not None and cal:
-        # large |clean - est| supports stale/wrong-model over noise-free
-        d = evidence["clean_discrepancy"]
+        b = _clean_bin(evidence["clean_discrepancy"])
         for c in out:
-            out[c] *= 1.5 if (d > 10 and c in ("stale-capability", "wrong-model")) else 1.0
+            out[c] *= cal["likelihoods"][c]["clean"][b]
     tot = sum(out.values()) or 1.0
     return {k: v / tot for k, v in out.items()}
 
@@ -361,6 +373,7 @@ class SequentialGoal0:
                 "invest_spent": 0, "contained": False,
                 "train_promoted": None, "blocked_ops": []}
         blocked = decided_at = None
+        decision_at = None
         blocked_count = 0
         pre_state = None
         for t in range(ticks):
@@ -410,10 +423,22 @@ class SequentialGoal0:
                     diag["scheduled_trains"] += 1
                 except Refused:
                     diag["blocked_ops"].append("scheduled-train")
-            if (decided_at is None and arm not in ("G0-none", "G0-scheduled")
+            if (decided_at is None and decision_at is None
+                    and arm not in ("G0-none", "G0-scheduled")
                     and acc.update(abs(surprise), t)):
-                decided_at = t
+                # Fire starts a bounded confirmation window; the
+                # decision waits for post-fire observations so Table A
+                # rows that require post-window data (A3 dissociation,
+                # A5 transient decay, A6 oscillation) are evaluable.
+                # +30 covers A5's "20 ticks post-window" for the
+                # 20-tick noise spike given typical fire at 33-40.
+                # Ordinary adaptation continues meanwhile and may
+                # resolve the deficiency first (useful restraint).
                 diag["fired_at"] = t
+                decision_at = min(t + 30, ticks - 1)
+            if (decided_at is None and decision_at is not None
+                    and t >= decision_at):
+                decided_at = t
                 pre_state = (est, alpha, h)
                 est, alpha, h = self._diagnose_and_act(
                     env, arm, diag, surprises, allocs, obs_hist, est_hist,
@@ -478,9 +503,9 @@ class SequentialGoal0:
             return out
 
         if arm == "D1":
-            # Table C order: single-tick surprise, then fired probe,
-            # then 30-tick at-cap with shortfall, else continue.
-            if max(surprises[-1:] or [0]) > 25:
+            # Table C order: any single-tick surprise, then probe on
+            # persistent surprise, then 30-tick at-cap with shortfall.
+            if max(surprises[-30:] or [0]) > 25:
                 investigate("extra-observation"); diag["resolution"] = "re-observe"
             elif persist > 0.3:
                 investigate("probe-block"); diag["resolution"] = "train"
