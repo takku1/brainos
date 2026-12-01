@@ -13,6 +13,10 @@ import intent01  # noqa: E402
 import intent0_env as env  # noqa: E402
 
 
+class FakeArm:
+    avail_series = []
+
+
 def tmpdir():
     return tempfile.mkdtemp()
 
@@ -59,6 +63,27 @@ class ProtocolTest(unittest.TestCase):
         cfgs = [intent01.CONFIGS[n] for n in
                 ("D", "E-edges", "E-growth", "E-teach", "E-full")]
         self.assertEqual(len(set(cfgs)), 5)
+
+    def test_growth_ops_carry_inferred_context(self):
+        from brainos.store import Store
+        s = Store(tmpdir() + "/g.db")
+        with s.transaction():
+            s.event("spent", what="cell-growth", flops=500, cycle=2)
+            s.event("grown", cycle=2, net="n0", before=1.0,
+                    after=0.9, control=0.95)
+        ops = intent01.growth_ops(s)
+        self.assertEqual(len(ops), 1)
+        self.assertEqual(ops[0]["ctx"]["phase"], "train")
+        self.assertEqual(ops[0]["ctx"]["block"], 2)
+        self.assertTrue(ops[0]["ctx"]["inferred"])
+        self.assertEqual(ops[0]["cost_flops"], 500)
+        linked = intent01.link_ops(FakeArm(), ops)
+        self.assertEqual(len(linked), 1)
+        s.close()
+
+    def test_link_ops_tolerates_missing_context(self):
+        linked = intent01.link_ops(FakeArm(), [{"op": "teach"}])
+        self.assertIsNone(linked[0]["intent_delta"])
 
     def test_heldout_trains_nothing_fresh_seal(self):
         arms = intent01.build01(

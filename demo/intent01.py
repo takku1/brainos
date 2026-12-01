@@ -337,7 +337,12 @@ def growth_ops(store):
         elif e.get("kind") in ("grown", "growth-control-kept",
                                "growth-held"):
             verdicts.append(e)
+    # Block context is inferred, not recorded: Forest.cycle counts
+    # completed train blocks, teach trials never advance it, and no
+    # growth can fire outside a train block. Labeled as inferred.
     return [{"op": "growth", "cycle": v.get("cycle"),
+             "ctx": {"phase": "train", "block": v.get("cycle"),
+                     "inferred": True},
              "trigger": "code-path:local-gain-positive",
              "evidence": {"net": v.get("net"),
                           "before": v.get("before"),
@@ -363,9 +368,11 @@ def link_ops(arm, ops):
     means = block_means(arm)
     out = []
     for op in ops:
-        phase, block = op["ctx"]["phase"], op["ctx"]["block"]
-        cur = means.get((phase, block))
-        nxt = means.get((phase, block + 1))
+        ctx = op.get("ctx") or {}
+        phase, block = ctx.get("phase"), ctx.get("block")
+        cur = means.get((phase, block)) if block is not None else None
+        nxt = means.get((phase, block + 1)) \
+            if block is not None else None
         out.append({**op,
                     "intent_before": cur,
                     "intent_after": nxt,
