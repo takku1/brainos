@@ -36,7 +36,7 @@ observatory shows what it does; governance keeps it bounded.
 | E1 | Transactional birth, dormancy, wake, retirement | E0 | dormancy/wake/retire integrated + tested; birth specified |
 | E2 | Dynamic discovery, formation, redirect, prune, reactivate | E1 | integrated + tested (dynamic edge_mode: capped proposals, streak retirement, reactivation; FIXED_GRAPH retained as baseline) |
 | E3 | General learned composition / representation exchange | E2, 1B-C | specified |
-| E4 | Peer teaching, knowledge transfer | E3 | specified |
+| E4 | Peer teaching, knowledge transfer | E3 | implemented + tested: transfer under asymmetric histories (14/20 taught, mean idx ~0.22), correctly absent under symmetric (doc 19); who-teaches-whom policies still open |
 | E5 | Internal rewiring, growth/contraction (value-gated) | E0 | growth-on-value implemented behind flag + tested; rewiring specified |
 | E6 | Learned functional geometry + neighborhoods | E2 | proposal only |
 | E7 | Integrated async runtime, adaptive scheduling | E1 | partial |

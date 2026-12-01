@@ -18,7 +18,11 @@ deployable advantage under full views — product F-C 0.117 vs F0
 0.121, overlap F-C 0.086 vs F-E 0.080; all four E3 gates FAIL. The
 binding constraint is who sees what, not the combination operator.
 Next: masked-view representation exchange (registered follow-up),
-then E4 peer teaching.
+then E4 peer teaching. E4 DONE: Forest.teach() with matched
+control transfers under asymmetric histories (14/20 taught trials,
+mean developmental index ~0.22) and correctly reports control under
+symmetric training. Next: E5 internal rewiring + masked-view
+representation exchange (the composition decider).
 
 ## Architecture Summary
 

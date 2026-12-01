@@ -326,6 +326,13 @@ if(k==="grown")return `${(r.net||"").toUpperCase()} GREW: ${(r.before??NaN).toFi
 if(k==="growth-held")return `${(r.net||"").toUpperCase()} growth rejected (no win over weights/control)`;
 if(k==="growth-skipped-budget")return `${(r.net||"").toUpperCase()} growth skipped — budget refused${r.reason?": "+r.reason:""}`;
 if(k==="edge-divergent")return `${r.edge} DIVERGED — candidate rejected and rolled back (${r.reason||"non-finite evidence"}, ${fmt(r.flops)} flops spent)`;
+if(k==="taught")return `${(r.student||"").toUpperCase()} TAUGHT by ${(r.teacher||"").toUpperCase()}: ${(r.before??NaN).toFixed?.(4)??"–"} → ${(r.after??NaN).toFixed?.(4)??"–"} (train-only control ${(r.control??NaN).toFixed?.(4)??"–"})`;
+if(k==="teach-control-kept")return `${(r.student||"").toUpperCase()} teaching not useful — plain training won`;
+if(k==="teach-held")return `${(r.student||"").toUpperCase()} teaching rejected (no win over weights/control)`;
+if(k==="teach-skipped-budget")return `${(r.student||"").toUpperCase()} teaching skipped — budget refused${r.reason?": "+r.reason:""}`;
+if(k==="teach-refused")return `${(r.student||"").toUpperCase()} teaching blocked — permit refused (weights restored)`;
+if(k==="growth-control-kept")return `${(r.net||"").toUpperCase()} growth lost to train-only control — capacity not justified`;
+if(k==="budgets-carved"||k==="budget-carved")return null; // pool plumbing, not development
 if(k==="slot-divergent")return `${(r.net||"").toUpperCase()} DIVERGED — candidate rolled back (${r.reason||"non-finite evidence"})`;
 if(k==="operator-sunlight")return null; // journaled every cycle; see RESOURCE FLOW
 if(k.startsWith("operator-"))return `operator: ${k.slice(9)} ${Object.entries(r).filter(([kk])=>!["kind","seq","cycle"].includes(kk)).map(([kk,v])=>kk+"="+v).join(" ")}`;

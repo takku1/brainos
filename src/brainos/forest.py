@@ -620,6 +620,87 @@ class Forest:
                 self._journal("growth-held", net=net.id, before=before,
                               grown=after_grow, control=after_ctrl)
 
+    # -- peer teaching (E4, experimental) ------------------------------
+    def teach(self, student_id, train, probe, teacher_id=None,
+              alpha=0.5, epochs=4):
+        """One peer-teaching trial by distillation with a matched
+        self-training control. The teacher's predictions are blended
+        into targets; the student trains on the blend (candidate A)
+        and, from the same start, on true targets alone for equal
+        flops (candidate B). Teaching wins only if A beats BOTH the
+        pre-teaching weights and the control: transfer must add
+        something extra training alone cannot. Runner-invoked only;
+        never automatic. Returns the verdict string.
+        """
+        student = self.by_id[student_id]
+        if teacher_id is None:
+            cands = [n for n in self.nets if n.id != student_id]
+            teacher = min(cands,
+                          key=lambda n: self.probe.get(n.id, float("inf")))
+        else:
+            teacher = self.by_id[teacher_id]
+        if teacher.id == student_id:
+            raise Refused("a cell cannot teach itself")
+        infer = len(train) * teacher.n_params()
+        work = 2 * epochs * len(train) * student.n_params()
+        price = {"flops": int(infer + work)}
+        try:
+            hold = self.budgets.hold(self.budget_id, self.principal,
+                                     price)
+        except Refused:
+            self._journal("teach-skipped-budget", student=student_id,
+                          teacher=teacher.id)
+            return "skipped"
+        snap0 = student.snapshot()
+        before = self._eval_consult(student, probe)
+        try:
+            with spending(self.budgets, hold, price,
+                           lambda: self._journal(
+                               "spent", what="cell-teach",
+                               flops=int(price["flops"]))):
+                blended = [(x, (1.0 - alpha) * t
+                            + alpha * teacher.predict(x))
+                           for x, t in train]
+                student.train(blended, epochs, self.lr)
+                after_taught = self._eval_consult(student, probe)
+                snap_taught = student.snapshot()
+                student.restore(snap0)
+                student.train(train, epochs, self.lr)
+                after_ctrl = self._eval_consult(student, probe)
+        except Refused:
+            student.restore(snap0)
+            self._journal("teach-skipped-budget", student=student_id,
+                          teacher=teacher.id, reason="charge-refused")
+            return "refused"
+        if after_taught < before and after_taught < after_ctrl:
+            student.restore(snap_taught)
+            tok = self._permit(student.id, "teach")
+            try:
+                self.authority.check(tok, self.principal, "lifecycle",
+                                     student.id, "teach")
+            except Refused:
+                student.restore(snap0)
+                self._journal("teach-refused", student=student_id,
+                              teacher=teacher.id)
+                raise
+            self._journal("taught", student=student_id,
+                          teacher=teacher.id, before=before,
+                          after=after_taught, control=after_ctrl,
+                          alpha=alpha)
+            return "taught"
+        if after_ctrl < before:
+            self._journal("teach-control-kept", student=student_id,
+                          teacher=teacher.id, before=before,
+                          after=after_ctrl, taught=after_taught,
+                          alpha=alpha)
+            return "control"
+        student.restore(snap0)
+        self._journal("teach-held", student=student_id,
+                      teacher=teacher.id, before=before,
+                      taught=after_taught, control=after_ctrl,
+                      alpha=alpha)
+        return "held"
+
     # -- label-blind deployment routing --------------------------------
     def history_for(self, entity_id):
         """Evolutionary-archive accessor (X2): every journaled event

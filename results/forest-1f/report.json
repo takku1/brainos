@@ -1,0 +1,230 @@
+{
+ "T1": {
+  "21": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.6220892534047531,
+     "after": 0.5530344565919629,
+     "developmental": 0.16292265994388191,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.28805116317095725,
+     "after": 0.2381745177857685,
+     "developmental": 0.555344520937144,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.7674799201948398,
+     "after": 0.6918713383171433,
+     "developmental": 0.13282353836324473,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 1.0476303265250606,
+     "after": 0.8468542362667614,
+     "developmental": 0.23637645469223237,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.950009966612873,
+     "after": 0.7520425206343069,
+     "developmental": 0.2633348150179944,
+     "spent_train": 5579280
+    }
+   ]
+  },
+  "77": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.846107398325317,
+     "after": 0.7110689453665555,
+     "developmental": 0.21055680668079543,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 1.1437165814950656,
+     "after": 0.9478491600691432,
+     "developmental": 0.20860284445194477,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.9361293228018557,
+     "after": 0.7822369160916813,
+     "developmental": 0.21041901549067868,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.9180941638304565,
+     "after": 0.782856646656819,
+     "developmental": 0.18958711242549367,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 1.0070915365189317,
+     "after": 0.8242287971283364,
+     "developmental": 0.22791635474928204,
+     "spent_train": 5579280
+    }
+   ]
+  },
+  "133": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.6570119583956093,
+     "after": 0.5331515668860087,
+     "developmental": 0.2648947807788818,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 1.1342438133869774,
+     "after": 0.8958137836877599,
+     "developmental": 0.25235625553355573,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.9768589036482387,
+     "after": 0.8345950305257781,
+     "developmental": 0.1806685268073828,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.9598220529120491,
+     "after": 0.8599991610364642,
+     "developmental": 0.12957390974138044,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.8830872163093216,
+     "after": 0.7189910652999829,
+     "developmental": 0.23656615356710245,
+     "spent_train": 5579280
+    }
+   ]
+  },
+  "7": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.8196957858167505,
+     "after": 0.7311551998779132,
+     "developmental": 0.14221242886150842,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.9290663786516197,
+     "after": 0.6937466096049264,
+     "developmental": 0.3214907036388755,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 1.2258440197067122,
+     "after": 1.0621896489490652,
+     "developmental": 0.15908201939752525,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 0.7923782610236997,
+     "after": 0.6435577028840044,
+     "developmental": 0.25000247402953396,
+     "spent_train": 5579280
+    },
+    {
+     "teacher": "n0",
+     "verdict": "taught",
+     "before": 1.1177450982346597,
+     "after": 0.9378273473163473,
+     "developmental": 0.19542614886266818,
+     "spent_train": 5579280
+    }
+   ]
+  }
+ },
+ "T2": {
+  "21": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.1076512137768381,
+     "after": 0.10222650172548768,
+     "developmental": 0.0,
+     "spent_train": 1115856
+    }
+   ]
+  },
+  "77": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.12317935491478324,
+     "after": 0.11365476992847172,
+     "developmental": 0.0,
+     "spent_train": 1115856
+    }
+   ]
+  },
+  "133": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.08616244382388544,
+     "after": 0.08258444300342699,
+     "developmental": 0.0,
+     "spent_train": 1115856
+    }
+   ]
+  },
+  "7": {
+   "trials": [
+    {
+     "teacher": "n0",
+     "verdict": "control",
+     "before": 0.1211898676140911,
+     "after": 0.11131853306753382,
+     "developmental": 0.0,
+     "spent_train": 1115856
+    }
+   ]
+  }
+ }
+}
