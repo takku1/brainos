@@ -39,7 +39,7 @@ from .contracts import Refused
 from .development import spending
 from .edges import EdgeAdapter, FIXED_GRAPH
 from .gating import (PROMOTE_MARGIN_ABS, PROMOTE_MARGIN_REL, _diverged,
-                     _safe_mse, gate_decision)
+                     _safe_mse, gate_decision, gate_verdict)
 from .nets import TinyNet
 from .seasons import Seasons
 from .topology import (DISCOVERY_PER_CYCLE, RETIRE_STREAK, edge_seed)
@@ -233,7 +233,8 @@ class Forest:
             m = re.match(r"e(.+)->(.+)", eid)
             src, tgt = m.group(1), m.group(2)
             self.edges[eid] = EdgeAdapter(
-                eid, src, tgt, seed=edge_seed(self.cycle, eid))
+                eid, src, tgt, seed=edge_seed(self.cycle, eid),
+                born_cycle=self.cycle)
             made += 1
         if made or skipped:
             self._journal("edge-discovery", proposed=made,
@@ -330,11 +331,16 @@ class Forest:
             self._stale.setdefault(e.id, []).append(z_pr)
             self._stale[e.id] = self._stale[e.id][-2:]
             if self.edge_mode == "fixed":
-                gated = True
-                reason = "fixed-control"
+                gated, verdict = True, "fixed-control"
             else:
-                gated = gate_decision(base, true, shuf, stale)
-                reason = "causal-gate"
+                gated, verdict = gate_verdict(base, true, shuf, stale)
+                verdict = "causal-gate:" + verdict if gated else verdict
+            # Every verdict carries the diagnostic triad: which gate
+            # condition decided, candidate age in cycles, and cumulative
+            # training spend on this candidate so far.
+            diag = {"verdict": verdict,
+                    "age": self.cycle - e.born_cycle,
+                    "flops": e.flops}
             if gated:
                 tok = self._permit(e.id, "promote-edge")
                 self.authority.check(tok, self.principal, "lifecycle",
@@ -342,11 +348,13 @@ class Forest:
                 self._to_active(e)
                 self._journal("edge-promoted", edge=e.id, true=true,
                               shuffled=shuf, baseline=base, stale=stale,
-                              reason=reason)
+                              reason="causal-gate" if self.edge_mode !=
+                              "fixed" else "fixed-control", **diag)
             else:
                 self._to_dormant(e, snap)
                 self._journal("edge-dormant", edge=e.id, true=true,
-                              shuffled=shuf, baseline=base, stale=stale)
+                              shuffled=shuf, baseline=base, stale=stale,
+                              **diag)
 
     def _revalidate(self, e, src, tgt, probe):
         """Ongoing evidence for an ACTIVE edge: no training, just the
@@ -401,20 +409,28 @@ class Forest:
             self._journal("edge-skipped-budget", edge=e.id,
                           reason="charge-refused")
             return
-        if self.edge_mode == "fixed" or gate_decision(base, true, shuf,
-                                                      stale):
+        if self.edge_mode == "fixed":
+            gated, verdict = True, "fixed-control"
+        else:
+            gated, verdict = gate_verdict(base, true, shuf, stale)
+            verdict = "causal-gate:" + verdict if gated else verdict
+        diag = {"verdict": verdict,
+                "age": self.cycle - e.born_cycle,
+                "flops": e.flops}
+        if gated:
             self._to_active(e)
             self._journal("edge-retained", edge=e.id, true=true,
                           shuffled=shuf, baseline=base, stale=stale,
-                          reason="fixed-control" if self.edge_mode
-                          == "fixed" else "causal-gate")
+                          reason="causal-gate" if self.edge_mode !=
+                          "fixed" else "fixed-control", **diag)
             return
         tok = self._permit(e.id, "demote-edge")
         self.authority.check(tok, self.principal, "lifecycle", e.id,
                              "demote-edge")
         self._to_dormant(e)
         self._journal("edge-demoted", edge=e.id, true=true,
-                      shuffled=shuf, baseline=base, stale=stale)
+                      shuffled=shuf, baseline=base, stale=stale,
+                      **diag)
 
     # -- phase 2: cell training on residuals ---------------------------
     def _train_slot(self, net, train, probe):

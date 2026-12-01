@@ -1,0 +1,325 @@
+{
+ "21": {
+  "states": {
+   "active": 30
+  },
+  "dormant_reasons": {},
+  "n_events": {
+   "epoch-cut": 1,
+   "budget-created": 2,
+   "edge-discovery": 8,
+   "budget-held": 826,
+   "budget-charged": 826,
+   "spent": 430,
+   "authorized": 66,
+   "edge-promoted": 30,
+   "promoted": 36,
+   "measured": 396,
+   "edge-retained": 232
+  },
+  "ages": []
+ },
+ "77": {
+  "states": {
+   "retired": 5,
+   "active": 25
+  },
+  "dormant_reasons": {
+   "below-margin": 5,
+   "no-beat-baseline": 13
+  },
+  "n_events": {
+   "epoch-cut": 1,
+   "budget-created": 2,
+   "edge-discovery": 8,
+   "budget-held": 696,
+   "budget-charged": 696,
+   "spent": 375,
+   "authorized": 71,
+   "edge-promoted": 30,
+   "promoted": 36,
+   "measured": 321,
+   "edge-retained": 184,
+   "edge-dormant": 13,
+   "edge-demoted": 5,
+   "edge-retired": 5
+  },
+  "ages": [
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    3,
+    13856
+   ],
+   [
+    3,
+    24352
+   ],
+   [
+    3,
+    13856
+   ],
+   [
+    3,
+    24352
+   ],
+   [
+    2,
+    13856
+   ],
+   [
+    4,
+    17216
+   ],
+   [
+    4,
+    27712
+   ],
+   [
+    4,
+    17216
+   ],
+   [
+    4,
+    27712
+   ],
+   [
+    3,
+    17216
+   ],
+   [
+    5,
+    20576
+   ],
+   [
+    5,
+    31072
+   ],
+   [
+    5,
+    20576
+   ],
+   [
+    5,
+    31072
+   ],
+   [
+    4,
+    20576
+   ]
+  ]
+ },
+ "133": {
+  "states": {
+   "retired": 2,
+   "active": 28
+  },
+  "dormant_reasons": {
+   "below-margin": 17
+  },
+  "n_events": {
+   "epoch-cut": 1,
+   "budget-created": 2,
+   "edge-discovery": 8,
+   "budget-held": 740,
+   "budget-charged": 740,
+   "spent": 395,
+   "edge-dormant": 14,
+   "authorized": 70,
+   "promoted": 36,
+   "edge-promoted": 31,
+   "measured": 345,
+   "edge-retired": 2,
+   "edge-retained": 196,
+   "edge-demoted": 3
+  },
+  "ages": [
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    2,
+    10080
+   ],
+   [
+    2,
+    10080
+   ],
+   [
+    2,
+    17216
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    3,
+    17216
+   ],
+   [
+    2,
+    13856
+   ]
+  ]
+ },
+ "7": {
+  "states": {
+   "retired": 5,
+   "active": 25
+  },
+  "dormant_reasons": {
+   "below-margin": 18,
+   "no-beat-baseline": 2
+  },
+  "n_events": {
+   "epoch-cut": 1,
+   "budget-created": 2,
+   "edge-discovery": 8,
+   "budget-held": 655,
+   "budget-charged": 655,
+   "spent": 355,
+   "edge-dormant": 17,
+   "authorized": 67,
+   "edge-promoted": 28,
+   "promoted": 36,
+   "edge-demoted": 3,
+   "measured": 300,
+   "edge-retired": 5,
+   "edge-retained": 171
+  },
+  "ages": [
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    1,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    2,
+    10080
+   ],
+   [
+    2,
+    10080
+   ],
+   [
+    2,
+    10080
+   ],
+   [
+    2,
+    6720
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    1,
+    3360
+   ],
+   [
+    1,
+    6720
+   ],
+   [
+    0,
+    3360
+   ],
+   [
+    3,
+    10080
+   ],
+   [
+    2,
+    10080
+   ],
+   [
+    3,
+    20576
+   ]
+  ]
+ }
+}

@@ -61,6 +61,7 @@ never implies support.
 | X3 | Contextual inheritance without homogenization | E4 | specified, guardrail defined |
 | X4 | Adaptive curriculum from competence gaps | E8 | specified |
 | X5 | Policy search (restricted representation, offline only) | meta | specified, excluded from runtime |
+| X6 | Developmental lifecycle (incubating→candidate→established→dormant→archived) | E1/E2 | specified; measurement substrate journaled (verdict+age+spend per candidate, doc 15); states not yet implemented |
 
 See `14-evolutionary-development-synthesis.md` for the
 source-grounded mapping. Unrestricted code self-modification is
@@ -80,3 +81,8 @@ excluded from the runtime by decision, not deferred by schedule.
 - Differentiation: imposed views create directional diversity
   (B3 corr 0.68–0.79); equalized exposure erases it (B4 corr
   ≈ 0.9). Nothing discovered under symmetric conditions.
+- Churn (doc 15): dynamic discovery retains 25–30/30 pairs on
+  overlap but retires nearly all on product; dormant verdicts are
+  ~80% below-margin, ~20% no-beat-baseline. The gate is not
+  uniformly harsh — verdict counts alone cannot separate immaturity
+  from a low ceiling; the compositional test (E3) is the decider.

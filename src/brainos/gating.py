@@ -7,7 +7,7 @@ every name for backward compatibility.
 import math
 
 __all__ = ["PROMOTE_MARGIN_REL", "PROMOTE_MARGIN_ABS",
-           "gate_decision", "_safe_mse", "_diverged"]
+           "gate_decision", "gate_verdict", "_safe_mse", "_diverged"]
 
 # Promotion margins (declared resource/evidence price of a new edge):
 # the candidate must beat the no-edge baseline AND the shuffled
@@ -52,12 +52,25 @@ def gate_decision(base, true, shuf, stale=None):
     stale (optional): with a previous-block message; reported, and
     when present the candidate must beat it too.
     """
+    return gate_verdict(base, true, shuf, stale)[0]
+
+
+def gate_verdict(base, true, shuf, stale=None):
+    """Same gate, but naming the rejecting condition.
+
+    Returns (passed, reason) where reason is one of "pass",
+    "no-beat-baseline", "below-margin", "no-beat-shuffle",
+    "no-beat-stale". Recorded on every dormant verdict so churn can
+    be diagnosed by cause instead of guessed at: a population failing
+    "below-margin" is immature, one failing "no-beat-baseline" is
+    useless, one failing only "no-beat-shuffle" may be noise.
+    """
     if not (true + PROMOTE_MARGIN_ABS < base):
-        return False
+        return False, "no-beat-baseline"
     if (base - true) / max(base, 1e-12) < PROMOTE_MARGIN_REL:
-        return False
+        return False, "below-margin"
     if not (true + PROMOTE_MARGIN_ABS < shuf):
-        return False
+        return False, "no-beat-shuffle"
     if stale is not None and not (true + PROMOTE_MARGIN_ABS < stale):
-        return False
-    return True
+        return False, "no-beat-stale"
+    return True, "pass"

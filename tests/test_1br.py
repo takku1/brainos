@@ -307,6 +307,19 @@ class SchedulerDeadlineTest(unittest.TestCase):
 
 
 class PromotionGateTest(unittest.TestCase):
+    def test_gate_verdict_names_rejecting_condition(self):
+        from brainos.gating import gate_verdict
+        self.assertEqual(gate_verdict(0.050, 0.060, 0.090),
+                         (False, "no-beat-baseline"))
+        self.assertEqual(gate_verdict(0.100, 0.0999, 0.100),
+                         (False, "below-margin"))
+        self.assertEqual(gate_verdict(0.100, 0.050, 0.040),
+                         (False, "no-beat-shuffle"))
+        self.assertEqual(gate_verdict(0.100, 0.050, 0.090, stale=0.040),
+                         (False, "no-beat-stale"))
+        self.assertEqual(gate_verdict(0.100, 0.050, 0.090),
+                         (True, "pass"))
+
     def test_gate_beats_baseline_and_shuffle(self):
         from brainos.forest import gate_decision
         # better than shuffle but worse than doing nothing: reject
@@ -317,6 +330,30 @@ class PromotionGateTest(unittest.TestCase):
         self.assertFalse(gate_decision(base=0.100, true=0.0999, shuf=0.100))
         # worse than shuffle: reject
         self.assertFalse(gate_decision(base=0.100, true=0.110, shuf=0.105))
+
+    def test_dormant_verdict_carries_reason_age_spend(self):
+        import json
+        f, store = make_forest(n_nets=2, hidden=3, arm="F-E",
+                               edge_mode="learned", seed=5)
+        import random as _random
+        rng = _random.Random(0)
+        xs = [[rng.uniform(-1, 1)] * 4 for _ in range(60)]
+        recv = f.by_id["n0"]
+        train = [(x, 0.0) for x in xs]
+        recv.w2 = [0.0] * recv.n_hidden
+        recv.b2 = 0.0
+        f.phase1(train, train)
+        kinds = [json.loads(b) for (b,) in
+                 store.db.execute("SELECT body FROM events").fetchall()]
+        dorms = [r for r in kinds if r.get("kind") == "edge-dormant"]
+        self.assertTrue(dorms)
+        for r in dorms:
+            self.assertIn(r["verdict"],
+                          ("no-beat-baseline", "below-margin",
+                           "no-beat-shuffle", "no-beat-stale"))
+            self.assertGreaterEqual(r["age"], 0)
+            self.assertGreater(r["flops"], 0)
+        store.close()
 
     def test_useless_edges_dorm(self):
         # Receiver already perfect: no message can beat the baseline,

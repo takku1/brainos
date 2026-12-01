@@ -1,0 +1,24 @@
+{
+ "21": {
+  "states": {
+   "active": 3,
+   "retired": 19,
+   "dormant": 8
+  },
+  "dormant_reasons": {
+   "below-margin": 60,
+   "no-beat-baseline": 11
+  }
+ },
+ "77": {
+  "states": {
+   "retired": 18,
+   "active": 3,
+   "dormant": 9
+  },
+  "dormant_reasons": {
+   "below-margin": 65,
+   "no-beat-baseline": 14
+  }
+ }
+}

@@ -28,11 +28,15 @@ def FIXED_GRAPH(n):
 class EdgeAdapter:
     FLOP_PER_SAMPLE_EPOCH = 6
 
-    def __init__(self, edge_id, source, target, seed=None, fixed=False):
+    def __init__(self, edge_id, source, target, seed=None, fixed=False,
+                 born_cycle=0):
         self.id = edge_id
         self.source = source
         self.target = target
         self.fixed = fixed
+        # Developmental age: the cycle that proposed this candidate.
+        # Churn diagnosis needs age and cumulative spend per verdict.
+        self.born_cycle = born_cycle
         rng = random.Random(seed)
         self.a = rng.uniform(-0.5, 0.5) if fixed else 1.0
         self.b = rng.uniform(-0.5, 0.5) if fixed else 0.0
@@ -53,12 +57,17 @@ class EdgeAdapter:
                 "version": self.version, "state": self.state,
                 "flops": self.flops, "sends": self.sends,
                 "evidence": dict(self.evidence),
-                "dormant_streak": self.dormant_streak}
+                "dormant_streak": self.dormant_streak,
+                "born_cycle": self.born_cycle}
 
     def restore(self, snap):
         self.a, self.b, self.w = snap["a"], snap["b"], snap["w"]
         self.version, self.state = snap["version"], snap["state"]
         self.dormant_streak = snap.get("dormant_streak", 0)
+        # Age is identity, not trainable state: a rollback must not
+        # rejuvenate a candidate's developmental clock.
+        if "born_cycle" in snap:
+            self.born_cycle = snap["born_cycle"]
         # Conservation: rollback restores the mapping, never erases the
         # flops spent training the rejected candidate. Evidence is
         # diagnostic, not model state: a rejected candidate's gate
