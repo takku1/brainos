@@ -44,6 +44,17 @@ abstain never fires (cells overconfident). Taught trials followed
 by +0.056 mean next-block intent delta (n=3, exploratory).
 Verdict: development alongside intent, currently not worth its
 compute; the V(m|s,g) selector is the P2 design target.
+Observatory round (doc 23 records the minimal-origin hypothesis,
+review only): stale "not implemented" text corrected to
+engine-capable-but-unwired vs truly absent (net spawning); Intent-0
+runs as a live selectable environment with outcome, deficit,
+blocked ticks, spend, an unexecuted monolithic reference, and
+per-cell deployment share — "intent contribution unknown" stated
+where unmeasured; N3 analysis: fewest slots (floor+rank scheduler
+deprioritizes it), solo probe competitive, lift 0 on edges, no
+retirement path wired in the live loop. Timeline split into
+synchronized lanes; feed aggregates consultation chatter and labels
+every developmental decision with its scheduled/local trigger.
 
 ## Architecture Summary
 

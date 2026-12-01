@@ -39,7 +39,7 @@ border-radius:5px;padding:4px 10px;font-size:12px}
 #env label{font-size:11px;color:#8497ad}
 #bottom{display:flex;gap:10px}
 #tlwrap{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px}
-#timeline{width:100%;height:110px;display:block}
+#timeline{width:100%;height:176px;display:block}
 #feedwrap{width:340px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 #feedwrap h2{font-size:11px;letter-spacing:1.5px;color:#ededef;margin-bottom:4px}
 #feed{list-style:none;max-height:180px;overflow:auto;font-size:12px}
@@ -74,16 +74,16 @@ a{color:var(--teal)}
 <div id="freeze" style="display:none;background:#3a2a10;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="fault" style="display:none;background:#3a1010;border:1px solid #e05c5c;color:#ff9c9c;border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="views">
-<button data-v="forest" class="on">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button>
+<button data-v="intent" class="on">INTENT</button><button data-v="forest">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button>
 </div>
 <main>
-<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel"></div>
+<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel" style="display:none"></div><div id="intentpanel"></div>
 <div id="legend">DEVELOPMENTAL GRAPH
 <i style="background:var(--teal)"></i>g1-focus
 <i style="background:var(--blue)"></i>g2-focus
 <i style="background:var(--lav)"></i>balanced
 <i style="background:var(--amber)"></i>unfocused
-&nbsp;· dashed ring = compute share · dot = msg in flight<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift<br>grey dashed = retired relationship · double line = joint nonlinear adapter · select edge-mode + growth + environment under "new pop", then Fresh pop</div></div>
+&nbsp;· dashed ring = compute share (width ∝ share) · dot = msg in flight · node size = compute share, or intent deployment share when an intent is active<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift<br>grey dashed = retired relationship · double line = joint nonlinear adapter · select edge-mode + growth + environment under "new pop", then Fresh pop</div></div>
 <aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Click a network or connection.</p></div></aside>
 </main>
 <div id="env">
@@ -107,14 +107,14 @@ a{color:var(--teal)}
 </div>
 <div id="bottom">
 <div id="tlwrap"><canvas id="timeline"></canvas>
-<div class="note">avg held-probe MSE (teal) · active edges (lavender) · msgs/cycle (mint) · divergences/cycle (amber) — each on its own scale, ranges labeled above. Held-probe only — QUAL-sealed oracle bounds are never displayed.</div></div>
-<div id="feedwrap"><h2>DEVELOPMENTAL EVENT STREAM</h2><ul id="feed"></ul></div>
+<div class="note">synchronized lanes, one scale each (ranges labeled): competence · organization (edges + promoted) · flow (msgs + trained) · intent availability when an intent is active. Held-probe only — QUAL-sealed oracle bounds are never displayed.</div></div>
+<div id="feedwrap"><h2>DEVELOPMENTAL EVENT STREAM</h2><label style="font-size:11px;color:#8497ad"><input type="checkbox" id="bDec" checked> decisions only (hide per-cycle consultation chatter)</label><ul id="feed"></ul></div>
 </div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
 const C={teal:"#5bd4bc",lav:"#b49af5",blue:"#8b9bf5",amber:"#e5b76c",mint:"#a1ffe1"};
-let S={snap:null,view:"forest",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set()};
+let S={snap:null,view:"intent",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set(),consAgg:null};
 function specColor(g){const g1=g[0]+g[1],g2=g[2]+g[3],m=Math.max(...g);
 if(m<0.55)return C.amber;if(g1-g2>0.15)return C.teal;if(g2-g1>0.15)return C.blue;return C.lav;}
 function fmt(n){if(n==null||!isFinite(n))return "–";if(Math.abs(n)>=1e6)return (n/1e6).toFixed(1)+"M";
@@ -130,6 +130,7 @@ const es=new EventSource("/api/stream");
 es.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.type==="snapshot")onSnap(m.snapshot);};
 async function onSnap(snap){S.snap=snap;ensureNodes(snap);
 if(S.view==="science")renderScience();
+if(S.view==="intent")renderIntent();
 snap.trained.forEach(id=>S.pulse[id]=1);
 snap.edges.forEach(e=>{if(e.delta>0)for(let k=0;k<Math.min(3,1+(e.delta/2000|0));k++)
 S.parts.push({e:e.id,t:-k*0.25});});
@@ -202,8 +203,8 @@ ctx.fillStyle=C.mint;ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();});
 // nodes
 const maxL=Math.max(...s.nets.map(n=>Math.abs(n.lift||0)),1e-9);
 s.nets.forEach(n=>{if(!vis.has(n.id))return;const p=S.pos[n.id],col=specColor(n.gains);
-const r=12+14*n.size_norm,pu=S.pulse[n.id]||0;S.pulse[n.id]=pu*0.94;
-ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=col;ctx.globalAlpha=0.35+0.4*n.flops_share*5;ctx.lineWidth=1;
+const r=12+14*(n.intent_contrib==null?n.size_norm:n.intent_contrib),pu=S.pulse[n.id]||0;S.pulse[n.id]=pu*0.94;
+ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=col;ctx.globalAlpha=0.35+0.4*n.flops_share*5;ctx.lineWidth=1+6*n.flops_share;
 ctx.beginPath();ctx.arc(p.x,p.y,r+7,0,7);ctx.stroke();ctx.restore();
 ctx.globalAlpha=0.14+0.1*pu;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();ctx.globalAlpha=1;
 ctx.strokeStyle=col;ctx.lineWidth=S.sel===n.id?2.5:1;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();
@@ -234,6 +235,22 @@ return `<ul style="list-style:none;font-size:11px;max-height:150px;overflow:auto
 async function fetchDetail(id){try{const r=await fetch("/api/net/"+id);S.detail=await r.json();}
 catch(e){S.detail=null;}if(S.view==="cell")renderInspector();}
 function barRow(label,v){return `<div><span style="width:34px">${label}</span><div class="bar" style="width:${(v*64)|0}px"></div><span>${v.toFixed(2)}</span></div>`;}
+function renderIntent(){const s=S.snap,el=$("intentpanel");if(!s){el.innerHTML="";return;}
+const I=s.intent;
+if(!I){el.innerHTML=`<h2>INTENT</h2><p class="note">No active intent in this environment. Start the intent loop: new pop → env <b>intent</b> → Fresh pop. The forest keeps developing below; switch to FOREST to watch it.</p>`;return;}
+const av=I.availability,ok=av!=null&&av>=I.target;
+const cells=s.nets.map(n=>`<div><span style="width:34px">${n.id.toUpperCase()}</span><div class="bar" style="width:${((n.intent_contrib||0)*320)|0}px"></div><span>${n.selects} selects${n.intent_contrib==null?" · link unknown":""}</span></div>`).join("");
+el.innerHTML=`<h2>INTENT — ${I.objective.toUpperCase()}</h2>
+<div class="kv"><span>outcome</span><b style="font-size:20px">${av!=null?(av*100).toFixed(1)+"%":"–"}</b></div>
+<div class="kv"><span>target</span><b>${(I.target*100).toFixed(0)}% availability · p95 ≤ ${I.targets.p95_latency_ms}ms</b></div>
+<div class="kv"><span>status</span><b>${av==null?"–":ok?"ACHIEVED ✓":"DEFICIT "+I.deficit_pp.toFixed(1)+" pp"}</b></div>
+<div class="kv"><span>regime</span><b>${I.regime}${s.pinned?" (pinned)":""}</b></div>
+<div class="kv"><span>p95 latency</span><b>${I.p95_latency_ms!=null?I.p95_latency_ms.toFixed(0)+"ms":"–"}</b></div>
+<div class="kv"><span>blocked ticks</span><b>${I.blocked} / ${I.ticks} (permit revoked or budget refused — unauthorized action never executes)</b></div>
+<div class="kv"><span>spend</span><b>action ${fmt(I.spend.action)} · learn ${fmt(I.spend.learn)} · measure ${fmt(I.spend.measure)} · budget ${fmt(I.budget_spent)}</b></div>
+<div class="kv"><span>reference</span><b>${I.reference.availability!=null?(I.reference.availability*100).toFixed(1)+"%":"–"} · ${I.reference.rule}</b></div>
+<h3>DEPLOYMENT SHARE (measured contribution to the active intent)</h3><div class="bars">${cells}</div>
+<p class="note">Share = fraction of ticks a cell's prediction was deployed. A cell with no share has unknown intent value — the loop has no mechanism that measures marginal intent contribution, so the interface says so instead of inventing one.</p>`;}
 function renderInspector(){const s=S.snap,el=$("insp");if(!s){el.innerHTML="";return;}
 if(S.selEdge){const e=s.edges.find(x=>x.id===S.selEdge);
 if(!e){el.innerHTML="";return;}
@@ -282,14 +299,16 @@ el.innerHTML=`<h2>CELL ${n.id.toUpperCase()}</h2>
 <div class="kv"><span>held-probe MSE</span><b>${isFinite(n.mse)?n.mse.toFixed(4):"–"}</b></div>
 <div class="kv"><span>Thompson ρ (contribution)</span><b>${n.rho.toExponential(2)}</b></div>
 <div class="kv"><span>consultation lift</span><b>${(n.lift||0)>=0?"+":""}${(n.lift||0).toFixed(4)}${n.lift>1e-9?" · connections earn their keep":n.lift<-1e-9?" · connections currently hurt":" · no measured help"}</b></div>
-<div class="kv"><span>lineage</span><b>${n.parent?("spawn of "+String(n.parent).toUpperCase()+" @cycle "+n.born):"founder — no spawning mechanism in the engine yet, so no new nodes appear"}</b></div>
+<div class="kv"><span>retention basis</span><b>${n.slot_basis||"–"} · ρ=${n.rho!=null?n.rho.toExponential(2):"–"} · deployed ${n.selects||0}×${(s.intent&&n.intent_contrib>0)?" · intent share "+(n.intent_contrib*100).toFixed(1)+"%":""}</b></div>
+<div class="kv"><span>intent link</span><b>${(!s.intent||n.intent_contrib==null||n.intent_contrib===0)?"UNKNOWN — no live mechanism measures this cell's marginal intent value; retention above is scheduling + local evidence, not intent direction":"measured deployment share (correlation, not causal proof)"}</b></div>
+<div class="kv"><span>lineage</span><b>${n.parent?("spawn of "+String(n.parent).toUpperCase()+" @cycle "+n.born):"founder — net spawning has no engine mechanism, so no new nodes appear"}</b></div>
 <div class="kv"><span>architecture</span><b>4–${n.hidden}–1 (${n.params} params)${s.config&&n.hidden>s.config.hidden?` · grew +${n.hidden-s.config.hidden}`:""}</b></div>
 <div class="kv"><span>parameters</span><b>${n.params}</b></div>
 <div class="kv"><span>compute spent</span><b>${fmt(n.flops)} (${(n.flops_share*100).toFixed(1)}%)</b></div>
 <div class="kv"><span>experience</span><b>${fmt(n.experience)} samples</b></div>
 <div class="kv"><span>training slots</span><b>${n.slots} · idle ${n.idle_cycles}cyc · skipped ×${n.skips}</b></div>
 <div class="kv"><span>msgs in/out (cycle)</span><b>${fmt(n.in_msgs)} / ${fmt(n.out_msgs)}</b></div>
-<div class="kv"><span>lifecycle</span><b>active (no dormancy mechanism yet)</b></div>
+<div class="kv"><span>lifecycle</span><b>active (dormancy/wake/retire exist in the engine but this population never invokes them)</b></div>
 <h3>LEARNED INPUT MASK (gains)</h3><div class="bars">
 ${n.gains.map((g,k)=>barRow("x"+k,g)).join("")}</div>
 <h3>RELATIONSHIPS</h3>
@@ -309,7 +328,7 @@ el.innerHTML=`<h2>POPULATION</h2>
 <div class="kv"><span>measurement spend</span><b>${fmt(s.metrics.measured_flops)} (declared budget)</b></div>
 <div class="kv"><span>functional diversity</span><b>${s.metrics.diversity.toFixed(4)}</b></div>
 <div class="kv"><span>resource concentration</span><b>${s.metrics.concentration.toFixed(3)}</b></div>
-<h3>NOT YET IMPLEMENTED</h3><p class="note">${s.not_implemented.join(" · ")} — absent from the engine, so absent here. Nothing is faked.</p>
+<h3>NOT DRIVING THIS POPULATION</h3><p class="note">${s.not_implemented.join(" · ")} — so absent here. Nothing is faked.</p>
 <p class="note">Click a network or connection.</p>`;}
 // event stream: journaled engine events + measured consultations
 function humanize(r){const k=r.kind||"";
@@ -340,36 +359,77 @@ if(k==="cell-dormant"||k==="cell-woken"||k==="cell-retired"||k==="cell-assessed"
 // accounting noise lives in the journal but not in the feed:
 if(["spent","measured","budget-held","budget-charged","budget-created","authorized","revoked","epoch-cut","effect-journaled","effect-acked","effect-reconciled"].includes(k))return null;
 return null;}
+const TRIG={promoted:"trigger: scheduled slot, local probe win — not intent-directed",
+held:"trigger: scheduled slot, local probe loss — not intent-directed",
+"edge-promoted":"trigger: every-cycle gate on local evidence — not intent-directed",
+"edge-dormant":"trigger: every-cycle gate on local evidence — not intent-directed",
+"edge-demoted":"trigger: revalidation gate on local evidence — not intent-directed",
+"edge-retained":"trigger: revalidation gate on local evidence — not intent-directed",
+"edge-retired":"trigger: dormancy-streak rule — not intent-directed",
+grown:"trigger: sustained local gain/flop beats train-only control — not intent-directed",
+"growth-held":"trigger: local gain check, no win — not intent-directed",
+"growth-control-kept":"trigger: local gain check, control won — not intent-directed",
+"growth-skipped-budget":"trigger: local gain check, unfunded — not intent-directed",
+taught:"trigger: fixed teaching schedule + local probe gap — not intent-directed",
+"teach-control-kept":"trigger: fixed teaching schedule, control won — not intent-directed",
+"teach-held":"trigger: fixed teaching schedule, no win — not intent-directed",
+"teach-skipped-budget":"trigger: fixed teaching schedule, unfunded — not intent-directed",
+"teach-refused":"trigger: fixed teaching schedule, permit refused — not intent-directed",
+"slot-skipped-budget":"trigger: scheduled slot, unfunded — not intent-directed",
+"edge-skipped-budget":"trigger: every-cycle gate, message unpaid — not intent-directed",
+"edge-discovery":"trigger: scheduled discovery sweep — not intent-directed",
+"slot-divergent":"trigger: scheduled slot, non-finite evidence — not intent-directed",
+"edge-divergent":"trigger: every-cycle gate, non-finite evidence — not intent-directed",
+"cell-dormant":"trigger: lifecycle decision (operator or policy)",
+"cell-woken":"trigger: lifecycle decision (operator or policy)",
+"cell-retired":"trigger: lifecycle decision (operator or policy)",
+"cell-assessed":"trigger: contribution observation (lifecycle input, not intent-directed)"};
+const LINKTAG=" · intent linkage: unmeasured by any live mechanism";
+function trigFor(kind){return TRIG[kind]?` <span style="color:#8497ad">⟨${TRIG[kind]}${LINKTAG}⟩</span>`:"";}
 function renderFeed(s){const f=$("feed");const items=[];
-s.edges.forEach(e=>{if(e.delta>0)items.push({t:"",op:false,
+const decOnly=$("bDec")&&$("bDec").checked;
+s.edges.forEach(e=>{if(e.delta>0)items.push({t:"",op:false,cons:e.source+"→"+e.target,
 txt:`${e.source.toUpperCase()} → ${e.target.toUpperCase()} consultation · ${fmt(e.delta)} msgs (measured)`});});
-s.events.forEach(r=>{const h=humanize(r);if(h)items.push({t:"c"+(r.cycle??"?"),op:(r.kind||"").startsWith("operator-"),txt:h,seq:r.seq});});
-items.reverse().slice(0,40).forEach(it=>{const li=document.createElement("li");
+s.events.forEach(r=>{const h=humanize(r);if(h)items.push({t:"c"+(r.cycle??"?"),op:(r.kind||"").startsWith("operator-"),txt:h+trigFor(r.kind),seq:r.seq});});
+items.reverse().slice(0,40).forEach(it=>{
+if(decOnly&&it.cons)return;
+if(it.cons){
+if(S.consAgg&&S.consAgg.key===it.cons){
+S.consAgg.n++;S.consAgg.li.innerHTML=`<span class="t"></span>${it.txt} <span style="color:#8497ad">×${S.consAgg.n} cycles</span>`;return;}
+const li=document.createElement("li");
+li.innerHTML=`<span class="t"></span>${it.txt}`;f.prepend(li);
+S.consAgg={key:it.cons,li,n:1};return;}
+S.consAgg=null;
+const li=document.createElement("li");
 if(it.op)li.className="op";li.innerHTML=`<span class="t">${it.t}</span>${it.txt}`;f.prepend(li);});
 while(f.children.length>120)f.lastChild.remove();}
 const tl=$("timeline"),tlx=tl.getContext("2d");
+function rngAB([a,b]){if(!isFinite(a)||!isFinite(b))return "–";const f=v=>v>=1000?(v/1000).toFixed(1)+"k":(+v).toFixed(3);return f(a)+"…"+f(b);}
+// Synchronized lanes: one scale per lane, one shared x (sample
+// index). A flat line means a narrow range, not a small value —
+// read the range. Never overlaid on a single scale.
 function drawTimeline(){const s=S.snap;if(!s||!s.history.length)return;
-const r=tl.getBoundingClientRect();tl.width=r.width*devicePixelRatio;tl.height=110*devicePixelRatio;
-tlx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);tlx.clearRect(0,0,r.width,110);
-const H=s.history,pad=6,W=r.width;
-function series(key,fn){const v=H.map(fn).filter(isFinite);
-const lo=Math.min(...v,0),hi=Math.max(...v,1e-9);
-// Each series carries its OWN scale (lo–hi below): overlaid curves
-// share the panel but never a unit. A flat line means a narrow
-// range, not a small value — read the range.
-return {pts:H.map(h=>{const x=pad+(W-2*pad)*(h.cycle-H[0].cycle)/Math.max(1,H[H.length-1].cycle-H[0].cycle);
-return [x,104-(100)*(fn(h)-lo)/Math.max(1e-9,hi-lo)];}),lo,hi};}
-function poly(pts,col){tlx.strokeStyle=col;tlx.lineWidth=1.5;tlx.beginPath();
-pts.forEach(([x,y],i)=>i?tlx.lineTo(x,y):tlx.moveTo(x,y));tlx.stroke();}
-function rng([a,b]){if(!isFinite(a)||!isFinite(b))return "–";const f=v=>v>=1000?(v/1000).toFixed(1)+"k":(+v).toFixed(3);return f(a)+"…"+f(b);}
-const sM=series(0,h=>h.avg_mse),sE=series(1,h=>h.active),sD=series(2,h=>h.deliveries),sV=series(3,h=>h.div_n||0);
-poly(sM.pts,C.teal);poly(sE.pts,C.lav);poly(sD.pts,C.mint);poly(sV.pts,C.amber);
+const r=tl.getBoundingClientRect();tl.width=r.width*devicePixelRatio;tl.height=176*devicePixelRatio;
+tlx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);tlx.clearRect(0,0,r.width,176);
+const H=s.history,pad=6,W=r.width,n1=Math.max(1,H.length-1);
+const lanes=[{label:"mse",series:[[h=>h.avg_mse,C.teal]]},
+{label:"edges+promoted",series:[[h=>h.active,C.lav],[h=>h.promoted_n||0,C.amber]]},
+{label:"msgs+trained",series:[[h=>h.deliveries,C.mint],[h=>h.trained_n||0,C.amber]]}];
+if(H.some(h=>h.intent_avail!=null))lanes.push({label:"availability (intent)",series:[[h=>h.intent_avail,"#ffffff"]]});
+const lh=(176-6)/lanes.length;
+lanes.forEach((L,li)=>{const y0=4+li*lh;
+const vals=[];L.series.forEach(([fn])=>H.forEach(h=>{const v=fn(h);if(isFinite(v))vals.push(v);}));
+const lo=Math.min(...vals,0),hi=Math.max(...vals,1e-9);
+const X=i=>pad+(W-2*pad)*i/n1, Y=v=>y0+lh-6-(lh-14)*(v-lo)/Math.max(1e-9,hi-lo);
+L.series.forEach(([fn,col],fi)=>{tlx.strokeStyle=col;tlx.lineWidth=1.5;tlx.setLineDash(fi?[3,3]:[]);
+tlx.beginPath();let started=false;
+H.forEach((h,i)=>{const v=fn(h);if(!isFinite(v))return;const x=X(i),y=Y(v);
+if(!started){tlx.moveTo(x,y);started=true;}else tlx.lineTo(x,y);});
+tlx.stroke();tlx.setLineDash([]);});
 tlx.fillStyle="#8497ad";tlx.font="10px sans-serif";
-tlx.fillText("mse "+(H[H.length-1].avg_mse.toFixed?.(4)??"–")+" ["+rng([sM.lo,sM.hi])+"]",8,12);
-tlx.fillText("edges "+H[H.length-1].active+" ["+rng([sE.lo,sE.hi])+"]",150,12);
-tlx.fillText("msgs "+fmt(H[H.length-1].deliveries)+" ["+rng([sD.lo,sD.hi])+"]",290,12);
-tlx.fillText("div "+(H[H.length-1].div_n||0),430,12);
-tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle,480,12);}
+tlx.fillText(L.label+" ["+rngAB([lo,hi])+"]",8,y0+11);});
+tlx.fillStyle="#8497ad";
+tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle+" · n="+H.length,8,172);}
 // CELL view: real neurons, weights, live activations
 let cellSample=0;
 function drawCell(W,H){const d=S.detail;
@@ -480,7 +540,7 @@ e.target.textContent=s&&s.running?"Resume":"Pause";};
 $("bStep").onclick=()=>ctl("step",{});
 $("bSpeed").oninput=e=>{$("speedv").textContent=e.target.value+"×";ctl("speed",{v:+e.target.value});};
 $("bRegime").onchange=e=>ctl("pin",{regime:e.target.value||null});
-const ENVS=["seasons","redundant","product","overlap","nonlinear","irrelevant"];
+const ENVS=["seasons","redundant","product","overlap","nonlinear","irrelevant","intent"];
 $("bEnv").innerHTML=ENVS.map(v=>`<option${v==="seasons"?" selected":""}>${v}</option>`).join("");
 function syncSelectors(s){const rg=$("bRegime"),cur=rg.value;
 rg.innerHTML=`<option value="">auto</option>`+(s.schedule||[]).map(r=>`<option${r===cur?" selected":""}>${r}</option>`).join("");
@@ -500,7 +560,9 @@ document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("#views button").forEach(x=>x.classList.remove("on"));
 b.classList.add("on");S.view=b.dataset.v;
 $("sciencepanel").style.display=S.view==="science"?"block":"none";
+$("intentpanel").style.display=S.view==="intent"?"block":"none";
 if(S.view==="science")renderScience();
+if(S.view==="intent")renderIntent();
 if(S.view==="cell"&&S.sel)fetchDetail(S.sel);renderInspector();});
 cv.addEventListener("dblclick",()=>{cellSample++;});
 draw();
