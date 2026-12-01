@@ -753,7 +753,8 @@ class Organization:
         self.delegations = copy.deepcopy(st["delegations"])
         self._next = max(self._next, st["_next"])   # ids never reused
 
-    def trial(self, apply, evaluate, margin=0.0, train=None):
+    def trial(self, apply, evaluate, margin=0.0, train=None,
+              accept=None):
         """Apply an operation, optionally train, then keep it only if
         it pays. evaluate(org) -> loss (lower is better).
 
@@ -781,7 +782,10 @@ class Organization:
         except Exception:
             self.restore_state(cont or st)
             raise
-        ok = after < before * (1.0 - margin)
+        # accept(before, after) -> bool overrides the single-trial
+        # margin (e.g. sequential evidence across repeated trials).
+        ok = (accept(before, after) if accept is not None
+              else after < before * (1.0 - margin))
         if not ok:
             self.restore_state(cont or st)
         self.ops.append({"op": "trial", "inner": rec.get("op"),

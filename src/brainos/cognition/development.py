@@ -53,7 +53,8 @@ class DevelopmentLoop:
                  interference_below=0.0, redundancy_rel=0.05,
                  low_value_rel=0.02, saturation_gain=0.01,
                  persist=2, max_cells=8, margin=0.05,
-                 retrain=None, hidden=8, enabled=None):
+                 retrain=None, hidden=8, enabled=None,
+                 seq_k=None, seq_min=0.01, backoff_k=None):
         self.org = org
         # evaluate(org, keys=None) -> loss over `keys` (None = all).
         # Trials are judged on the AFFECTED responsibilities (doc 67/75):
@@ -73,6 +74,16 @@ class DevelopmentLoop:
         # all. Measurement is unchanged: only the response is restricted.
         self.enabled = None if enabled is None else frozenset(enabled)
         self.streak = {}
+        # Sequential acceptance (doc 87; off when seq_k is None, the
+        # Development-1 behaviour): a change whose repeated trials on
+        # the same target improved by >= seq_min in each of the last
+        # seq_k attempts (this one included) is kept even if no single
+        # trial cleared `margin`. Rationale (doc 86 diagnosis): stalled
+        # seeds showed 2-4% gains eleven windows running, all rejected
+        # by a one-shot 5% bar. Backoff: after backoff_k consecutive
+        # attempts with no gain >= seq_min, stop retrying that target.
+        self.seq_k, self.seq_min, self.backoff_k = seq_k, seq_min, backoff_k
+        self.trial_rel = {}     # (op, target) -> [relative change, ...]
         self.last_err = {}
         self.log = []
 
@@ -243,10 +254,31 @@ class DevelopmentLoop:
                     continue
                 tg = target if isinstance(target, tuple) else (target,)
                 keys = sorted({k for c in tg for k in org.keys_of(c)})
+                hk = (op, str(target))
+                hist = self.trial_rel.setdefault(hk, [])
+                if (self.backoff_k and len(hist) >= self.backoff_k
+                        and all(h > -self.seq_min
+                                for h in hist[-self.backoff_k:])):
+                    entry["tried"].append((op, str(target),
+                                           "backed off: no gain in %d "
+                                           "attempts" % self.backoff_k))
+                    continue
+                m = self.margin if spec["growth"] else -0.02
+                accept = None
+                if self.seq_k and spec["growth"]:
+                    def accept(before, after, hist=hist, m=m):
+                        rel = (after - before) / before if before else 0.0
+                        hist.append(rel)
+                        if after < before * (1.0 - m):
+                            return True
+                        recent = hist[-self.seq_k:]
+                        return (len(recent) == self.seq_k and
+                                all(x <= -self.seq_min for x in recent))
                 r = org.trial(fn, lambda o, ks=keys: self.evaluate(o, ks),
-                              margin=self.margin
-                              if spec["growth"] else -0.02,
-                              train=self.retrain)
+                              margin=m, train=self.retrain, accept=accept)
+                if accept is None:
+                    hist.append((r["after"] - r["before"]) / r["before"]
+                                if r["before"] else 0.0)
                 entry["tried"].append((op, str(target), r["accepted"]))
                 if r["accepted"]:
                     entry["kept"] = (op, str(target))
