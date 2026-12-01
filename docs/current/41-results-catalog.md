@@ -59,6 +59,7 @@ Regenerate both: `py -3 -m brainos.exp_goal0`. Test seeds
 | `results/coordinated-fixture/report.json` | [60](60-coordinated-development-results.md) | Arms A–G + I/R/S, 8 seeds, intent traces | Coordination supported; herding 22/24 → 0 |
 | `results/fission-fixture/report.json` | [67](67-endogenous-fission-results.md) | Endogenous fission trials | Fission only where it pays; 10/10 false alarms rejected |
 | `results/cumulative-fixture/report.json` | [69](69-evidence-cumulative-development.md) | 3 envs × arms R/W/T/V/Rnd × 4 gens, seeds 720–727 | Ratchet on cost (W/R 0.20, 24/24); Rogers' paradox refuted; critical probe mispriced |
+| `results/reliability-fixture/report.json` | [79](79-evidence-collective-hallucination.md) | 5 scenarios × arms S/M/W/WI, seeds 740–747 | Majority wrong on shared-error context (0.19); weighted 0.76; contamination tips 6/8 to chance |
 
 ## Demo live data (not evidence)
 

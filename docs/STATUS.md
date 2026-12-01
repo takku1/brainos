@@ -102,6 +102,13 @@ and seals 9021/9022 stay out of any tuning.
   observatory. "Intent" is reserved for self-selected objectives;
   forest cells have none yet (scheduler-driven).
 
+- Collective hallucination (docs 78/79): agreeing nodes on one
+  corrupted source measured 1.8 effective witnesses of 8; majority
+  vote 0.19 where they fail vs 0.76 for per-context Brier-weighted
+  pooling; correct minority recovered exactly. Self-training on
+  consensus pseudo-labels collapsed 6/8 seeds to chance and
+  weighting could not rescue it: gate learning by provenance.
+
 ## Unresolved Questions
 
 1. Goal-0: G2 beats G1 and random on formation (doc 56), but

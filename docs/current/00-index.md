@@ -21,7 +21,7 @@ project state; this index is the map of everything else.
 ## Rules that govern all docs
 
 - **Frozen means frozen.** Preregistrations (04, 06, 08, 11, 16, 18,
-  21, 22, 37, 68) are never edited after freezing; corrections go in a
+  21, 22, 37, 68, 74, 78) are never edited after freezing; corrections go in a
   new numbered doc that cites them.
 - **Implemented ≠ certified.** A mechanism exists in code long before
   evidence supports it. See the status key in
@@ -137,6 +137,8 @@ end the collisions (each file's title keeps its old number).
 | [75](75-evidence-cyber1a-emergence.md) | Evidence | Emergent organization SUPPORTED: from one cell, AMI 0.67 vs latent mechanisms, −41% error vs monolith (8/8); ties the human-assigned map at 1.46× compute |
 | [76](76-live-run-review.md) | Review | Live cyber run: messages 48.5% vs training 7.4% of compute, budget exhausted, hard campaigns flat, near-clones; comm cap + HEALTH tab + tab audit |
 | [77](77-disagreement-regulation.md) | Implemented (core) | Disagreement as developmental pressure: six measured diagnoses, cheapest-first responses, growth only if G>0 + persistent + affordable; first piece of doc 71 A1 |
+| [78](78-prereg-collective-hallucination.md) | Prereg (frozen) | Collective hallucination: majority vote vs earned per-context reliability vs independence; 5 scenarios, seeds 740–747 |
+| [79](79-evidence-collective-hallucination.md) | Evidence | 8 agreeing nodes = 1.8 witnesses; weighted pool fixes majority (0.19→0.76) and finds the correct minority; consensus self-training collapses 6/8 seeds |
 
 ## Track E — Engineering references (new, living)
 
