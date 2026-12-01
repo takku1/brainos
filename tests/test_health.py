@@ -32,6 +32,7 @@ class HealthTest(unittest.TestCase):
 
     def test_cap_holds_messages_back(self):
         e = engine()
+        e.router.enabled = False   # tests the cap, not routing (doc 90)
         try:
             for _ in range(10):
                 e.step_one()

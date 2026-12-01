@@ -50,6 +50,17 @@ class DevopsMixin:
             return False
         rec = {"id": net_id, "snap": net.snapshot(),
                "best_campaign": best_campaign, "cycle": f.cycle}
+        mem = getattr(self, "devmem", None)
+        if mem is not None:
+            # latent trace (doc 91): what it served, how well, and why
+            # it left; restorable by a later creation for that campaign
+            served = sorted({best_campaign} if best_campaign else set())
+            rt = getattr(self, "router", None)
+            if rt is not None:
+                served = sorted(set(served) | {r for r, o in rt.owners.items()
+                                               if net_id in o})
+            mem.archive_unit(net_id, rec["snap"], served, f.cycle,
+                             reason=dest, profile=per)
         if dest == "suspend":
             self.devops.suspended.append(rec)
             if getattr(self, "runtime", None) is not None:
@@ -259,6 +270,23 @@ class DevopsMixin:
         child = f.by_id.get(child_id)
         if child is None:
             return
+        mem = getattr(self, "devmem", None)
+        if mem is not None:
+            # Recall before relearning (doc 91): a latent trace that
+            # served this campaign seeds the child instead of blank
+            # weights (inherit); the child still trains below.
+            t = mem.recall([campaign], f.cycle)
+            snap = t.get("payload") if t else None
+            if snap and len(snap.get("w2", [])) == child.n_hidden \
+                    and len((snap.get("w1") or [[]])[0]) == child.n_in:
+                flops, exp = child.flops, child.experience
+                child.restore(snap)
+                child.flops, child.experience = flops, exp
+                with self.store.transaction():
+                    self.store.event("memory-recall", cycle=f.cycle,
+                                     child=child_id, trace=t["id"],
+                                     source=t.get("unit"),
+                                     campaign=campaign)
         try:
             train, _ = f.seasons.train_block(
                 campaign, self.seed_start + f.cycle,

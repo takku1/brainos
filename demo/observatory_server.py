@@ -88,6 +88,8 @@ from observatory.readouts import ReadoutsMixin  # noqa: E402
 from observatory.runtime_bridge import (  # noqa: E402
     runtime_summary, sync_runtime, tick_runtime)
 from observatory.self_regulation import OrganismRegulator  # noqa: E402
+from observatory.responsibility import ResponsibilityRouter  # noqa: E402
+from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 
 
 class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
@@ -409,6 +411,14 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             self.forest.measure_bid = measure_bid
         self.organ_reg = OrganismRegulator(
             auto_regulate=getattr(self, "auto_regulate", True))
+        # Responsibility routing (doc 90): on a campaign's cycle only its
+        # owners train, so training diets differ and cells differentiate.
+        # Contextual developmental memory (doc 91): latent traces of
+        # pruned/suspended cells (restorable) and soft, decaying
+        # penalties for routing moves that were reverted.
+        self.devmem = DevelopmentalMemory()
+        self.router = ResponsibilityRouter(
+            enabled=getattr(self, "routing", True), memory=self.devmem)
         sync_runtime(self.runtime, self.forest)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
@@ -537,7 +547,20 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             eflops_before = {e.id: e.flops for e in f.edges.values()}
             meas_before = f.measure_flops
             self._purge_ghosts()
-            f.run_cycle(regime, seed)
+            router = getattr(self, "router", None)
+            owners = (router.trainees(f, regime)
+                      if router is not None else None)
+            if owners:
+                # Same salt bookkeeping as Forest.run_cycle; only the
+                # trainee set differs (the campaign's owners).
+                salt = f._regime_counts.get(regime, 0)
+                f._regime_counts[regime] = salt + 1
+                tr_block, pr_block = f.seasons.train_block(regime, seed,
+                                                           salt=salt)
+                f.run_custom_cycle(tr_block, pr_block, regime=regime,
+                                   trainees=owners)
+            else:
+                f.run_cycle(regime, seed)
             trained = [nid for nid in f.by_id
                        if f.slot_counts[nid] > before_slots[nid]]
             # Competence of EVERY net on this cycle's probe (measurement
@@ -548,6 +571,25 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             salt_used = f._regime_counts.get(regime, 1) - 1
             probe, lift = self._probe_lift_record(
                 f, regime, seed, salt_used, trained)
+            if router is not None:
+                router.observe(f, regime, f.cycle, set(trained))
+                mv = router.rebalance(f, list(dict.fromkeys(
+                    f.seasons.schedule())), f.cycle)
+                if mv and mv["op"] == "grow":
+                    # Capacity for a dedicated, still-stuck owner: governed
+                    # like every structural change (permit + charge).
+                    from brainos.kernel.contracts import Refused
+                    net = f.by_id.get(mv["cell"])
+                    if net is not None:
+                        try:
+                            self._structure_governor(
+                                "grow-cell", net.id, 4 * net.n_params())
+                            net.grow(2, seed=f.cycle * 31 + 11)
+                        except Refused as exc:
+                            mv["why"] += " (refused: %s)" % exc
+                if mv:
+                    self._op("routing-" + mv["op"], regime=mv["regime"],
+                             to=",".join(mv["to"]), why=mv["why"][:160])
             # Developmental operations (demo-only, cyber): create /
             # divide / prune / replace / compete, evidence-chosen.
             if self.devops is not None:
@@ -598,7 +640,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             for k in self.life:
                 self.life[k] += burn[k]
             self.manifest["cycles"].append(
-                {"cycle": f.cycle, "regime": regime, "seed": seed})
+                {"cycle": f.cycle, "regime": regime, "seed": seed,
+                 "trainees": list(owners) if owners else None})
             snap = self._snapshot(regime, trained, deliveries, burn)
             for n in f.nets:
                 self.prev_snaps[n.id] = n.snapshot()
@@ -611,6 +654,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             self._record_telemetry(snap)
             if f.cycle % 25 == 0:
                 self._reclaim()
+                if getattr(self, "devmem", None) is not None:
+                    self.devmem.evict(f.cycle)
             self._broadcast({"type": "snapshot", "snapshot": snap})
             return snap
 

@@ -54,6 +54,16 @@ gate where low-value questions exist (doc 70). Observatory data
 was reset for a fresh live run after the overhaul. Seeds 31–110
 and seals 9021/9022 stay out of any tuning.
 
+## Track G — Spiral recurrent primitive (separate line, in progress)
+
+Primitive in `src/spiral/` (framework), benchmark app in `demo/spiral_bench/` (kernel never imports either; venv at
+`.venv`, CUDA). Question: is a learned norm-preserving rotation with
+radial + excitation feedback a useful recurrent primitive vs GRU/LSTM?
+Doc 88 = design (guarantees proved + tested). Phases 0–2 done (cell,
+13 mechanics tests, baselines, generators A–D, runner, sweeps); Phase 3
+smoke running. Final seeds 500–504 sealed until the Phase 5 prereg.
+No usefulness claim yet.
+
 ## Demonstrated Findings
 
 - Allocation by marginal productivity beats fixed scheduling

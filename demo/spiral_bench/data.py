@@ -43,8 +43,7 @@ def gen_assoc(rng: np.random.Generator, B: int, pairs: int, density: float, dela
         for k, v in zip(keys, vals):
             for tok in (k, A_KEYS + v):
                 s.append(tok)
-                while rng.random() < density:
-                    s.append(A_KEYS + A_VALS + rng.integers(0, A_DIST))
+                s += list(A_KEYS + A_VALS + rng.integers(0, A_DIST, rng.poisson(density)))
         s += list(A_KEYS + A_VALS + rng.integers(0, A_DIST, delay))
         i = rng.integers(0, pairs)
         s += [A_QUERY, keys[i]]
@@ -88,7 +87,7 @@ def gen_select(rng: np.random.Generator, B: int, n_cues: int, noise: float, dela
         stream = []
         for tok in base:
             stream.append(tok)
-            while rng.random() < noise:
+            for _ in range(rng.poisson(noise)):     # mean `noise` distractors after each token
                 stream.append((int(rng.integers(0, B_SYM)), 0))
         last = max(i for i, t in enumerate(stream) if t[1] == 1)
         stream = stream[: last + 1] + [(int(rng.integers(0, B_SYM)), 0) for _ in range(delay)]
@@ -117,24 +116,81 @@ def sample_select_train(rng, B):
 
 
 # ------------------------------------------------------------------ C: pointer chasing
-C_N = 8
+# Design correction found in smoke (doc 88 section 6): with uniformly random functions on 8 nodes, f^k
+# collapses onto short cycles and a fixed heuristic ("the start's eventual cycle node") scores 0.59-0.66,
+# above every trained model. Tables are therefore single random N-cycles (a fresh random cyclic order per
+# example): every hop moves to a new node, and no hop-free heuristic beats 1/N except one-hop at k = 1 mod N.
+C_N = 10
 C_KMAX = 32
-C_DIM = C_N * C_N + C_N + 1     # adjacency (row i one-hot f(i)), start one-hot, k/KMAX scalar
+C_DIM = C_N * C_N + C_N + 1     # adjacency (row i one-hot f(i)), start one-hot, last channel: hop flag or k/KMAX
 C_CLASSES = C_N
+
+
+def configure_pointer(n: int):
+    """Set the node count for task C (one process = one run, so module-level state is safe)."""
+    global C_N, C_DIM, C_CLASSES, C_SEQ_DIM
+    C_N, C_CLASSES = n, n
+    C_DIM = n * n + n + 1
+    C_SEQ_DIM = 3 * n + 3
 
 
 def _table_hash(f: np.ndarray) -> bytes:
     return hashlib.blake2b(f.astype(np.int8).tobytes(), digest_size=8).digest()
 
 
+def _random_cycles(rng, B):
+    order = np.argsort(rng.random((B, C_N)), axis=1)          # random cyclic order of the N nodes
+    f = np.empty((B, C_N), np.int64)
+    f[np.arange(B)[:, None], order] = np.roll(order, -1, axis=1)
+    return f
+
+
+def pointer_inputs(b: "Batch", mode: str) -> torch.Tensor:
+    """mode 'flags': (KMAX, B, d) with the last channel = 1 on the first k steps (fixed-depth setting).
+    mode 'k': (1, B, d) with the last channel = k/KMAX (adaptive setting; the model decides when to stop)."""
+    x = b.x[0]
+    if mode == "k":
+        x = x.clone(); x[:, -1] = torch.from_numpy(b.meta["k"] / C_KMAX).float()
+        return x[None]
+    T = C_KMAX
+    xs = x[None].repeat(T, 1, 1)
+    ks = torch.from_numpy(b.meta["k"])
+    xs[:, :, -1] = (torch.arange(T)[:, None] < ks[None, :]).float()
+    return xs
+
+
+C_SEQ_DIM = 3 * C_N + 3    # src one-hot, dst one-hot, start one-hot, [read flag, query flag, hop flag or k]
+
+
+def pointer_seq_inputs(b: "Batch", mode: str, order_seed: int = 0) -> torch.Tensor:
+    """Sequential presentation: N edge steps (src, dst) in a random order, one step showing the start node,
+    then (mode 'flags') KMAX steps with the hop flag on the first k, or (mode 'k') nothing more: the start
+    step also carries k/KMAX and the model thinks with that step repeated (adaptive setting)."""
+    f, start, ks = b.meta["f"], b.meta["start"], b.meta["k"]
+    B = len(start)
+    rng = np.random.default_rng(order_seed)
+    T = C_N + 1 + (C_KMAX if mode == "flags" else 0)
+    x = np.zeros((T, B, C_SEQ_DIM), np.float32)
+    for bi in range(B):
+        for t, src in enumerate(rng.permutation(C_N)):
+            x[t, bi, src] = 1; x[t, bi, C_N + f[bi, src]] = 1; x[t, bi, 3 * C_N] = 1
+    x[C_N, np.arange(B), 2 * C_N + start] = 1
+    x[C_N, :, 3 * C_N + 1] = 1
+    if mode == "flags":
+        steps = np.arange(C_KMAX)[:, None] < ks[None, :]
+        x[C_N + 1:, :, 3 * C_N + 2] = steps
+    else:
+        x[C_N, :, 3 * C_N + 2] = ks / C_KMAX
+    return torch.from_numpy(x)
+
+
 def gen_pointer(rng: np.random.Generator, B: int, ks: np.ndarray, exclude: set | None = None) -> Batch:
-    """f is a uniformly random function on N nodes (fresh per example, so node roles are not reusable).
-    ks: hop counts per example. Tables in `exclude` (test hashes) are resampled."""
-    f = rng.integers(0, C_N, (B, C_N))
+    """f is a single random N-cycle per example. ks: hop counts. Tables in `exclude` are resampled."""
+    f = _random_cycles(rng, B)
     if exclude:
         for b in range(B):
             while _table_hash(f[b]) in exclude:
-                f[b] = rng.integers(0, C_N, C_N)
+                f[b] = _random_cycles(rng, 1)[0]
     start = rng.integers(0, C_N, B)
     cur = start.copy()
     for step in range(int(ks.max())):

@@ -150,7 +150,7 @@ end the collisions (each file's title keeps its old number).
 ## Track G — Adaptive spiral recurrent primitive (PyTorch, optional)
 
 Separate research line: is a learned norm-preserving rotation plus radial and
-excitation feedback a useful recurrent primitive? Code in `src/spiral/`
+excitation feedback a useful recurrent primitive? Primitive in `src/spiral/`, benchmark app in `demo/spiral_bench/`
 (optional `spiral` extra; the kernel never imports it). Origin scripts:
 `tests/*model_test.py`, `tests/learned_primitive_test.py` (reference oracle).
 
@@ -159,6 +159,8 @@ excitation feedback a useful recurrent primitive? Code in `src/spiral/`
 | [87](87-prereg-development2.md) | Prereg (frozen) | Development-2: sequential acceptance, homogeneous negative control, consolidation; compute-matched baselines; seeds 880–887 |
 | [88](88-spiral-primitive-design.md) | Design + plan | Guarantees C1–C6/D1–D6 proved and tested; U1 (gradients), U2 (absorbing zero), U8 (bf16 ρ) open or handled |
 | [89](89-evidence-development2.md) | Evidence | Organization pays at equal compute (8/8, 0.229 vs 0.355); no harm in homogeneous world (7/8); sequential acceptance NOT adopted (worse); consolidation NOT supported (2/8); doc 86 confound measured |
+| [90](90-responsibility-routing.md) | Implemented (core + live) | Responsibility routing: owners train on their campaign; cheapest-first moves (adopt, reassign, bud-style dedicate, governed grow) verified and reverted |
+| [91](91-contextual-developmental-memory.md) | Implemented (core + live) | Contextual developmental memory: latent unit traces, soft context-bound failure penalties with re-tests, value-based eviction; research basis |
 
 ## Track E — Engineering references (new, living)
 

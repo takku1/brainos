@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .cell import SpiralCell, SpiralState, _safe_norm
+from spiral.cell import SpiralCell, SpiralState, _safe_norm
 
 D_IN = 32
 
@@ -160,11 +160,12 @@ CORES = dict(tanh=TanhCore, gru=GRUCore, lstm=LSTMCore, antisym=AntisymCore, ort
 
 
 class SeqModel(nn.Module):
-    def __init__(self, core: str, d_raw: int, n_classes: int, hidden: int, halting: bool = False, **core_kw):
+    def __init__(self, core: str, d_raw: int, n_classes: int, hidden: int, halting: bool = False,
+                 d_in: int = D_IN, **core_kw):
         super().__init__()
         self.core_name = core
-        self.enc = nn.Sequential(nn.Linear(d_raw, D_IN), nn.Tanh())
-        self.core = CORES[core](hidden, **core_kw)
+        self.enc = nn.Sequential(nn.Linear(d_raw, d_in), nn.Tanh())
+        self.core = CORES[core](hidden, d_in=d_in, **core_kw)
         f = self.core.feat_dim()
         self.dec = nn.Sequential(nn.Linear(f, 64), nn.ReLU(), nn.Linear(64, n_classes))
         self.halt = nn.Linear(f, 1) if halting else None
@@ -173,16 +174,21 @@ class SeqModel(nn.Module):
         """x: (T, B, d). If think_steps is given, x must have T = 1 and is repeated for think_steps steps.
         Returns dict(logits=(B,C) final, step_logits=(S,B,C) if halting or record, halt=(S,B) if halting,
         trace=list of per-step aux if record)."""
-        T = think_steps if think_steps is not None else x.shape[0]
         B = x.shape[1]
         s = self.core.init_state(B, x.device)
-        xe_static = self.enc(x[0]) if think_steps is not None else None
+        kw = {"h": h} if h is not None else {}
+        stepf = getattr(self, "_step", self.core.step)
+        if think_steps is not None:
+            for t in range(x.shape[0] - 1):           # read-in prefix (no outputs, no halting)
+                s, _ = stepf(self.enc(x[t]), s, **kw)
+            xe_static, T = self.enc(x[-1]), think_steps
+        else:
+            xe_static, T = None, x.shape[0]
         step_logits, halts, trace = [], [], []
         need_steps = self.halt is not None or record
         for t in range(T):
             xe = xe_static if xe_static is not None else self.enc(x[t])
-            kw = {"h": h} if h is not None else {}
-            s, aux = self.core.step(xe, s, **kw)
+            s, aux = stepf(xe, s, **kw)
             if need_steps:
                 feat = self.core.features(s)
                 step_logits.append(self.dec(feat))

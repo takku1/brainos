@@ -1,6 +1,7 @@
 """Adaptive spiral recurrent primitive (Track G, docs/current/88-spiral-primitive-design.md).
 
-Optional PyTorch package. The BrainOS kernel is stdlib-only and never imports this.
+Framework layer only: the cell and its rotation solvers. Training, datasets and benchmarks are the
+application in demo/spiral_bench. Optional PyTorch dependency; the BrainOS kernel never imports this.
 """
 from .cell import SpiralCell, SpiralState, cayley_dense, cayley_woodbury
 

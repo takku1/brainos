@@ -4,7 +4,7 @@
 protocol is a later doc, written after pilots set budgets (Phase 5).
 **Reference:** `tests/learned_primitive_test.py` (kept unchanged as the
 regression oracle; numpy/scipy, all six checks PASS on 2026-12-01).
-**Code:** `src/spiral/` (PyTorch, optional dependency; the BrainOS kernel
+**Code:** framework primitive `src/spiral/cell.py`; benchmark application `demo/spiral_bench/` (PyTorch, optional dependency; the BrainOS kernel
 stays stdlib-only and never imports it).
 
 ## Question
@@ -149,7 +149,23 @@ helps".
   depth (halting head, task loss + τ·expected steps, τ swept to trace
   Pareto curves). ρ interventions: freeze at its step-0 value, shuffle
   across the batch, replace with a constant.
-- **D sMNIST and psMNIST:** pixel-by-pixel, 784 steps; the permutation
+  **Correction from Phase 3 smoke (before any pilot or prereg):** with
+  uniformly random functions on 8 nodes, f^k collapses onto short
+  cycles. The hop-free heuristic "the start's eventual cycle node"
+  scored 0.59–0.66 on the deepest band, above every trained model, so
+  the task measured cycle collapse, not depth. Tables are now a single
+  random cycle on N = 10 nodes (random order per example). Every hop
+  moves to a new node, and all hop-free heuristics checked score ≤
+  0.125 (chance 0.10). Fixed-depth inputs carry a per-step hop flag
+  (1 on the first k of 32 steps), so the model must hop when flagged and
+  hold afterwards, without also learning to count. The adaptive setting
+  keeps k as an input, and the halting head decides when to stop. The
+  space of tables is 9! = 362,880. Test tables (12,564 distinct) are
+  excluded from training by hash.
+- **D sMNIST and psMNIST:** 14×14 average-pooled (196 steps, not
+  784) to fit the seed × model budget on one GPU; reported as a
+  deviation. Only psMNIST runs in the final comparison (sMNIST is a
+  weaker test of long-range memory). pixel-by-pixel, 784 steps; the permutation
   is fixed and recorded. These are established datasets and are
   reported separately from the synthetic ones.
 

@@ -1,6 +1,6 @@
 """Single-run trainer/evaluator for Track G (doc 88). One run = (task, model config, seed).
 
-    python -m spiral.train --config '<json>'     (run from repo root with PYTHONPATH=src)
+    python -m spiral_bench.train --config '<json>'     (run from repo root with PYTHONPATH=src;demo)
 
 Writes <out>/metrics.json, curve.json, per_example.csv.gz, ckpt.pt. Test sets are only evaluated with
 "final": true (sealed until the Phase 5 prereg freezes). Validation always.
@@ -28,18 +28,20 @@ from .models import SeqModel, core_params, halt_decision, ponder_loss
 VAL_SEED, TEST_SEED = 7_001, 9_001     # TEST_SEED sealed: used only when final=True
 
 
-def task_spec(task):
+def task_spec(task, c_mode="static"):
     if task == "A": return dict(d_raw=D.A_VOCAB + 1, n_classes=D.A_CLASSES)
     if task == "B": return dict(d_raw=D.B_DIM, n_classes=D.B_SYM)
-    if task in ("C", "C_adapt"): return dict(d_raw=D.C_DIM, n_classes=D.C_CLASSES)
+    if task in ("C", "C_adapt"):
+        return dict(d_raw=D.C_SEQ_DIM if c_mode == "seq" else D.C_DIM, n_classes=D.C_CLASSES)
     if task in ("D", "Dp"): return dict(d_raw=1, n_classes=10)
     raise ValueError(task)
 
 
 def build(cfg):
-    spec = task_spec(cfg["task"])
+    D.configure_pointer(cfg.get("c_n", 10))
+    spec = task_spec(cfg["task"], cfg.get("c_mode", "static"))
     return SeqModel(cfg["core"], spec["d_raw"], spec["n_classes"], cfg["hidden"],
-                    halting=cfg["task"] == "C_adapt", **cfg.get("core_kw", {}))
+                    halting=cfg["task"] == "C_adapt", d_in=cfg.get("d_in", 32), **cfg.get("core_kw", {}))
 
 
 # ------------------------------------------------------------------ evaluation sets
@@ -64,8 +66,8 @@ def eval_sets(cfg, split):
             img, y = img[55_000:], y[55_000:]
         else:
             img, y, _ = D.mnist_sequences(root, False, perm)
-        idx = torch.arange(len(y))
-        return [("all", [D.mnist_batch(img, y, idx[i:i + 1000]) for i in range(0, len(y), 1000)])]
+        idx = torch.arange(min(len(y), cfg.get("eval_limit", len(y))))
+        return [("all", [D.mnist_batch(img, y, idx[i:i + 1000]) for i in range(0, len(idx), 1000)])]
     raise ValueError(task)
 
 
@@ -85,10 +87,13 @@ def run_model(model, b: D.Batch, cfg, device, intervene=None, record=False):
     if intervene is not None:
         model.core.intervene = intervene
     try:
+        seqc = cfg.get("c_mode", "static") == "seq"
         if task == "C":
-            out = model(x, think_steps=D.C_KMAX, record=record)
+            x = (D.pointer_seq_inputs(b, "flags") if seqc else D.pointer_inputs(b, "flags")).to(device)
+            out = model(x, record=record)
             return out["logits"], torch.full((x.shape[1],), D.C_KMAX, device=device), out
         if task == "C_adapt":
+            x = (D.pointer_seq_inputs(b, "k") if seqc else D.pointer_inputs(b, "k")).to(device)
             out = model(x, think_steps=cfg.get("max_steps", 40), record=record)
             logits, steps = halt_decision(out["halt"], out["step_logits"])
             return logits, steps, out
@@ -127,7 +132,8 @@ def evaluate(model, cfg, device, split, rows=None, intervene=None):
 def measure_costs(model, cfg, device):
     from torch.utils.flop_counter import FlopCounterMode
     b = next(iter(eval_sets(cfg, "val")[0][1]))
-    x1 = D.Batch(b.x[:, :1], b.y[:1], {})
+    sl = lambda B: {k: np.repeat(np.asarray(v)[:1], B, axis=0) for k, v in b.meta.items()}
+    x1 = D.Batch(b.x[:, :1], b.y[:1], sl(1))
     model.eval()
     with torch.no_grad():
         fc = FlopCounterMode(display=False)
@@ -141,7 +147,7 @@ def measure_costs(model, cfg, device):
             flops += nsteps * (2 / 3 * m ** 3 + 2 * m ** 2)
         lat = {}
         for B in (1, 256):
-            xb = D.Batch(b.x[:, :1].expand(-1, B, -1).contiguous(), b.y[:1].expand(B), {})
+            xb = D.Batch(b.x[:, :1].expand(-1, B, -1).contiguous(), b.y[:1].expand(B), sl(B))
             for _ in range(2):
                 run_model(model, xb, cfg, device)
             if device.type == "cuda":
@@ -174,6 +180,9 @@ def train(cfg):
     if task in ("D", "Dp"):
         img, ylab, _ = D.mnist_sequences(str(Path(cfg["out_root"]) / "data"), True, 1234 if task == "Dp" else None)
         img, ylab = img[:55_000].to(device), ylab[:55_000].to(device)
+    if device.type == "cuda" and cfg.get("compile", True):
+        # every core trains through torch.compile (same treatment for all); eval/costs/interventions run eager
+        model._step = torch.compile(model.core.step, dynamic=False)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats()
     curve, gnorms, nonfinite = [], [], 0
@@ -188,7 +197,8 @@ def train(cfg):
             b = D.Batch(img[idx].T.unsqueeze(-1), ylab[idx], {})
         y = b.y.to(device)
         if task == "C_adapt":
-            o = model(b.x.to(device), think_steps=cfg.get("max_steps", 40))
+            xa = D.pointer_seq_inputs(b, "k") if cfg.get("c_mode") == "seq" else D.pointer_inputs(b, "k")
+            o = model(xa.to(device), think_steps=cfg.get("max_steps", 40))
             loss, _ = ponder_loss(o["step_logits"], o["halt"], y, cfg.get("tau", 0.01))
             logits = o["step_logits"][-1]
         else:
@@ -216,6 +226,8 @@ def train(cfg):
         if cfg.get("val_every") and it % cfg["val_every"] == 0:
             curve[-1]["val"] = {k: v["acc"] for k, v in evaluate(model, cfg, device, "val").items()}
     train_time = time.time() - t_start
+    if hasattr(model, "_step"):
+        del model._step
     peak_mem = torch.cuda.max_memory_allocated() / 2 ** 20 if device.type == "cuda" else None
     rows = []
     metrics = dict(config=cfg, core_params=core_params(model), total_params=sum(p.numel() for p in model.parameters()),

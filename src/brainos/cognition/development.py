@@ -54,7 +54,8 @@ class DevelopmentLoop:
                  low_value_rel=0.02, saturation_gain=0.01,
                  persist=2, max_cells=8, margin=0.05,
                  retrain=None, hidden=8, enabled=None,
-                 seq_k=None, seq_min=0.01, backoff_k=None):
+                 seq_k=None, seq_min=0.01, backoff_k=None,
+                 memory=None):
         self.org = org
         # evaluate(org, keys=None) -> loss over `keys` (None = all).
         # Trials are judged on the AFFECTED responsibilities (doc 67/75):
@@ -84,6 +85,13 @@ class DevelopmentLoop:
         # attempts with no gain >= seq_min, stop retrying that target.
         self.seq_k, self.seq_min, self.backoff_k = seq_k, seq_min, backoff_k
         self.trial_rel = {}     # (op, target) -> [relative change, ...]
+        # Contextual developmental memory (doc 91), optional: failed
+        # trials become soft context-bound penalties; archived cells
+        # (via the Organization) become latent traces.
+        self.memory = memory
+        if memory is not None:
+            org.memory = memory
+        self._trial_cost = None
         self.last_err = {}
         self.log = []
 
@@ -211,6 +219,7 @@ class DevelopmentLoop:
         operation for the most urgent pressure; at most one structural
         change kept per window. Returns the log entry."""
         org = self.org
+        org.memory_time = window
         pressures = self.measure(window)
         if self.enabled is not None:
             pressures = [r for r in pressures if r[0] in self.enabled]
@@ -263,8 +272,16 @@ class DevelopmentLoop:
                                            "backed off: no gain in %d "
                                            "attempts" % self.backoff_k))
                     continue
+                if self.memory is not None and self.memory.should_skip(
+                        op, keys, window):
+                    if self._trial_cost:
+                        self.memory.credit_avoid(op, keys, self._trial_cost)
+                    entry["tried"].append((op, str(target),
+                                           "skipped: negative memory"))
+                    continue
                 m = self.margin if spec["growth"] else -0.02
                 accept = None
+                flops0 = org.flops
                 if self.seq_k and spec["growth"]:
                     def accept(before, after, hist=hist, m=m):
                         rel = (after - before) / before if before else 0.0
@@ -279,6 +296,14 @@ class DevelopmentLoop:
                 if accept is None:
                     hist.append((r["after"] - r["before"]) / r["before"]
                                 if r["before"] else 0.0)
+                cost = org.flops - flops0
+                self._trial_cost = (cost if self._trial_cost is None
+                                    else 0.7 * self._trial_cost + 0.3 * cost)
+                if self.memory is not None:
+                    rel = ((r["after"] - r["before"]) / r["before"]
+                           if r["before"] else 0.0)
+                    (self.memory.record_success if r["accepted"]
+                     else self.memory.record_failure)(op, keys, window, rel)
                 entry["tried"].append((op, str(target), r["accepted"]))
                 if r["accepted"]:
                     entry["kept"] = (op, str(target))

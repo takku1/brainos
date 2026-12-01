@@ -423,6 +423,9 @@ class ReadoutsMixin:
                     "resources": resources, "science": _clean(self.science),
                     "telemetry": tel_summary, "tasks": tasks_block}),
                 "health": health_block,
+                "routing": _clean(self.router.block(self.forest)
+                                  if getattr(self, "router", None) is not None
+                                  else None),
                 "coverage": T.coverage(),
                 "not_implemented": [
                     "net spawning/division: demo-side Creation/DivisionController "
@@ -481,6 +484,15 @@ class ReadoutsMixin:
         out["activity"] = {"counts": status,
                            "learning_fraction": (status.get("learning", 0)
                                                  / cs if cs else None)}
+        rt = getattr(self, "router", None)
+        if rt is not None and rt.enabled and rt.owner_cycles:
+            # Routing mode (doc 90): a non-owner idling on another
+            # campaign's cycle is by design, not starvation. Learning is
+            # measured over the owners who were offered the cycle.
+            out["activity"]["all_cells_fraction"] =                 out["activity"]["learning_fraction"]
+            out["activity"]["learning_fraction"] = (rt.owner_trained
+                                                    / rt.owner_cycles)
+            out["activity"]["basis"] = "owners of the cycle's campaign"
         half = len(recs) // 2
         reg = {}
         for i, r in enumerate(recs):

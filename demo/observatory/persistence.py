@@ -59,6 +59,9 @@ class PersistenceMixin:
                 "organ_reg": (self.organ_reg.snapshot_state()
                               if getattr(self, "organ_reg", None) is not None
                               else None),
+                "router": (self.router.snapshot_state()
+                           if getattr(self, "router", None) is not None
+                           else None),
                 "intent": ({k: v for k, v in self.intent.items()
                             if k != "streams"}
                            if self.intent is not None else None)}
@@ -203,6 +206,9 @@ class PersistenceMixin:
         if getattr(self, "organ_reg", None) is not None \
                 and data.get("organ_reg"):
             self.organ_reg.restore_state(data["organ_reg"])
+        if getattr(self, "router", None) is not None \
+                and data.get("router"):
+            self.router.restore_state(data["router"])
         if getattr(self, "runtime", None) is not None:
             sync_runtime(self.runtime, f, statuses=self.net_status)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
@@ -327,7 +333,16 @@ class PersistenceMixin:
             f = self.forest
             regime, seed = c["regime"], c["seed"]
             self._purge_ghosts()
-            f.run_cycle(regime, seed)
+            if c.get("trainees"):
+                # faithful replay of a routed cycle (doc 90)
+                salt = f._regime_counts.get(regime, 0)
+                f._regime_counts[regime] = salt + 1
+                tb, pb = f.seasons.train_block(regime, seed, salt=salt)
+                f.run_custom_cycle(tb, pb, regime=regime,
+                                   trainees=[t for t in c["trainees"]
+                                             if t in f.by_id])
+            else:
+                f.run_cycle(regime, seed)
             salt_used = f._regime_counts.get(regime, 1) - 1
             _, probe = f.seasons.train_block(regime, seed, salt=salt_used)
             for net in f.nets:

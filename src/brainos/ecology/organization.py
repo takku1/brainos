@@ -446,6 +446,15 @@ class Organization:
         return rec
 
     def _archive(self, cid, state):
+        mem = getattr(self, "memory", None)
+        if mem is not None:
+            # latent trace (doc 91): compressed weights + served keys +
+            # why the unit left; logical time = operation count unless
+            # the caller sets memory_time (e.g. the loop's window)
+            mem.archive_unit(cid, self.cells[cid].snapshot(),
+                             self.keys_of(cid),
+                             getattr(self, "memory_time", len(self.ops)),
+                             reason=state)
         self.archive[cid] = {"snapshot": self.cells[cid].snapshot(),
                              "n_hidden": self.cells[cid].n_hidden,
                              "state": state, "resp": self.keys_of(cid)}
