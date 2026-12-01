@@ -132,6 +132,9 @@ end the collisions (each file's title keeps its old number).
 | [70](70-epistemic-development.md) | Implemented + evidence | Research as a service (core `cognition/epistemic`): retention 13k vs 90k spend at equal error; change detection rescues stale intel; VOI gate untested here |
 | [71](71-integration-research-plan.md) | **Plan (living)** | Next phase: runtime convergence + developmental selector (A), recurrence/memory/attention (B), epistemic corrections + independent research (C), compositional representation (D), Integration-0 |
 | [72](72-operational-record.md) | Engineering | Per-cell operational record in core + observatory: objective always shown, contribution measured or explicitly not; "intent link: UNKNOWN" retired |
+| [73](73-emergent-organization-cyber.md) | Design | Cyber-1: define the physics, not the profession; human taxonomy is a reference and baseline, never a reward; three observatory graphs |
+| [74](74-prereg-cyber1a-emergence.md) | Prereg (frozen) | Cyber-1a emergence: MONO/MONO-L/HUMAN/RANDOM/LATENT/DEV, seeds 800–807 |
+| [75](75-evidence-cyber1a-emergence.md) | Evidence | Emergent organization SUPPORTED: from one cell, AMI 0.67 vs latent mechanisms, −41% error vs monolith (8/8); ties the human-assigned map at 1.46× compute |
 
 ## Track E — Engineering references (new, living)
 
