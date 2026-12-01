@@ -45,6 +45,7 @@ by +0.056 mean next-block intent delta (n=3, exploratory).
 Verdict: development alongside intent, currently not worth its
 compute; the V(m|s,g) selector is the P2 design target.
 Analytical round (doc 28): break-even/myopic-gate/coverage derivations with numeric checks, Pareto comparison, M0 preservation rules; protocol still unfrozen.
+Goal-0 priority (doc 35, candidate): endogenous goal formation ahead of M1; G0–G4 ladder with G1 baseline and G2 target; reactive-only scope; no implementation, no freeze.
 Observatory round (doc 23 records the minimal-origin hypothesis,
 review only): stale "not implemented" text corrected to
 engine-capable-but-unwired vs truly absent (net spawning); Intent-0
