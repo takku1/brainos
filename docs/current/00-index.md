@@ -85,6 +85,7 @@ project state; this index is the map of everything else.
 | [53](53-gate-a-audit.md) | Gate A audit (conditional pass) | Kernel sound; demo division/prune gaps gated; roadmap corrections |
 | [54](54-gate-a-closure-certification.md) | Gate A closure + Goal-0 certification | fail_cost, fund, structure.py, episode permit, Table A, persistence; science blocked |
 | [55](55-goal0-readiness-manifest.md) | Readiness + freeze manifest | Comparator certified, fidelity checklist, fresh seeds 200–279, calibration hashes |
+| [56](56-evidence-goal0-science.md) | Scientific evidence (fresh) | Formation PASS, developmental success NOT passed → formation-only |
 
 > Number 50 is shared with untracked `50-cyber-ecosystem-demo.md`
 > (another track's working file, not renamed by this round); cite

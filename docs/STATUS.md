@@ -22,8 +22,13 @@ audit](current/53-gate-a-audit.md): CONDITIONAL PASS — kernel
 sound, demo division/prune gaps documented and gated.
 [54 Closure + certification](current/54-gate-a-closure-certification.md):
 Gate A CLOSED (fail_cost accounting, `fund`, `structure.py`,
-episode permit, Table A fidelity, persistence fixture green);
-Goal-0 mechanism certified, scientific execution still blocked.
+episode permit, Table A fidelity, persistence fixture green).
+[55 Readiness](current/55-goal0-readiness-manifest.md) froze
+the experiment (fresh seeds 200–279, calibration recorded).
+[56 Evidence](current/56-evidence-goal0-science.md): formation
+PASS (G2>random +0.45, G2>G1 +0.30, controls clean, W-flat);
+developmental success NOT passed (task −0.035) → formation-only.
+Gate C scoped wiring green (`demo/governed_ops.py` + tests).
 Cyber is the first application ecosystem, not core architecture.
 
 ## Immediate Next Action
