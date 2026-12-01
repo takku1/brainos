@@ -98,8 +98,8 @@ class TinyNet:
     def gains(self):
         return [_sigmoid(m) for m in self.mask]
 
-    def _forward(self, x):
-        g = self.gains()
+    def _forward(self, x, gains=None):
+        g = self.gains() if gains is None else gains
         xg = [x[k] * g[k] for k in range(self.n_in)]
         h = []
         for j in range(self.n_hidden):
@@ -135,14 +135,16 @@ class TinyNet:
             g_w2 = [0.0] * self.n_hidden
             g_b2 = 0.0
             g_mask = [0.0] * self.n_in
+            # Mask is constant within an epoch (updated only after the
+            # batch), so gains are computed once per epoch, not per sample.
+            g = self.gains()
             for x, t in data:
-                y, h, xg = self._forward(x)
+                y, h, xg = self._forward(x, gains=g)
                 err = y - t
                 tot += err * err
                 g_b2 += 2.0 * err
                 for j in range(self.n_hidden):
                     g_w2[j] += 2.0 * err * h[j]
-                g = self.gains()
                 for j in range(self.n_hidden):
                     dh = 1.0 - h[j] * h[j]
                     d = 2.0 * err * self.w2[j] * dh

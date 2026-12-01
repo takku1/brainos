@@ -153,8 +153,10 @@ class Scheduler:
             if cid not in queued:
                 self._push(cid, orig_due)
                 queued.add(cid)
+        queued = {h[2] for h in self._heap}
+        ran_set = set(ran)
         for cid in self.cells:
-            if cid not in ran and not any(h[2] == cid for h in self._heap):
+            if cid not in ran_set and cid not in queued:
                 self._push(cid, now + self.cells[cid].period)
         return ran
 

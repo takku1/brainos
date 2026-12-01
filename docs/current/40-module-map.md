@@ -46,6 +46,8 @@ expenditure; journal events are never deleted. See docs 08/09.
 | [exp1bc.py](../../src/brainos/exp1bc.py) | Doc 11 (1B-C) | `results/forest-1bc/` |
 | [exp1e.py](../../src/brainos/exp1e.py) | Doc 16 (E3) | `results/forest-1e3/` |
 | [exp1f.py](../../src/brainos/exp1f.py) | Doc 18 (E4) | `results/forest-1f/` |
+| [goal0.py](../../src/brainos/goal0.py) | Docs 37+46+47 (Goal-0) | Episode causes, G0/G1/G2/D1/Random arms, calibration artifact |
+| [exp_goal0.py](../../src/brainos/exp_goal0.py) | Docs 37+46+47 | `results/goal0/` (generated, gitignored) |
 
 Runners must refuse QUAL seeds for training. That refusal is part
 of the protocol, not a courtesy — do not weaken it.

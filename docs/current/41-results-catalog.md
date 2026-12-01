@@ -38,6 +38,16 @@ availability noisy (e.g. E-full train availability 1.0 over only
 3 unblocked ticks) — compare rows at matched ceilings, and prefer
 held-out over train.
 
+## Goal-0 track
+
+| Artifact | Citing doc | What it holds | Verdict it supports |
+| --- | --- | --- | --- |
+| `results/goal0/report.json` (gitignored, generated) | [48](48-evidence-goal0.md) | 80 paired eps/arm, seeds 31–110; summary + paired diffs | G2 > random, G2 ≈ G1; formation NOT passed |
+| `results/goal0/calibration.json` (generated) | [46](46-goal-zero-amendment-v1.1.md) Table B | Per-cause likelihoods from C0 seed family 21 | Runner refuses test run if hash mismatches manifest |
+
+Regenerate both: `py -3 -m brainos.exp_goal0`. Test seeds
+31–110 are spent for G2 design; held-out 9021/9022 untouched.
+
 ## Demo live data (not evidence)
 
 | Artifact | What it is | Handling |

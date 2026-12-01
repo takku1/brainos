@@ -15,12 +15,14 @@ Start at [00 Index](current/00-index.md).
 
 ## Immediate Next Action
 
-Implement Goal-0 under **doc 37 v1 as amended by doc 46
-(v1.1, re-frozen)**: build the runner, Tables A–C arm mappings,
-and `results/goal0/calibration.json` (hash recorded), then run
-64 paired episodes/arm (seeds 31–94) before touching held-out
-seals 9021/9022. No other implementation work is authorized
-ahead of this; M1 (doc 27) stays a candidate behind Goal-0.
+Goal-0 is implemented and run (doc 48): **formation not
+passed** — G2 beats chance (+0.43) but not fixed rules G1
+(+0.03, CI spans 0), and task improvement is −0.058. Next is a
+review decision, not more code: either a v1.3 protocol on
+fresh seeds (scoring infeasible cells on reporting, not
+availability) or closing Goal-0 as a bounded negative and
+returning to the masked-view follow-up. Do not tune G2 against
+seeds 31–110; they are spent. Held-out 9021/9022 stay sealed.
 
 ## Demonstrated Findings
 

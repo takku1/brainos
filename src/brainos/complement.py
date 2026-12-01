@@ -25,16 +25,18 @@ __all__ = ["pearson", "mean_offdiag", "error_report",
 
 
 def pearson(a, b):
+    if len(a) != len(b):
+        raise ValueError("pearson requires equal-length series")
     n = len(a)
-    if n == 0:
+    if n < 2:
         return 0.0
-    ma = sum(a) / n
-    mb = sum(b) / n
-    va = sum((v - ma) ** 2 for v in a)
-    vb = sum((v - mb) ** 2 for v in b)
+    ma = math.fsum(a) / n
+    mb = math.fsum(b) / n
+    va = math.fsum((v - ma) ** 2 for v in a)
+    vb = math.fsum((v - mb) ** 2 for v in b)
     if va <= 0 or vb <= 0:
         return 0.0
-    return (sum((x - ma) * (y - mb) for x, y in zip(a, b))
+    return (math.fsum((x - ma) * (y - mb) for x, y in zip(a, b))
             / math.sqrt(va * vb))
 
 
