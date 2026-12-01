@@ -75,6 +75,19 @@ and governance instruments over the validation probe.
   removed only by explicit reclaim (engine methods + observatory
   operator op), never inline, so audit math and refusal semantics
   are untouched. Journaled events are never deleted.
+- Transaction batching integrated (re-entrant store join, one
+  commit per train slot and per experiment tick; teach/growth
+  explicitly unbatched; no intent caching — caps re-read live).
+  synchronous=FULL kept. Failure-semantics gate green (8 tests),
+  full suite green, Intent-0 evidence bit-identical, harness
+  16.86s -> 2.69s (chili fits, report + notes in TEMP i01checks).
+  Frozen for the Intent-0.1 frontier: see commit layer below.
+- Three costs, kept separate: cognitive (flops — the scientific
+  budget, unchanged by this work), governance (authorization,
+  accounting, journaling, persistence — reduced by batching),
+  physical (wall time, memory, energy — measured, never conflated
+  with flop budgets). Wall-clock speedups must never silently
+  change the experimental resource model.
 - Reclaim exercised on a copy of live.db (2026-12-01): chain verified,
   global invariant balanced before and after, all per-root audits
   balanced, 170,633 holdings + 12,139 permits removed, chain
