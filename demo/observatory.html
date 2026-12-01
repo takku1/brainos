@@ -106,7 +106,7 @@ a{color:var(--teal)}
 </div>
 <div id="bottom">
 <div id="tlwrap"><canvas id="timeline"></canvas>
-<div class="note">avg held-probe MSE (teal) · active edges (lavender) · msgs/cycle (mint) — each on its own scale, ranges labeled above. Held-probe only — QUAL-sealed oracle bounds are never displayed.</div></div>
+<div class="note">avg held-probe MSE (teal) · active edges (lavender) · msgs/cycle (mint) · divergences/cycle (amber) — each on its own scale, ranges labeled above. Held-probe only — QUAL-sealed oracle bounds are never displayed.</div></div>
 <div id="feedwrap"><h2>DEVELOPMENTAL EVENT STREAM</h2><ul id="feed"></ul></div>
 </div>
 <script>
@@ -151,8 +151,8 @@ const fl=s.fault,fb2=$("fault");
 if(fl){fb2.style.display="block";
 fb2.textContent=`⚠ ENGINE FAULT @ cycle ${fl.cycle} — ${fl.message} — auto-paused after ${fl.streak} consecutive failures. Manual Step (fresh salt) or Resume may recover; the banner clears only on a successful cycle.`;}
 else fb2.style.display="none";
-if(R){const b=R.burn,L=R.lifetime_metered;
-$("rFlow").innerHTML=`income <b>${fmt(R.income)}</b> → reserves <b>${fmt(R.reserves)}</b> / ${fmt(R.reserve_cap)} · burn: train <b>${fmt(b.cell_train)}</b> + edge <b>${fmt(b.edge_total)}</b> + measured <b>${fmt(b.measured)}</b> · lifetime charged <b>${fmt(R.lifetime_charged_train)}</b> / issued ${fmt(R.lifetime_capacity_issued)} · metered (train ${fmt(L.cell_train)} + edge ${fmt(L.edge_total)} + meas ${fmt(L.measured)}) · ${R.reservations} holds`;
+if(R){const b=R.burn,L=R.lifetime_metered,st=s.stability;
+$("rFlow").innerHTML=`income <b>${fmt(R.income)}</b> → reserves <b>${fmt(R.reserves)}</b> / ${fmt(R.reserve_cap)} · burn: train <b>${fmt(b.cell_train)}</b> + edge <b>${fmt(b.edge_total)}</b> + measured <b>${fmt(b.measured)}</b> · lifetime charged <b>${fmt(R.lifetime_charged_train)}</b> / issued ${fmt(R.lifetime_capacity_issued)} · metered (train ${fmt(L.cell_train)} + edge ${fmt(L.edge_total)} + meas ${fmt(L.measured)}) · ${R.reservations} holds`+(st?`<br>stability: divergences <b>${Object.values(st.div_by_edge||{}).reduce((a,v)=>a+v,0)}</b> (waste <b>${fmt(st.div_waste_flops)}</b>) by regime ${Object.entries(st.div_by_regime||{}).map(([r,v])=>r+"×"+v).join(" ")||"none"} · quarantines <b>${st.quarantines||0}</b> · repeated divergence counts against the relationship in the inspector`:"");
 if(document.activeElement!==$("bIncome"))$("bIncome").value=s.sun? s.sun.income:R.income;
 if(document.activeElement!==$("bCap"))$("bCap").value=s.sun?s.sun.cap:R.reserve_cap;
 if($("bSun").checked!==!!(s.sun?s.sun.on:R.sun_on))$("bSun").checked=!!(s.sun?s.sun.on:R.sun_on);}}
@@ -235,6 +235,7 @@ el.innerHTML=`<h2>EDGE ${e.source.toUpperCase()} → ${e.target.toUpperCase()}</
 <div class="kv"><span>receiving weight w</span><b>${e.w>=0?"+":""}${e.w.toFixed(4)}</b></div>
 <div class="kv"><span>messages delivered</span><b>${fmt(e.sends)} (+${fmt(e.delta)} this cycle)</b></div>
 <div class="kv"><span>training cost</span><b>${fmt(e.flops)} flops</b></div>
+<div class="kv"><span>divergences</span><b>${e.divs||0} (rejected, rolled back; see stability)</b></div>
 <h3>PROMOTION EVIDENCE (held probe)</h3>
 <div class="kv"><span>true message</span><b>${ev.true!=null?ev.true.toFixed(4):"–"}</b></div>
 <div class="kv"><span>shuffled message</span><b>${ev.shuffled!=null?ev.shuffled.toFixed(4):"–"}</b></div>
@@ -302,6 +303,8 @@ if(k==="edge-promoted")return `${r.edge} gate passed: true ${(r.true??NaN).toFix
 if(k==="edge-dormant")return `${r.edge} dormant (gate failed)`;
 if(k==="slot-skipped-budget")return `${(r.net||"").toUpperCase()} slot skipped — budget refused`;
 if(k==="edge-skipped-budget")return `${r.edge} message unpaid — not delivered`;
+if(k==="edge-divergent")return `${r.edge} DIVERGED — candidate rejected and rolled back (${r.reason||"non-finite evidence"}, ${fmt(r.flops)} flops spent)`;
+if(k==="slot-divergent")return `${(r.net||"").toUpperCase()} DIVERGED — candidate rolled back (${r.reason||"non-finite evidence"})`;
 if(k==="operator-sunlight")return null; // journaled every cycle; see RESOURCE FLOW
 if(k.startsWith("operator-"))return `operator: ${k.slice(9)} ${Object.entries(r).filter(([kk])=>!["kind","seq","cycle"].includes(kk)).map(([kk,v])=>kk+"="+v).join(" ")}`;
 if(k==="cell-dormant"||k==="cell-woken"||k==="cell-retired"||k==="cell-assessed")return `${k} ${(r.cell||"").toUpperCase()}`;
@@ -330,13 +333,14 @@ return [x,104-(100)*(fn(h)-lo)/Math.max(1e-9,hi-lo)];}),lo,hi};}
 function poly(pts,col){tlx.strokeStyle=col;tlx.lineWidth=1.5;tlx.beginPath();
 pts.forEach(([x,y],i)=>i?tlx.lineTo(x,y):tlx.moveTo(x,y));tlx.stroke();}
 function rng([a,b]){if(!isFinite(a)||!isFinite(b))return "–";const f=v=>v>=1000?(v/1000).toFixed(1)+"k":(+v).toFixed(3);return f(a)+"…"+f(b);}
-const sM=series(0,h=>h.avg_mse),sE=series(1,h=>h.active),sD=series(2,h=>h.deliveries);
-poly(sM.pts,C.teal);poly(sE.pts,C.lav);poly(sD.pts,C.mint);
+const sM=series(0,h=>h.avg_mse),sE=series(1,h=>h.active),sD=series(2,h=>h.deliveries),sV=series(3,h=>h.div_n||0);
+poly(sM.pts,C.teal);poly(sE.pts,C.lav);poly(sD.pts,C.mint);poly(sV.pts,C.amber);
 tlx.fillStyle="#8497ad";tlx.font="10px sans-serif";
 tlx.fillText("mse "+(H[H.length-1].avg_mse.toFixed?.(4)??"–")+" ["+rng([sM.lo,sM.hi])+"]",8,12);
 tlx.fillText("edges "+H[H.length-1].active+" ["+rng([sE.lo,sE.hi])+"]",150,12);
 tlx.fillText("msgs "+fmt(H[H.length-1].deliveries)+" ["+rng([sD.lo,sD.hi])+"]",290,12);
-tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle,440,12);}
+tlx.fillText("div "+(H[H.length-1].div_n||0),430,12);
+tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle,480,12);}
 // CELL view: real neurons, weights, live activations
 let cellSample=0;
 function drawCell(W,H){const d=S.detail;

@@ -84,6 +84,10 @@ class DivergentCandidateTest(unittest.TestCase):
                 self.assertEqual(getattr(e, k), snap[k])
         kinds = [b["kind"] for b in bodies]
         self.assertIn("edge-divergent", kinds)
+        for b in bodies:
+            if b["kind"] == "edge-divergent":
+                self.assertTrue(math.isfinite(b["flops"]))
+                self.assertGreaterEqual(b["flops"], 0)
         store.close()
 
     def test_consult_loss_finite_on_finite_inputs(self):
@@ -166,6 +170,7 @@ class RestoreQuarantineTest(unittest.TestCase):
             eid = sorted(d["edges"])[0]
             d["edges"][eid]["a"] = None
             d["edges"][eid]["b"] = float("nan")
+            expect_snap = dict(d["edges"][eid]["snap"])
             p.write_text(json.dumps(d), encoding="utf-8")
             kept = {nid: n.snapshot() for nid, n in
                     ((n.id, n) for n in e.forest.nets)}
@@ -174,6 +179,11 @@ class RestoreQuarantineTest(unittest.TestCase):
             for v in (ed.a, ed.b, ed.w):
                 self.assertTrue(isinstance(v, float) and math.isfinite(v))
             self.assertEqual(ed.state, "dormant")
+            # Last-known-good wins over day-zero init: the checkpoint's
+            # own pre-training snapshot is restored, not fresh weights.
+            self.assertEqual(
+                (ed.a, ed.b, ed.w),
+                (expect_snap["a"], expect_snap["b"], expect_snap["w"]))
             for n in e.forest.nets:
                 self.assertEqual(n.snapshot(), kept[n.id])
             self.assertEqual(
@@ -181,6 +191,56 @@ class RestoreQuarantineTest(unittest.TestCase):
             json.dumps(e._snapshot("stationary", [], {}))
             s = e.step_one()
             json.dumps(s)
+        finally:
+            e.store.close()
+
+    def test_quarantine_falls_back_to_init_when_snap_poisoned(self):
+        """No last-good state available: deterministic day-zero init."""
+        O = tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=1000000)
+        try:
+            e.control("save", {"name": "q2"})
+            p = O.CKPT_DIR / "q2.json"
+            d = json.loads(p.read_text(encoding="utf-8"))
+            eid = sorted(d["edges"])[0]
+            d["edges"][eid]["a"] = None
+            d["edges"][eid]["snap"]["a"] = float("inf")
+            d["edges"][eid]["snap"]["b"] = float("nan")
+            d["edges"][eid]["snap"]["w"] = None
+            p.write_text(json.dumps(d), encoding="utf-8")
+            e.control("restore", {"name": "q2"})
+            ed = e.forest.edges[eid]
+            # Non-fixed edges re-init to the constructor defaults.
+            self.assertEqual((ed.a, ed.b, ed.w), (1.0, 0.0, 0.0))
+            self.assertEqual(ed.state, "dormant")
+        finally:
+            e.store.close()
+
+    def test_divergence_tally_waste_and_stability_block(self):
+        """Divergent attempts are counted per edge/regime with their
+        charged cost, and surfaced in one stability block."""
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=1000000)
+        try:
+            f = e.forest
+            train, probe = f.seasons.train_block("stationary", 1001)
+            extreme = [(x, 1e308) for x, _ in probe]
+            e._current_regime = "stationary"  # what step_one sets
+            f.run_custom_cycle(train, extreme, regime="stationary")
+            snap = e._snapshot("stationary", [], {})
+            json.dumps(snap)  # must serialize despite the divergence
+            self.assertTrue(sum(snap["stability"]["div_by_edge"].values())
+                            > 0)
+            self.assertGreater(snap["stability"]["div_waste_flops"], 0)
+            self.assertIn("stationary",
+                          snap["stability"]["div_by_regime"])
+            self.assertIn("stability", snap)
+            self.assertIn("quarantines", snap["stability"])
+            self.assertTrue(all(
+                math.isfinite(v) for v in
+                snap["stability"]["div_by_edge"].values()))
         finally:
             e.store.close()
 

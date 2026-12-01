@@ -142,6 +142,10 @@ class Engine:
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
         self.lift = {}         # net_id -> consultation lift, last cycle
+        self.div_tally = {}    # edge/net id -> lifetime divergence count
+        self.div_by_regime = {}  # regime -> divergence count
+        self.div_waste = 0     # flops charged on divergent attempts
+        self._current_regime = None  # regime of the cycle being stepped
         self.fault = None      # engine fault that tripped the breaker
         self.fail_streak = 0   # consecutive step_one failures
         # Fixed label-blind probe inputs for the cell inspector (no labels
@@ -218,6 +222,7 @@ class Engine:
             f = self.forest
             self._sunlight()
             regime = self.pinned or f.seasons.schedule()[f.cycle % 6]
+            self._current_regime = regime
             seed = self.seed_start + f.cycle
             _guard_seed(seed)
             before_slots = dict(f.slot_counts)
@@ -397,6 +402,19 @@ class Engine:
             if k == "slot-skipped-budget" and rec.get("net"):
                 net = rec["net"]
                 self.skip_tally[net] = self.skip_tally.get(net, 0) + 1
+            if k in ("edge-divergent", "slot-divergent"):
+                ent = rec.get("edge") or rec.get("net")
+                if ent:
+                    self.div_tally[ent] = self.div_tally.get(ent, 0) + 1
+                    self.div_waste += _int(rec.get("flops", 0))
+                    # Attributed to the regime being stepped when the
+                    # event was journaled (manifest cycles are numbered
+                    # post-increment, so a lookup by event cycle would
+                    # miss by one).
+                    reg = self._current_regime
+                    if reg:
+                        self.div_by_regime[reg] = \
+                            self.div_by_regime.get(reg, 0) + 1
         return out
 
     # ---------------- snapshot ----------------
@@ -453,6 +471,7 @@ class Engine:
                 "sends": e.sends, "delta": deliveries.get(e.id, 0),
                 "flops": e.flops, "evidence": e.evidence,
                 "contrib": abs(e.w) if e.state == "active" else 0.0,
+                "divs": self.div_tally.get(e.id, 0),
             })
         promoted = sum(1 for r in events if r.get("kind") == "promoted")
         rejected = sum(1 for r in events if r.get("kind") == "held")
@@ -513,6 +532,8 @@ class Engine:
                  "deliveries": metrics["deliveries"],
                  "trained_n": len(trained), "promoted_n": promoted,
                  "skipped_n": len(skipped_now),
+                 "div_n": sum(1 for r in events if r.get("kind") in (
+                     "edge-divergent", "slot-divergent")),
                  "mse": {n["id"]: n["mse"] for n in nets}}
         window = ([s for s in self.history[-10:]] + [strip])
         learned = [s.get("trained_n", 0) for s in window]
@@ -534,6 +555,13 @@ class Engine:
                 "resources": resources, "freeze": freeze,
                 "sun": {"on": self.sun_on, "income": self.income,
                         "cap": self.reserve_cap},
+                "stability": {
+                    "div_by_edge": dict(self.div_tally),
+                    "div_by_regime": dict(self.div_by_regime),
+                    "div_waste_flops": self.div_waste,
+                    "quarantines": self.gov_counts.get(
+                        "operator-restore-quarantine", 0),
+                },
                 "events": events, "trained": trained, "strip": strip,
                 "history": list(self.history),
                 "science": _clean(self.science),
@@ -609,6 +637,9 @@ class Engine:
                 self.lift = {}
                 self.fault = None
                 self.fail_streak = 0
+                self.div_tally = {}
+                self.div_by_regime = {}
+                self.div_waste = 0
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
                 self._op("fresh", seed_start=seed)
@@ -659,6 +690,9 @@ class Engine:
                 "sun": {"on": self.sun_on, "income": self.income,
                         "cap": self.reserve_cap},
                 "life": self.life, "skip_tally": self.skip_tally,
+                "div_tally": self.div_tally,
+                "div_by_regime": self.div_by_regime,
+                "div_waste": self.div_waste,
                 "prev_snaps": self.prev_snaps,
                 "competence_history": self.competence_history[-HISTORY_CAP:],
                 "gov_counts": self.gov_counts,
@@ -741,6 +775,11 @@ class Engine:
                                        "measured": 0}).items()}
         self.skip_tally = {k: int(v)
                            for k, v in data.get("skip_tally", {}).items()}
+        self.div_tally = {k: int(v)
+                          for k, v in data.get("div_tally", {}).items()}
+        self.div_by_regime = {k: int(v)
+                              for k, v in data.get("div_by_regime", {}).items()}
+        self.div_waste = _int(data.get("div_waste", 0))
         self.prev_snaps = data.get("prev_snaps", {})
         self.competence_history = data.get("competence_history", [])
         self.gov_counts = {k: int(v)
@@ -759,35 +798,64 @@ class Engine:
         self.last_seq = row[0] or 0
 
     def _quarantine(self, f, data):
-        """Re-initialize entities whose restored weights are non-finite.
+        """Repair entities whose restored weights are non-finite.
 
         A diverged candidate can poison a checkpoint before the engine
         guard existed (or before it could run): NaN/inf/None weights
         would crash every future journal write. Destroyed params carry
-        no information, so quarantine replaces exactly those entities
-        with their deterministic day-zero state (same seeds as
-        construction) and journals the list. Everything recoverable is
-        kept; nothing is silently fabricated.
+        no information, so quarantine replaces exactly those entities,
+        preferring their last-known-good state over day-zero init:
+        per-edge pre-training snapshots ride in the checkpoint itself,
+        and previous-cycle net snapshots persist as prev_snaps. Day-zero
+        deterministic re-init is the last resort. Everything recoverable
+        is kept; nothing is silently fabricated.
         """
         def _all_finite(vals):
             return all(isinstance(v, (int, float)) and not isinstance(v, bool)
                        and math.isfinite(v) for v in vals)
 
+        def _finite_net_snap(s):
+            try:
+                flat = ([v for row in s["w1"] for v in row]
+                        + list(s["b1"]) + list(s["w2"])
+                        + [s["b2"]] + list(s["mask"]))
+            except (KeyError, TypeError):
+                return False
+            return _all_finite(flat)
+
         quarantined = []
+        sources = {}
         init = data.get("init", {}) or {}
         seed = init.get("seed_start", self.seed_start)
         hidden = init.get("hidden", self.hidden)
         edge_mode = data.get("edge_mode", f.edge_mode)
+        edges_data = data.get("edges", {}) or {}
         for i, n in enumerate(f.nets):
             s = n.snapshot()
             flat = ([v for row in s["w1"] for v in row] + list(s["b1"])
                     + list(s["w2"]) + [s["b2"]] + list(s["mask"]))
-            if not _all_finite(flat):
-                fresh = TinyNet(n.id, 4, hidden, seed * 100 + i)
-                n.restore(fresh.snapshot())
-                quarantined.append(n.id)
+            if _all_finite(flat):
+                continue
+            prev = (self.prev_snaps or {}).get(n.id)
+            if prev and _finite_net_snap(prev):
+                n.restore(prev)
+                sources[n.id] = "last-good-prev-cycle"
+            else:
+                n.restore(TinyNet(n.id, 4, hidden, seed * 100 + i)
+                          .snapshot())
+                sources[n.id] = "day-zero-init"
+            quarantined.append(n.id)
         for eid, e in f.edges.items():
-            if not _all_finite([e.a, e.b, e.w]):
+            if _all_finite([e.a, e.b, e.w]):
+                continue
+            good = (edges_data.get(eid, {}) or {}).get("snap")
+            if good and _all_finite([good.get("a"), good.get("b"),
+                                     good.get("w")]):
+                e.restore(good)
+                e.a, e.b, e.w = good["a"], good["b"], good["w"]
+                e.state = "dormant"
+                sources[eid] = "last-good-pre-training-snap"
+            else:
                 fresh = EdgeAdapter(eid, e.source, e.target,
                                     seed=edge_seed(seed, eid),
                                     fixed=(edge_mode == "fixed"))
@@ -795,11 +863,13 @@ class Engine:
                 e.restore(snap)
                 e.a, e.b, e.w = snap["a"], snap["b"], snap["w"]
                 e.state = "dormant"
-                quarantined.append(eid)
+                sources[eid] = "day-zero-init"
+            quarantined.append(eid)
         if quarantined:
             with self.store.transaction():
                 self.store.event("operator-restore-quarantine",
                                  cycle=f.cycle, entities=quarantined,
+                                 sources=sources,
                                  reason="non-finite-weights-in-checkpoint")
             # Counted here, not via the journal tail: restore resets
             # last_seq past this event, so the incremental tail reader
