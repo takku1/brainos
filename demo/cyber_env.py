@@ -22,7 +22,7 @@ import hashlib
 import math
 import random
 
-from brainos.seasons import QUAL_SEEDS, g1, g2, interact
+from brainos.ecology.seasons import QUAL_SEEDS, g1, g2, interact
 
 __all__ = ["CyberSeasons", "REGIMES", "SCHEDULE", "INTEL"]
 

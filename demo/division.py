@@ -22,7 +22,7 @@ the server as an operator-division event.
 import hashlib
 import random
 
-from brainos.nets import TinyNet
+from brainos.ecology.nets import TinyNet
 
 MIN_SLOTS = 3
 MIN_CYCLE = 3

@@ -52,10 +52,9 @@ docs/archive/               superseded docs (none yet; policy in 00-index.md)
 src/brainos/                one package (see 40-module-map.md):
   kernel/                     trusted substrate: journal, permits, budgets
   ecology/                    cells, edges, scheduler, valuation, forest
-  cognition/                  governed Goal-0 loop (goal0_seq)
+  cognition/                  governed Goal-0 loop (goal0_seq), research service (epistemic)
   app/                        composition root (Runtime)
   experiments/                batch evidence runners (not live paths)
-  *.py (flat)                 compatibility shims for historical imports
 demo/                       observatory, cyber ecosystem, fixtures (see 42, 61)
 results/                    evidence artifacts, gitignored (see 41-results-catalog.md)
 tests/                      43 files, 268 tests: kernel + ecology + slices + demo

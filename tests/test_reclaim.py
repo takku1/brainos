@@ -10,10 +10,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.authority import Authority, Scope
-from brainos.contracts import Refused
-from brainos.resources import Budgets
-from brainos.store import Store
+from brainos.kernel.authority import Authority, Scope
+from brainos.kernel.contracts import Refused
+from brainos.kernel.resources import Budgets
+from brainos.kernel.store import Store
 
 
 def tmpdb():

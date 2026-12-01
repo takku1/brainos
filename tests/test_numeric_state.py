@@ -37,10 +37,10 @@ def tmpwork():
 
 
 def make_forest(n_nets=3, seed=DEMO_SEED):
-    from brainos.authority import Authority
-    from brainos.forest import Forest
-    from brainos.resources import Budgets
-    from brainos.store import Store
+    from brainos.kernel.authority import Authority
+    from brainos.ecology.forest import Forest
+    from brainos.kernel.resources import Budgets
+    from brainos.kernel.store import Store
     store = Store(str(Path(tempfile.mkdtemp()) / "num.db"))
     auth = Authority(store)
     bud = Budgets(store)

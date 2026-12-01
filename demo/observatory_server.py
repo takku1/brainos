@@ -48,17 +48,17 @@ import _provenance  # noqa: E402
 _provenance.assert_brainos_origin(
     Path(__file__).resolve().parent.parent / "src")
 
-from brainos.authority import Authority, Scope  # noqa: E402
-from brainos.complement import (complementarity_index,  # noqa: E402
+from brainos.kernel.authority import Authority, Scope  # noqa: E402
+from brainos.ecology.complement import (complementarity_index,  # noqa: E402
                                 differentiation_index, error_report,
                                 pearson)
-from brainos.controls import ENVS  # noqa: E402
-from brainos.edges import EdgeAdapter  # noqa: E402
-from brainos.nets import TinyNet  # noqa: E402
-from brainos.forest import Forest, edge_seed  # noqa: E402
-from brainos.resources import Budgets  # noqa: E402
-from brainos.seasons import QUAL_SEEDS, Seasons  # noqa: E402
-from brainos.store import Store  # noqa: E402
+from brainos.ecology.controls import ENVS  # noqa: E402
+from brainos.ecology.edges import EdgeAdapter  # noqa: E402
+from brainos.ecology.nets import TinyNet  # noqa: E402
+from brainos.ecology.forest import Forest, edge_seed  # noqa: E402
+from brainos.kernel.resources import Budgets  # noqa: E402
+from brainos.ecology.seasons import QUAL_SEEDS, Seasons  # noqa: E402
+from brainos.kernel.store import Store  # noqa: E402
 
 import intent0_env as ienv  # noqa: E402  (demo-local, side-effect free)
 import telemetry as T  # noqa: E402  (demo-local telemetry overhaul)
@@ -417,7 +417,7 @@ class Engine:
         # node alive and every demo record untouched; the refusal is
         # journaled and the step continues (governance working, not
         # an engine fault).
-        from brainos.contracts import Refused
+        from brainos.kernel.contracts import Refused
         try:
             self._structure_governor("remove-cell", net_id, 250)
         except Refused as exc:
@@ -459,7 +459,7 @@ class Engine:
                     if r["id"] == net_id), None)
         if rec is None or net_id in f.by_id:
             return False
-        from brainos.nets import TinyNet
+        from brainos.ecology.nets import TinyNet
         child = TinyNet(net_id, 4, self.hidden, 7000 + f.cycle)
         self.division.register_child(f, child, None, f.cycle,
                                      "reactivated", {})
@@ -476,7 +476,7 @@ class Engine:
         residue keeps its unique competence — both retained, the
         shared capability is now named), or rejection (default).
         Never weight averaging."""
-        from brainos.nets import TinyNet
+        from brainos.ecology.nets import TinyNet
         f = self.forest
         keep = f.by_id.get(op.get("keep"))
         drop = f.by_id.get(op.get("node"))
@@ -516,8 +516,8 @@ class Engine:
                 # territory; the residue (drop) keeps its unique
                 # competence. Both retained; shared capability is
                 # recorded and a cooperation link names it.
-                from brainos.edges import EdgeAdapter
-                from brainos.topology import edge_seed
+                from brainos.ecology.edges import EdgeAdapter
+                from brainos.ecology.topology import edge_seed
                 eid = "e%s->%s" % (drop.id, keep.id)
                 if eid not in f.edges:
                     f.edges[eid] = EdgeAdapter(
@@ -569,8 +569,8 @@ class Engine:
         elif kind in ("teach", "specialize"):
             self._train_created_child(op["node"], op["campaign"])
         elif kind == "cooperate":
-            from brainos.edges import EdgeAdapter
-            from brainos.topology import edge_seed
+            from brainos.ecology.edges import EdgeAdapter
+            from brainos.ecology.topology import edge_seed
             f = self.forest
             eid = "e%s->%s" % (op["node"], op["target"])
             if eid not in f.edges:
@@ -609,7 +609,7 @@ class Engine:
         (the deficiency campaign's training split), governed:
         permit + hold/charge. Refusal leaves the child untrained
         and journaled, never silently taught for free."""
-        from brainos.contracts import Refused
+        from brainos.kernel.contracts import Refused
         f = self.forest
         child = f.by_id.get(child_id)
         if child is None:
@@ -640,7 +640,7 @@ class Engine:
         Success/failure feeds TaskLearner skill; Refused = blocked."""
         if self.task_learner is None:
             return
-        from brainos.contracts import Refused
+        from brainos.kernel.contracts import Refused
         f = self.forest
         finite = [f.probe[n.id] for n in f.nets
                   if f.probe.get(n.id) not in (None, float("inf"))]
@@ -935,8 +935,8 @@ class Engine:
         unexecuted monolithic reference (no permits, no spend) for
         comparison. Training runs at block boundaries through the
         same governed Forest path as every other environment."""
-        from brainos.authority import Scope
-        from brainos.contracts import Refused
+        from brainos.kernel.authority import Scope
+        from brainos.kernel.contracts import Refused
         with self.lock:
             f = self.forest
             I = self.intent
@@ -1661,7 +1661,7 @@ class Engine:
         # base population was rebuilt at init size, children return
         # via lineage, then every net restores its saved weights.
         if self.division is not None:
-            from brainos.nets import TinyNet
+            from brainos.ecology.nets import TinyNet
             for rec in data.get("lineage", []) or []:
                 cid = rec.get("child")
                 if cid in (data.get("pruned") or []):

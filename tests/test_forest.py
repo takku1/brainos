@@ -3,13 +3,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.authority import Authority
-from brainos.contracts import Refused
-from brainos.forest import Forest, run_arm
-from brainos.nets import TinyNet
-from brainos.resources import Budgets
-from brainos.seasons import Seasons, QUAL_SEEDS, MEASURE_SEEDS
-from brainos.store import Store
+from brainos.kernel.authority import Authority
+from brainos.kernel.contracts import Refused
+from brainos.ecology.forest import Forest, run_arm
+from brainos.ecology.nets import TinyNet
+from brainos.kernel.resources import Budgets
+from brainos.ecology.seasons import Seasons, QUAL_SEEDS, MEASURE_SEEDS
+from brainos.kernel.store import Store
 
 
 def tmpdb(name):

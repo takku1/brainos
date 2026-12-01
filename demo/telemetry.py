@@ -437,11 +437,11 @@ def run_goal0_probe(seeds=range(500, 504), arms=("G0-none", "G0-scheduled",
     key = (tuple(seeds), tuple(arms), tuple(cells or ()), ticks)
     if not force and key in _GOAL0_CACHE:
         return _GOAL0_CACHE[key]
-    from brainos.authority import Authority
-    from brainos.goal0_seq import (CELLS as SEQ_CELLS, SequentialGoal0,
+    from brainos.kernel.authority import Authority
+    from brainos.cognition.goal0_seq import (CELLS as SEQ_CELLS, SequentialGoal0,
                                    _cal_hash, fit_calibration)
-    from brainos.resources import Budgets
-    from brainos.store import Store
+    from brainos.kernel.resources import Budgets
+    from brainos.kernel.store import Store
     cells = tuple(cells or SEQ_CELLS)
     cal = fit_calibration()
     rows = []

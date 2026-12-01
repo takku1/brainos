@@ -10,10 +10,10 @@ import unittest
 def make_dynamic(n_nets=3, hidden=3, flops=10 ** 9, seed=5):
     import tempfile
     from pathlib import Path
-    from brainos.authority import Authority
-    from brainos.forest import Forest
-    from brainos.resources import Budgets
-    from brainos.store import Store
+    from brainos.kernel.authority import Authority
+    from brainos.ecology.forest import Forest
+    from brainos.kernel.resources import Budgets
+    from brainos.kernel.store import Store
     store = Store(str(Path(tempfile.mkdtemp()) / "d.db"))
     auth = Authority(store)
     bud = Budgets(store)
@@ -25,7 +25,7 @@ def make_dynamic(n_nets=3, hidden=3, flops=10 ** 9, seed=5):
 
 
 def block(f, seed=11):
-    from brainos.seasons import Seasons
+    from brainos.ecology.seasons import Seasons
     s = Seasons(n_train=60, n_qual=20)
     return s.train_block("stationary", seed)
 
@@ -41,7 +41,7 @@ class DiscoveryTest(unittest.TestCase):
         store.close()
 
     def test_discovers_beyond_fixed_graph(self):
-        from brainos.edges import FIXED_GRAPH
+        from brainos.ecology.edges import FIXED_GRAPH
         f, store = make_dynamic()
         train, probe = block(f)
         f.run_custom_cycle(train, probe)
@@ -59,11 +59,11 @@ class DiscoveryTest(unittest.TestCase):
     def test_fixed_modes_unaffected(self):
         import tempfile
         from pathlib import Path
-        from brainos.authority import Authority
-        from brainos.edges import FIXED_GRAPH
-        from brainos.forest import Forest
-        from brainos.resources import Budgets
-        from brainos.store import Store
+        from brainos.kernel.authority import Authority
+        from brainos.ecology.edges import FIXED_GRAPH
+        from brainos.ecology.forest import Forest
+        from brainos.kernel.resources import Budgets
+        from brainos.kernel.store import Store
         store2 = Store(str(Path(tempfile.mkdtemp()) / "l.db"))
         auth = Authority(store2)
         bud = Budgets(store2)
@@ -91,7 +91,7 @@ class DiscoveryTest(unittest.TestCase):
 
 class RetirementTest(unittest.TestCase):
     def test_useless_edges_retire_after_streaks(self):
-        from brainos.forest import RETIRE_STREAK
+        from brainos.ecology.forest import RETIRE_STREAK
         f, store = make_dynamic()
         train, probe = block(f)
         f.run_custom_cycle(train, probe)  # proposals enter
@@ -110,7 +110,7 @@ class RetirementTest(unittest.TestCase):
         store.close()
 
     def test_retired_never_reproposed(self):
-        from brainos.forest import RETIRE_STREAK
+        from brainos.ecology.forest import RETIRE_STREAK
         f, store = make_dynamic()
         train, probe = block(f)
         for net in f.nets:

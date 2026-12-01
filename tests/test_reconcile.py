@@ -10,11 +10,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.authority import Authority
-from brainos.forest import Forest
-from brainos.resources import Budgets
-from brainos.seasons import Seasons
-from brainos.store import Store
+from brainos.kernel.authority import Authority
+from brainos.ecology.forest import Forest
+from brainos.kernel.resources import Budgets
+from brainos.ecology.seasons import Seasons
+from brainos.kernel.store import Store
 
 
 def journaled(store, kind):

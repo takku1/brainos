@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "demo"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from brainos.contracts import Refused  # noqa: E402
+from brainos.kernel.contracts import Refused  # noqa: E402
 
 
 def tmpwork():

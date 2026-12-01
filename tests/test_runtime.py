@@ -9,9 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.contracts import Refused
-from brainos.runtime import Runtime
-from brainos.seasons import Seasons
+from brainos.kernel.contracts import Refused
+from brainos.app.runtime import Runtime
+from brainos.ecology.seasons import Seasons
 
 
 def tmpdb(name):

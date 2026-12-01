@@ -4,12 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.authority import Authority
-from brainos.goal0_seq import (CEILING, Accumulator, Env,
+from brainos.kernel.authority import Authority
+from brainos.cognition.goal0_seq import (CEILING, Accumulator, Env,
                                SequentialGoal0, fit_calibration,
                                load_calibration, write_calibration)
-from brainos.resources import Budgets
-from brainos.store import Store
+from brainos.kernel.resources import Budgets
+from brainos.kernel.store import Store
 
 
 def make_runner(cal=None, capacity=None):
@@ -121,7 +121,7 @@ class TestSequentialGoal0(unittest.TestCase):
         store.close()
 
     def test_belief_revision_from_probe_evidence(self):
-        from brainos.goal0_seq import revise_posterior
+        from brainos.cognition.goal0_seq import revise_posterior
         cal = self.cal
         post = {c: 1 / 6 for c in cal["causes"]}
         hi = revise_posterior(post, {"probe_gain": 0.5}, cal)
@@ -168,7 +168,7 @@ class TestSequentialGoal0(unittest.TestCase):
         store.close()
 
     def test_base_tick_permit_refusal_blocks(self):
-        from brainos.contracts import Refused
+        from brainos.kernel.contracts import Refused
 
         class RevokingAuthority:
             def __init__(self, auth, allowed=5):
@@ -198,7 +198,7 @@ class TestSequentialGoal0(unittest.TestCase):
         store.close()
 
     def test_spent_and_sealed_refused(self):
-        from brainos.goal0_seq import Env
+        from brainos.cognition.goal0_seq import Env
         for s in (31, 110, 9021, 9022):
             with self.assertRaises(ValueError):
                 Env("quiet", s)

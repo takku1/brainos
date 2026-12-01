@@ -21,8 +21,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from brainos import structure
-from brainos.resources import Budgets  # noqa: E402  (re-export for callers)
+from brainos.ecology import structure
+from brainos.kernel.resources import Budgets  # noqa: E402  (re-export for callers)
 
 __all__ = ["divide_governed", "prune_governed", "fund_topup", "Budgets"]
 

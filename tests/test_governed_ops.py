@@ -8,12 +8,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "demo"))
 
-from brainos.authority import Authority
-from brainos.contracts import Refused
-from brainos.forest import Forest
-from brainos.nets import TinyNet
-from brainos.resources import Budgets
-from brainos.store import Store
+from brainos.kernel.authority import Authority
+from brainos.kernel.contracts import Refused
+from brainos.ecology.forest import Forest
+from brainos.ecology.nets import TinyNet
+from brainos.kernel.resources import Budgets
+from brainos.kernel.store import Store
 from governed_ops import divide_governed, fund_topup, prune_governed
 
 

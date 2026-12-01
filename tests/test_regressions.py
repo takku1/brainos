@@ -7,12 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.cell import Cell
-from brainos.complement import pearson
-from brainos.nets import TinyNet
-from brainos.resources import Budgets
-from brainos.scheduler import Scheduler
-from brainos.store import Store
+from brainos.ecology.cell import Cell
+from brainos.ecology.complement import pearson
+from brainos.ecology.nets import TinyNet
+from brainos.kernel.resources import Budgets
+from brainos.ecology.scheduler import Scheduler
+from brainos.kernel.store import Store
 
 
 def _pearson_legacy(a, b):
@@ -61,7 +61,7 @@ class TestRegressions(unittest.TestCase):
                 now = [0.0]
                 budgets = Budgets(store)
                 bid = budgets.create("operator", {"flops": 10 ** 6})
-                from brainos.valuation import ThompsonSunlight
+                from brainos.ecology.valuation import ThompsonSunlight
                 import random as _r
                 sched = Scheduler(store, budgets, bid, "operator",
                                   clock=lambda: now[0],

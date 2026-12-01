@@ -3,7 +3,7 @@ uniform competence -> D~0, concentrated -> high, and D is never
 reported without absolute competence beside it."""
 import unittest
 
-from brainos.complement import differentiation_index
+from brainos.ecology.complement import differentiation_index
 
 
 class DifferentiationTest(unittest.TestCase):

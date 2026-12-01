@@ -31,7 +31,7 @@ registry code; the framework itself still has no spawn mechanism.
 import hashlib
 import math
 
-from brainos.nets import TinyNet
+from brainos.ecology.nets import TinyNet
 
 NEED_MEDIAN_MSE = 0.15   # median node above this = pop-level deficiency
 VOTE_OWN_MSE = 0.25      # a node agrees only if ITS OWN deficiency
@@ -145,8 +145,8 @@ class CreationController:
                           "sponsor": sponsor.id,
                           "agreed": agreed, "quorum": quorum})
             if getattr(forest, "edge_mode", None) != "dynamic":
-                from brainos.edges import EdgeAdapter
-                from brainos.topology import edge_seed
+                from brainos.ecology.edges import EdgeAdapter
+                from brainos.ecology.topology import edge_seed
                 for src, tgt in ((sponsor.id, child_id),
                                  (child_id, sponsor.id)):
                     eid = "e%s->%s" % (src, tgt)

@@ -6,13 +6,13 @@ operation-bound permit.
 """
 import unittest
 
-from brainos.authority import Authority, Scope
-from brainos.cell import Cell
-from brainos.contracts import Refused
-from brainos.lifecycle import Lifecycle
-from brainos.resources import Budgets
-from brainos.scheduler import Scheduler
-from brainos.store import Store
+from brainos.kernel.authority import Authority, Scope
+from brainos.ecology.cell import Cell
+from brainos.kernel.contracts import Refused
+from brainos.ecology.lifecycle import Lifecycle
+from brainos.kernel.resources import Budgets
+from brainos.ecology.scheduler import Scheduler
+from brainos.kernel.store import Store
 
 from tests.test_adne import FakeClock, counter_step, tmpdb
 
@@ -210,7 +210,7 @@ class StrictnessTest(unittest.TestCase):
         s.close()
 
     def test_restart_restores_edges(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         import tempfile
         from pathlib import Path
         path = str(Path(tempfile.mkdtemp()) / "r.db")

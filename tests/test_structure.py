@@ -5,13 +5,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.authority import Authority
-from brainos.contracts import Refused
-from brainos.forest import Forest
-from brainos.nets import TinyNet
-from brainos.resources import Budgets
-from brainos.store import Store
-from brainos import structure
+from brainos.kernel.authority import Authority
+from brainos.kernel.contracts import Refused
+from brainos.ecology.forest import Forest
+from brainos.ecology.nets import TinyNet
+from brainos.kernel.resources import Budgets
+from brainos.kernel.store import Store
+from brainos.ecology import structure
 
 
 def _harness(capacity=10 ** 6):

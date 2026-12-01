@@ -4,11 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.authority import Authority, Scope
-from brainos.contracts import Refused
-from brainos.development import spending
-from brainos.resources import Budgets
-from brainos.store import Store
+from brainos.kernel.authority import Authority, Scope
+from brainos.kernel.contracts import Refused
+from brainos.kernel.development import spending
+from brainos.kernel.resources import Budgets
+from brainos.kernel.store import Store
 
 
 def _harness():
@@ -96,7 +96,7 @@ class TestKernelAudit(unittest.TestCase):
         store.close()
 
     def test_spending_charges_consumed_cost_on_failure(self):
-        from brainos.development import spending
+        from brainos.kernel.development import spending
         store, _, budgets = _harness()
         bid = budgets.create("operator", {"flops": 100})
         hold = budgets.hold(bid, "operator", {"flops": 40})

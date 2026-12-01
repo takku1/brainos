@@ -16,10 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from brainos.authority import Authority, Scope  # noqa: E402
-from brainos.contracts import Refused  # noqa: E402
-from brainos.resources import Budgets  # noqa: E402
-from brainos.store import Store  # noqa: E402
+from brainos.kernel.authority import Authority, Scope  # noqa: E402
+from brainos.kernel.contracts import Refused  # noqa: E402
+from brainos.kernel.resources import Budgets  # noqa: E402
+from brainos.kernel.store import Store  # noqa: E402
 
 
 def tmpdb():
@@ -130,7 +130,7 @@ class CrashRecoveryTest(unittest.TestCase):
         p = str(Path(d) / "c.db")
         code = (
             "import sys; sys.path.insert(0, %r);"
-            "from brainos.store import Store;"
+            "from brainos.kernel.store import Store;"
             "s = Store(%r);"
             "s.db.execute('BEGIN IMMEDIATE');"
             "s.db.execute(\"INSERT INTO records(kind,id,body,checksum) VALUES('cell','nx','{}','x')\");"

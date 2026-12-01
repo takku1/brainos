@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.complement import pearson
-from brainos.goal0 import (CEILING, INVEST_CAP, action_value,
+from brainos.ecology.complement import pearson
+from brainos.experiments.goal0 import (CEILING, INVEST_CAP, action_value,
                            features_of, fit_calibration,
                            generate_episode, load_calibration,
                            run_episode, run_evaluation,

@@ -88,7 +88,7 @@ project state; this index is the map of everything else.
 | [54](54-gate-a-closure-certification.md) | Gate A closure + Goal-0 certification | fail_cost, fund, structure.py, episode permit, Table A, persistence; science blocked |
 | [55](55-goal0-readiness-manifest.md) | Readiness + freeze manifest | Comparator certified, fidelity checklist, fresh seeds 200–279, calibration hashes |
 | [56](56-evidence-goal0-science.md) | Scientific evidence (fresh) | Formation PASS, developmental success NOT passed → formation-only |
-| [57](57-package-organization.md) | Refactor record | Flat src → kernel/ecology/cognition/app/experiments + compat shims |
+| [57](57-package-organization.md) | Refactor record | Flat src → kernel/ecology/cognition/app/experiments + flat-name alias finder |
 
 > Intent-0/0.1 headline evidence lives in [STATUS](../STATUS.md) and
 > [41 Results catalog](41-results-catalog.md): monolith C wins at

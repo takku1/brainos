@@ -3,8 +3,8 @@
 One package, stdlib only, Python ≥3.12. Organized into
 subpackages (doc 57): `kernel/`, `ecology/`, `cognition/`,
 `app/`, `experiments/`. Links below point at canonical
-locations; flat names remain as compatibility shims with
-identical module identity. Kernel (governance) and ecology
+locations; flat names resolve through one alias finder
+with identical module identity (doc 57). Kernel (governance) and ecology
 (learning) are deliberately separate layers: ecology code
 may never bypass kernel accounting.
 

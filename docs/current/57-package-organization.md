@@ -20,12 +20,18 @@ anything; nothing imports experiments except runners.
 
 ## Compatibility
 
-Every flat name (`brainos.forest`, `brainos.store`, …) is a
-shim that aliases the canonical module object
-(`sys.modules[__name__] = canonical`), so class identity
+Every flat name (`brainos.forest`, `brainos.store`, …)
+resolves through one alias finder in `brainos/__init__.py`
+(the 31 shim files were removed in the implementation
+overhaul): `import brainos.forest` returns the canonical
+module object with its canonical spec, so class identity
 (`Refused`, `TinyNet`, …) is identical across old and new
-paths. Tests, demo, and frozen evidence scripts are
-unchanged. New code imports canonical paths.
+paths, and `python -m brainos.<flat>` still runs the
+canonical module. Tests and demo application code now
+import canonical paths; frozen evidence runners
+(`experiments/`, `goal0_seq`, `*_fixture.py`, intent
+runners) are byte-unchanged and keep using flat names.
+`tests/test_flat_aliases.py` pins all of this.
 
 ## Verification
 

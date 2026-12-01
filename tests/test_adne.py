@@ -3,15 +3,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from brainos.cell import Cell
-from brainos.contracts import Refused
-from brainos.lifecycle import Lifecycle
-from brainos.medium import Medium
-from brainos.runtime import Runtime
-from brainos.scheduler import Scheduler
-from brainos.resources import Budgets
-from brainos.store import Store
-from brainos import valuation as V
+from brainos.ecology.cell import Cell
+from brainos.kernel.contracts import Refused
+from brainos.ecology.lifecycle import Lifecycle
+from brainos.ecology.medium import Medium
+from brainos.app.runtime import Runtime
+from brainos.ecology.scheduler import Scheduler
+from brainos.kernel.resources import Budgets
+from brainos.kernel.store import Store
+from brainos.ecology import valuation as V
 
 
 def tmpdb(name):
@@ -78,7 +78,7 @@ class AsyncSubstrateTest(unittest.TestCase):
 
 class EdgeLearnTest(unittest.TestCase):
     def test_interface_uses_sender_information(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         e = EdgeAdapter("e", "a", "b")
         f = [0.0] * 20
         z = [float(i) / 20 for i in range(20)]
@@ -89,7 +89,7 @@ class EdgeLearnTest(unittest.TestCase):
         self.assertGreater(e.consult_loss(f, z, t, shuffle=True), 0.5)
 
     def test_lifecycle_states(self):
-        from brainos.edges import STATES
+        from brainos.ecology.edges import STATES
         self.assertEqual(STATES[0], "proposed")
         self.assertIn("retired", STATES)
 
@@ -113,7 +113,7 @@ class SunlightTest(unittest.TestCase):
 
 class LifecycleTest(unittest.TestCase):
     def test_dormancy_archives_and_wake_restores(self):
-        from brainos.authority import Authority, Scope
+        from brainos.kernel.authority import Authority, Scope
         clock = FakeClock()
         s = Store(tmpdb("c.db"))
         b = Budgets(s, clock)
@@ -146,7 +146,7 @@ class LifecycleTest(unittest.TestCase):
         s.close()
 
     def test_retire_without_dormancy_refused(self):
-        from brainos.authority import Authority, Scope
+        from brainos.kernel.authority import Authority, Scope
         s = Store(tmpdb("d.db"))
         b = Budgets(s)
         bid = b.create("operator", {"ticks": 100})

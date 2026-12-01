@@ -52,7 +52,7 @@ class GhostTest(unittest.TestCase):
         e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
                      edge_mode="dynamic")
         try:
-            from brainos.edges import EdgeAdapter
+            from brainos.ecology.edges import EdgeAdapter
             e.forest.edges["en9->n0"] = EdgeAdapter(
                 "en9->n0", "n9", "n0", seed=1)
             e.forest._discovery.append("en9->n1")

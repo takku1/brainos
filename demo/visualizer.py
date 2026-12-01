@@ -17,10 +17,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from brainos.authority import Authority  # noqa: E402
-from brainos.forest import Forest  # noqa: E402
-from brainos.resources import Budgets  # noqa: E402
-from brainos.store import Store  # noqa: E402
+from brainos.kernel.authority import Authority  # noqa: E402
+from brainos.ecology.forest import Forest  # noqa: E402
+from brainos.kernel.resources import Budgets  # noqa: E402
+from brainos.kernel.store import Store  # noqa: E402
 
 
 def run(nets=6, cycles=12, seed=11, capacity=2_000_000):

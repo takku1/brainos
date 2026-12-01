@@ -9,7 +9,7 @@ ADNE: one package (`src/brainos`) with a trusted kernel
 budgets) and an ecology (cells, evidence-gated edges, deadline
 scheduler, valuation by marginal productivity), split into
 `kernel/`, `ecology/`, `cognition/`, `app/`, `experiments/` with
-flat-name shims (doc 57). 1.x is
+flat names resolved by one alias finder (doc 57). 1.x is
 preserved read-only at `Z:\brainos-old` and never imported.
 The forest, intent, and minimal-origin lines are measured and
 closed; Goal-0 (endogenous goal formation) is the open line.

@@ -6,8 +6,8 @@ drawn samples, not from trained nets, so these are fast and exact.
 import math
 import unittest
 
-from brainos.controls import ENVS, Irrelevant, Product, mask_data
-from brainos.seasons import QUAL_SEEDS
+from brainos.ecology.controls import ENVS, Irrelevant, Product, mask_data
+from brainos.ecology.seasons import QUAL_SEEDS
 
 
 def mean(xs):
@@ -42,7 +42,7 @@ class AnalyticBoundsTest(unittest.TestCase):
         self.assertLess(mse0, 1.10)
 
     def test_overlap_cross_view_correlation(self):
-        from brainos.controls import Overlap
+        from brainos.ecology.controls import Overlap
         env = Overlap(n_qual=2000)
         q = env.qual_set(502)
         r = corr([x[0] for x, _ in q], [x[2] for x, _ in q])
@@ -77,7 +77,7 @@ class ThreeComplementaritiesTest(unittest.TestCase):
         # Analytic product control: solos predict 0 (MSE 1/9), joint
         # reaches the noise floor. Routing captures nothing;
         # composition captures everything. Same gap, same scale.
-        from brainos.complement import (compositional_index,
+        from brainos.ecology.complement import (compositional_index,
                                         developmental_index,
                                         routing_index)
         solo, noise, oracle = 1.0 / 9.0 + 0.0025, 0.0025, 0.0025
@@ -98,11 +98,11 @@ class HarnessTest(unittest.TestCase):
     def _forest(self, **kw):
         import tempfile
         from pathlib import Path
-        from brainos.authority import Authority
-        from brainos.controls import Product
-        from brainos.forest import Forest
-        from brainos.resources import Budgets
-        from brainos.store import Store
+        from brainos.kernel.authority import Authority
+        from brainos.ecology.controls import Product
+        from brainos.ecology.forest import Forest
+        from brainos.kernel.resources import Budgets
+        from brainos.kernel.store import Store
         store = Store(str(Path(tempfile.mkdtemp()) / "c.db"))
         auth = Authority(store)
         bud = Budgets(store)
@@ -114,7 +114,7 @@ class HarnessTest(unittest.TestCase):
         return f, store
 
     def test_injectable_seasons(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         f, store = self._forest()
         self.assertEqual(f.seasons.name, "product")
         f.run_cycle("main", 21)

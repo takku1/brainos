@@ -2,13 +2,13 @@
 import tempfile
 import unittest
 
-from brainos.authority import Authority
-from brainos.edges import EdgeAdapter, FIXED_GRAPH
-from brainos.forest import Forest
-from brainos.nets import TinyNet
-from brainos.resources import Budgets
-from brainos.seasons import Seasons
-from brainos.store import Store
+from brainos.kernel.authority import Authority
+from brainos.ecology.edges import EdgeAdapter, FIXED_GRAPH
+from brainos.ecology.forest import Forest
+from brainos.ecology.nets import TinyNet
+from brainos.kernel.resources import Budgets
+from brainos.ecology.seasons import Seasons
+from brainos.kernel.store import Store
 
 
 def tmpdb(name):

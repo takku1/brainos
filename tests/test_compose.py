@@ -21,7 +21,7 @@ def product_data(n=120, seed=0):
 
 class JointHeadTest(unittest.TestCase):
     def test_joint_learns_product_mapping(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         data = product_data()
         xs = [x for x, _ in data]
         ts = [t for _, t in data]
@@ -36,7 +36,7 @@ class JointHeadTest(unittest.TestCase):
         self.assertLess(got, solo * 0.2)
 
     def test_joint_needs_receiver_inputs(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         e = EdgeAdapter("e", "s", "r", joint=True)
         with self.assertRaises(ValueError):
             e.train_interface([0.0], [0.0], [0.0], 1, 0.1)
@@ -44,7 +44,7 @@ class JointHeadTest(unittest.TestCase):
             e.consult_loss([0.0], [0.0], [0.0])
 
     def test_contribute_matches_modes(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         e = EdgeAdapter("e", "s", "r", seed=1)
         e.w = 2.0
         self.assertAlmostEqual(e.contribute([0.1] * 4, 0.5), 1.0)
@@ -54,7 +54,7 @@ class JointHeadTest(unittest.TestCase):
                                j._joint_eval([0.1] * 4, m))
 
     def test_snapshot_round_trips_joint_weights(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         e = EdgeAdapter("e", "s", "r", seed=1, joint=True, n_in=4)
         data = product_data(40)
         xs = [x for x, _ in data]
@@ -69,7 +69,7 @@ class JointHeadTest(unittest.TestCase):
         self.assertEqual(e.interface_params(), 4 + 4)
 
     def test_shuffle_breaks_joint_pairing(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         data = product_data()
         xs = [x for x, _ in data]
         ts = [t for _, t in data]
@@ -89,11 +89,11 @@ class ComposeForestTest(unittest.TestCase):
     def _forest(self, **kw):
         import tempfile
         from pathlib import Path
-        from brainos.authority import Authority
-        from brainos.controls import Product
-        from brainos.forest import Forest
-        from brainos.resources import Budgets
-        from brainos.store import Store
+        from brainos.kernel.authority import Authority
+        from brainos.ecology.controls import Product
+        from brainos.ecology.forest import Forest
+        from brainos.kernel.resources import Budgets
+        from brainos.kernel.store import Store
         store = Store(str(Path(tempfile.mkdtemp()) / "c.db"))
         auth = Authority(store)
         bud = Budgets(store)
@@ -118,7 +118,7 @@ class ComposeForestTest(unittest.TestCase):
         # gate, consult, and account. Superiority is the E3
         # experiment's job (preregistered, replicated).
         import json
-        from brainos.seasons import MEASURE_SEEDS
+        from brainos.ecology.seasons import MEASURE_SEEDS
         f, store = self._forest(arm="F-E", edge_mode="compose")
         self.assertTrue(all(e.joint for e in f.edges.values()))
         for c in range(6):

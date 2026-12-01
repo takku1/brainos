@@ -11,11 +11,11 @@ import unittest
 def rig(n_nets=3, hidden=6, flops=10 ** 9, seed=5, **kw):
     import tempfile
     from pathlib import Path
-    from brainos.authority import Authority
-    from brainos.forest import Forest
-    from brainos.resources import Budgets
-    from brainos.seasons import Seasons
-    from brainos.store import Store
+    from brainos.kernel.authority import Authority
+    from brainos.ecology.forest import Forest
+    from brainos.kernel.resources import Budgets
+    from brainos.ecology.seasons import Seasons
+    from brainos.kernel.store import Store
     store = Store(str(Path(tempfile.mkdtemp()) / "t.db"))
     auth = Authority(store)
     bud = Budgets(store)
@@ -35,9 +35,9 @@ class TeachTest(unittest.TestCase):
         # experiment's question). An analytic teacher strips label
         # noise the matched control must fit; transfer must win.
         import random
-        from brainos.seasons import g1, g2, interact
+        from brainos.ecology.seasons import g1, g2, interact
         f, store, _, _ = rig()
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         s = Seasons(n_train=120, n_qual=60, noise=0.05)
         tr, _ = s.train_block("stationary", 12)
         rng = random.Random(1)
@@ -69,9 +69,9 @@ class TeachTest(unittest.TestCase):
         # A "taught" verdict must be preceded by an operation-bound
         # teach permit check; a wrong-operation token never suffices.
         import random
-        from brainos.authority import Scope
-        from brainos.contracts import Refused
-        from brainos.seasons import g1, g2, interact, Seasons
+        from brainos.kernel.authority import Scope
+        from brainos.kernel.contracts import Refused
+        from brainos.ecology.seasons import g1, g2, interact, Seasons
         f, store, _, _ = rig()
         s = Seasons(n_train=120, n_qual=60, noise=0.05)
         tr, _ = s.train_block("stationary", 12)
@@ -108,7 +108,7 @@ class TeachTest(unittest.TestCase):
         store.close()
 
     def test_no_self_teaching(self):
-        from brainos.contracts import Refused
+        from brainos.kernel.contracts import Refused
         f, store, train, probe = rig()
         with self.assertRaises(Refused):
             f.teach("n1", train, probe, teacher_id="n1")

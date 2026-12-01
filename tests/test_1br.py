@@ -17,10 +17,10 @@ def tmpdb(name):
 
 def make_forest(n_nets=2, hidden=3, arm="F-E", edge_mode="learned",
                 flops=10 ** 9, seed=5, **kw):
-    from brainos.authority import Authority
-    from brainos.forest import Forest
-    from brainos.resources import Budgets
-    from brainos.store import Store
+    from brainos.kernel.authority import Authority
+    from brainos.ecology.forest import Forest
+    from brainos.kernel.resources import Budgets
+    from brainos.kernel.store import Store
     store = Store(tmpdb("r.db"))
     auth = Authority(store)
     bud = Budgets(store)
@@ -33,7 +33,7 @@ def make_forest(n_nets=2, hidden=3, arm="F-E", edge_mode="learned",
 
 class AllocationSignTest(unittest.TestCase):
     def test_improvement_returns_positive_delta(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         f, store = make_forest(n_nets=1, hidden=6, arm="C",
                                edge_mode="none")
         s = Seasons(n_train=60, n_qual=20)
@@ -60,7 +60,7 @@ class AllocationSignTest(unittest.TestCase):
         store.close()
 
     def test_skipped_slot_leaves_starvation_state(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         f, store = make_forest(n_nets=1, hidden=6, arm="C",
                                edge_mode="none", flops=10)
         s = Seasons(n_train=60, n_qual=20)
@@ -78,8 +78,8 @@ class AllocationSignTest(unittest.TestCase):
 
 class ResourceConservationTest(unittest.TestCase):
     def test_net_restore_preserves_counters(self):
-        from brainos.nets import TinyNet
-        from brainos.seasons import Seasons
+        from brainos.ecology.nets import TinyNet
+        from brainos.ecology.seasons import Seasons
         s = Seasons(n_train=60, n_qual=20)
         train, _ = s.train_block("stationary", 11)
         net = TinyNet("t", 4, 6, 3)
@@ -96,7 +96,7 @@ class ResourceConservationTest(unittest.TestCase):
         self.assertEqual(net.snapshot()["w1"], snap["w1"])
 
     def test_edge_restore_preserves_flops(self):
-        from brainos.edges import EdgeAdapter
+        from brainos.ecology.edges import EdgeAdapter
         e = EdgeAdapter("e", "a", "b")
         f = [0.0] * 10
         z = [float(i) / 10 for i in range(10)]
@@ -111,7 +111,7 @@ class ResourceConservationTest(unittest.TestCase):
     def test_edge_train_budget_refusal_rolls_back(self):
         # Budget covers probe inference but not edge training:
         # candidate weights must be untouched and unpromoted.
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         s = Seasons(n_train=60, n_qual=20)
         train, probe = s.train_block("stationary", 11)
         # hidden=3 -> n_params=23; probe-infer = 60*46 = 2760
@@ -131,7 +131,7 @@ class ResourceConservationTest(unittest.TestCase):
 
 class SeasonFreshnessTest(unittest.TestCase):
     def test_same_inputs_reproducible(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         s = Seasons()
         d1, p1 = s.train_block("stationary", 21)
         d2, p2 = s.train_block("stationary", 21)
@@ -139,7 +139,7 @@ class SeasonFreshnessTest(unittest.TestCase):
         self.assertEqual(p1, p2)
 
     def test_salt_gives_fresh_observations(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         s = Seasons()
         d1, _ = s.train_block("stationary", 21, salt=0)
         d2, _ = s.train_block("stationary", 21, salt=1)
@@ -149,9 +149,9 @@ class SeasonFreshnessTest(unittest.TestCase):
         self.assertEqual(len(d1), len(d2))
 
     def test_qual_seal_is_903_904(self):
-        from brainos.seasons import QUAL_SEEDS
+        from brainos.ecology.seasons import QUAL_SEEDS
         self.assertEqual(tuple(QUAL_SEEDS), (903, 904))
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         s = Seasons()
         for q in QUAL_SEEDS:
             with self.assertRaises(ValueError):
@@ -163,13 +163,13 @@ class MaskObjectiveTest(unittest.TestCase):
         # Documented intent: L1 penalty on sigmoid gains. Its logit-space
         # gradient is l1 * g * (1-g), always driving gains toward 0
         # unless task gradients pay to keep them.
-        from brainos.nets import mask_pull
+        from brainos.ecology.nets import mask_pull
         for m in (-2.0, -0.5, 0.0, 0.5, 2.0):
             g = 1.0 / (1.0 + math.exp(-m))
             self.assertAlmostEqual(mask_pull(0.002, m), 0.002 * g * (1.0 - g))
 
     def test_no_signal_masks_go_sparse_not_half(self):
-        from brainos.nets import TinyNet
+        from brainos.ecology.nets import TinyNet
         rng = random.Random(0)
         # inputs carry no signal: task gradient ~ 0, penalty decides
         data = [([0.0] * 4, 0.0) for _ in range(20)]
@@ -181,7 +181,7 @@ class MaskObjectiveTest(unittest.TestCase):
 
 class StableSeedingTest(unittest.TestCase):
     def test_edge_seed_uses_stable_derivation(self):
-        from brainos.forest import edge_seed
+        from brainos.ecology.forest import edge_seed
         eid = "n3->n7"
         got = edge_seed(21, eid)
         want = int(hashlib.sha256(("21:%s" % eid).encode()).hexdigest(),
@@ -200,9 +200,9 @@ class StableSeedingTest(unittest.TestCase):
 
 class AuthorityOpTest(unittest.TestCase):
     def test_permit_is_operation_bound(self):
-        from brainos.authority import Authority, Scope
-        from brainos.contracts import Refused
-        from brainos.store import Store
+        from brainos.kernel.authority import Authority, Scope
+        from brainos.kernel.contracts import Refused
+        from brainos.kernel.store import Store
         s = Store(tmpdb("a.db"))
         a = Authority(s)
         tok = a.issue(Scope("lifecycle", "e1", "operator", "promote-edge"))
@@ -216,9 +216,9 @@ class AuthorityOpTest(unittest.TestCase):
 
 class BudgetReleaseTest(unittest.TestCase):
     def test_release_restores_available(self):
-        from brainos.contracts import Refused
-        from brainos.resources import Budgets
-        from brainos.store import Store
+        from brainos.kernel.contracts import Refused
+        from brainos.kernel.resources import Budgets
+        from brainos.kernel.store import Store
         s = Store(tmpdb("b.db"))
         b = Budgets(s)
         bid = b.create("operator", {"flops": 100})
@@ -234,10 +234,10 @@ class BudgetReleaseTest(unittest.TestCase):
 
 class SchedulerDeadlineTest(unittest.TestCase):
     def test_contention_loser_keeps_original_due(self):
-        from brainos.cell import Cell
-        from brainos.resources import Budgets
-        from brainos.scheduler import Scheduler
-        from brainos.store import Store
+        from brainos.ecology.cell import Cell
+        from brainos.kernel.resources import Budgets
+        from brainos.ecology.scheduler import Scheduler
+        from brainos.kernel.store import Store
 
         class Clock:
             def __init__(self):
@@ -273,10 +273,10 @@ class SchedulerDeadlineTest(unittest.TestCase):
         s.close()
 
     def test_budget_refusal_keeps_cell_scheduled(self):
-        from brainos.cell import Cell
-        from brainos.resources import Budgets
-        from brainos.scheduler import Scheduler
-        from brainos.store import Store
+        from brainos.ecology.cell import Cell
+        from brainos.kernel.resources import Budgets
+        from brainos.ecology.scheduler import Scheduler
+        from brainos.kernel.store import Store
 
         class Clock:
             def __init__(self):
@@ -308,7 +308,7 @@ class SchedulerDeadlineTest(unittest.TestCase):
 
 class PromotionGateTest(unittest.TestCase):
     def test_gate_verdict_names_rejecting_condition(self):
-        from brainos.gating import gate_verdict
+        from brainos.ecology.gating import gate_verdict
         self.assertEqual(gate_verdict(0.050, 0.060, 0.090),
                          (False, "no-beat-baseline"))
         self.assertEqual(gate_verdict(0.100, 0.0999, 0.100),
@@ -321,7 +321,7 @@ class PromotionGateTest(unittest.TestCase):
                          (True, "pass"))
 
     def test_gate_beats_baseline_and_shuffle(self):
-        from brainos.forest import gate_decision
+        from brainos.ecology.forest import gate_decision
         # better than shuffle but worse than doing nothing: reject
         self.assertFalse(gate_decision(base=0.050, true=0.060, shuf=0.090))
         # beats both by a real margin: accept
@@ -393,8 +393,8 @@ class PromotionGateTest(unittest.TestCase):
 class LabelBlindRoutingTest(unittest.TestCase):
     def test_deploy_choice_ignores_targets(self):
         import inspect
-        from brainos.forest import Forest
-        from brainos.seasons import Seasons
+        from brainos.ecology.forest import Forest
+        from brainos.ecology.seasons import Seasons
         # structural guard: selection takes no data/target argument, so
         # no eval labels can leak into the routing decision
         params = inspect.signature(Forest.deploy_choice).parameters
@@ -421,7 +421,7 @@ class LabelBlindRoutingTest(unittest.TestCase):
 
 class MeasurementAccountingTest(unittest.TestCase):
     def test_eval_does_not_spend_training_budget(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         # F-R auto-promotes fixed edges, guaranteeing active senders
         f, store = make_forest(n_nets=2, hidden=3, arm="F-R",
                                edge_mode="fixed", seed=5)
@@ -437,7 +437,7 @@ class MeasurementAccountingTest(unittest.TestCase):
         store.close()
 
     def test_sender_inference_lands_in_edge_counter(self):
-        from brainos.seasons import Seasons
+        from brainos.ecology.seasons import Seasons
         f, store = make_forest(n_nets=2, hidden=3, arm="F-E",
                                edge_mode="learned", seed=5)
         s = Seasons(n_train=60, n_qual=20)
@@ -454,7 +454,7 @@ class MeasurementAccountingTest(unittest.TestCase):
 
 class ComplementarityApparatusTest(unittest.TestCase):
     def test_controls_separate_complementary_from_redundant(self):
-        from brainos.complement import (complementarity_index,
+        from brainos.ecology.complement import (complementarity_index,
                                         error_report)
         n = 50
         # positive control: perfectly complementary one-hot errors --

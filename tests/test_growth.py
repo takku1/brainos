@@ -6,12 +6,12 @@ operation-bound permit, and a probe win after growing.
 """
 import unittest
 
-from brainos.authority import Authority, Scope
-from brainos.contracts import Refused
-from brainos.forest import Forest
-from brainos.resources import Budgets
-from brainos.seasons import Seasons
-from brainos.store import Store
+from brainos.kernel.authority import Authority, Scope
+from brainos.kernel.contracts import Refused
+from brainos.ecology.forest import Forest
+from brainos.kernel.resources import Budgets
+from brainos.ecology.seasons import Seasons
+from brainos.kernel.store import Store
 
 from tests.test_1bc import mean
 
@@ -34,7 +34,7 @@ def rig(**kw):
 
 class GrowTest(unittest.TestCase):
     def test_grow_adds_quiet_units(self):
-        from brainos.nets import TinyNet
+        from brainos.ecology.nets import TinyNet
         net = TinyNet("t", 4, 4, 3)
         xs = [[0.5, -0.5, 0.25, 0.1]]
         before = [net.predict(x) for x in xs]
@@ -46,7 +46,7 @@ class GrowTest(unittest.TestCase):
         self.assertEqual(net.n_params(), 4 * 6 + 2 * 6 + 1 + 4)
 
     def test_snapshot_round_trips_architecture(self):
-        from brainos.nets import TinyNet
+        from brainos.ecology.nets import TinyNet
         net = TinyNet("t", 4, 4, 3)
         net.grow(3, seed=7)
         snap = net.snapshot()
