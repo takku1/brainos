@@ -83,14 +83,15 @@ a{color:var(--teal)}
 <i style="background:var(--blue)"></i>g2-focus
 <i style="background:var(--lav)"></i>balanced
 <i style="background:var(--amber)"></i>unfocused
-&nbsp;· dashed ring = compute share · dot = msg in flight<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift (messages measurably help)</div></div>
+&nbsp;· dashed ring = compute share · dot = msg in flight<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift<br>grey dashed = retired relationship · select edge-mode + growth + environment under "new pop", then Fresh pop</div></div>
 <aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Click a network or connection.</p></div></aside>
 </main>
 <div id="env">
 <button id="bPause">Pause</button><button id="bStep">Step</button>
 <label>speed <input id="bSpeed" type="range" min="0.5" max="10" step="0.5" value="1" style="width:90px"> <span id="speedv">1×</span></label>
-<label>season <select id="bRegime"><option value="">auto</option><option>stationary</option><option>g1-season</option><option>g2-season</option><option>shifted</option></select></label>
+<label>season <select id="bRegime"><option value="">auto</option></select></label>
 <button id="bTop">+1M flops</button>
+<label>new pop: <select id="bEnv" title="demand environment for a fresh population"></select><select id="bEdge" title="edge topology for a fresh population"><option value="learned">learned</option><option value="dynamic">dynamic</option><option value="fixed">fixed</option><option value="none">none</option></select><label>grow <input id="bGrow" type="checkbox" title="evidence-gated structural growth"></label></label>
 <label>sun <input id="bSun" type="checkbox" checked></label>
 <label>income <input id="bIncome" type="number" min="0" step="50000" value="350000" style="width:90px"></label>
 <label>cap <input id="bCap" type="number" min="0" step="500000" value="8000000" style="width:100px"></label>
@@ -132,7 +133,7 @@ if(S.view==="science")renderScience();
 snap.trained.forEach(id=>S.pulse[id]=1);
 snap.edges.forEach(e=>{if(e.delta>0)for(let k=0;k<Math.min(3,1+(e.delta/2000|0));k++)
 S.parts.push({e:e.id,t:-k*0.25});});
-updateHeader(snap);renderFeed(snap);renderInspector();drawTimeline();}
+updateHeader(snap);renderFeed(snap);renderInspector();drawTimeline();syncSelectors(snap);}
 es.onerror=()=>{$("runstate").textContent="disconnected";};
 function updateHeader(s){$("runstate").textContent=s.running?("running · "+s.speed+"×"):"paused";
 $("rundot").className="dot"+(s.running?"":" paused");
@@ -184,9 +185,11 @@ const maxC=Math.max(...s.edges.map(e=>e.contrib),1e-9);
 // edges
 s.edges.forEach(e=>{if(!vis.has(e.source)||!vis.has(e.target))return;
 const a=S.pos[e.source],b=S.pos[e.target];
-const act=e.state==="active";
-ctx.strokeStyle=act?C.lav:"#49c5aa";ctx.globalAlpha=act?0.9:0.45;
-ctx.lineWidth=act?1+3*(e.contrib/maxC):1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+const act=e.state==="active",ret=e.state==="retired";
+if(ret){ctx.save();ctx.setLineDash([2,4]);ctx.strokeStyle="#5a6b7d";ctx.globalAlpha=0.5;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();ctx.globalAlpha=1;}
+else{ctx.strokeStyle=act?C.lav:"#49c5aa";ctx.globalAlpha=act?0.9:0.45;
+ctx.lineWidth=act?1+3*(e.contrib/maxC):1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+ctx.globalAlpha=1;
 ctx.globalAlpha=1;e._x1=a.x;e._y1=a.y;e._x2=b.x;e._y2=b.y;});
 // particles: only edges with measured deliveries this cycle
 const emap={};s.edges.forEach(e=>emap[e.id]=e);
@@ -235,6 +238,7 @@ el.innerHTML=`<h2>EDGE ${e.source.toUpperCase()} → ${e.target.toUpperCase()}</
 <div class="kv"><span>receiving weight w</span><b>${e.w>=0?"+":""}${e.w.toFixed(4)}</b></div>
 <div class="kv"><span>messages delivered</span><b>${fmt(e.sends)} (+${fmt(e.delta)} this cycle)</b></div>
 <div class="kv"><span>training cost</span><b>${fmt(e.flops)} flops</b></div>
+<div class="kv"><span>dormant streak</span><b>${e.streak||0} / 3 ${e.state==="retired"?"— RETIRED, never re-proposed":e.streak>=2?"— one more dormant verdict retires it":""}</b></div>
 <div class="kv"><span>divergences</span><b>${e.divs||0} (rejected, rolled back; see stability)</b></div>
 <h3>PROMOTION EVIDENCE (held probe)</h3>
 <div class="kv"><span>true message</span><b>${ev.true!=null?ev.true.toFixed(4):"–"}</b></div>
@@ -271,6 +275,7 @@ el.innerHTML=`<h2>CELL ${n.id.toUpperCase()}</h2>
 <div class="kv"><span>Thompson ρ (contribution)</span><b>${n.rho.toExponential(2)}</b></div>
 <div class="kv"><span>consultation lift</span><b>${(n.lift||0)>=0?"+":""}${(n.lift||0).toFixed(4)}${n.lift>1e-9?" · connections earn their keep":n.lift<-1e-9?" · connections currently hurt":" · no measured help"}</b></div>
 <div class="kv"><span>lineage</span><b>${n.parent?("spawn of "+String(n.parent).toUpperCase()+" @cycle "+n.born):"founder — no spawning mechanism in the engine yet, so no new nodes appear"}</b></div>
+<div class="kv"><span>architecture</span><b>4–${n.hidden}–1 (${n.params} params)${s.config&&n.hidden>s.config.hidden?` · grew +${n.hidden-s.config.hidden}`:""}</b></div>
 <div class="kv"><span>parameters</span><b>${n.params}</b></div>
 <div class="kv"><span>compute spent</span><b>${fmt(n.flops)} (${(n.flops_share*100).toFixed(1)}%)</b></div>
 <div class="kv"><span>experience</span><b>${fmt(n.experience)} samples</b></div>
@@ -287,6 +292,8 @@ ${inMsg}${pDelta}${regHist}
 return;}
 el.innerHTML=`<h2>POPULATION</h2>
 <div class="kv"><span>cells</span><b>${s.nets.length}</b></div>
+<div class="kv"><span>config</span><b>${s.config?`${s.config.env} · ${s.config.edge_mode} edges${s.config.growth?" · growth on":""}`:"–"}</b></div>
+<div class="kv"><span>discovery</span><b>${s.discovery?`${s.discovery.queue} pairs queued · ${s.discovery.retired} retired`:"–"}</b></div>
 <div class="kv"><span>total params</span><b>${s.metrics.total_params}</b></div>
 <div class="kv"><span>compute</span><b>${fmt(s.metrics.spent)} / ${fmt(s.metrics.capacity)}</b></div>
 <div class="kv"><span>training-budget ledger</span><b>${fmt(s.metrics.budget_spent_train||0)}</b></div>
@@ -303,6 +310,12 @@ if(k==="edge-promoted")return `${r.edge} gate passed: true ${(r.true??NaN).toFix
 if(k==="edge-dormant")return `${r.edge} dormant (gate failed)`;
 if(k==="slot-skipped-budget")return `${(r.net||"").toUpperCase()} slot skipped — budget refused`;
 if(k==="edge-skipped-budget")return `${r.edge} message unpaid — not delivered`;
+if(k==="edge-discovery")return `discovery proposed ${r.proposed} (skipped ${r.skipped}, ${r.remaining} pairs left)`;
+if(k==="edge-demoted")return `${r.edge} demoted to dormant (revalidation gate failed)`;
+if(k==="edge-retired")return `${r.edge} RETIRED after ${r.streak} dormant verdicts — never re-proposed`;
+if(k==="grown")return `${(r.net||"").toUpperCase()} GREW: ${(r.before??NaN).toFixed?.(4)??"–"} → ${(r.after??NaN).toFixed?.(4)??"–"} (train-only control ${(r.control??NaN).toFixed?.(4)??"–"})`;
+if(k==="growth-held")return `${(r.net||"").toUpperCase()} growth rejected (no win over weights/control)`;
+if(k==="growth-skipped-budget")return `${(r.net||"").toUpperCase()} growth skipped — budget refused${r.reason?": "+r.reason:""}`;
 if(k==="edge-divergent")return `${r.edge} DIVERGED — candidate rejected and rolled back (${r.reason||"non-finite evidence"}, ${fmt(r.flops)} flops spent)`;
 if(k==="slot-divergent")return `${(r.net||"").toUpperCase()} DIVERGED — candidate rolled back (${r.reason||"non-finite evidence"})`;
 if(k==="operator-sunlight")return null; // journaled every cycle; see RESOURCE FLOW
@@ -451,6 +464,13 @@ e.target.textContent=s&&s.running?"Resume":"Pause";};
 $("bStep").onclick=()=>ctl("step",{});
 $("bSpeed").oninput=e=>{$("speedv").textContent=e.target.value+"×";ctl("speed",{v:+e.target.value});};
 $("bRegime").onchange=e=>ctl("pin",{regime:e.target.value||null});
+const ENVS=["seasons","redundant","product","overlap","nonlinear","irrelevant"];
+$("bEnv").innerHTML=ENVS.map(v=>`<option${v==="seasons"?" selected":""}>${v}</option>`).join("");
+function syncSelectors(s){const rg=$("bRegime"),cur=rg.value;
+rg.innerHTML=`<option value="">auto</option>`+(s.schedule||[]).map(r=>`<option${r===cur?" selected":""}>${r}</option>`).join("");
+if(s.config){$("bEdge").value=s.config.edge_mode||"learned";
+if(document.activeElement!==$("bGrow"))$("bGrow").checked=!!s.config.growth;
+if(ENVS.includes(s.config.env))$("bEnv").value=s.config.env;}}
 $("bTop").onclick=()=>ctl("topup",{flops:1000000});
 function pushSun(){ctl("sunlight",{on:$("bSun").checked,income:+$("bIncome").value||0,cap:+$("bCap").value||0});}
 $("bSun").onchange=pushSun;$("bIncome").onchange=pushSun;$("bCap").onchange=pushSun;
@@ -459,7 +479,7 @@ $("bRestore").onclick=async()=>{const r=await(await fetch("/api/checkpoints")).j
 const n=prompt("restore which? available: "+(r.join(", ")||"none"),"manual");if(n)await ctl("restore",{name:n});};
 $("bReplay").onclick=async()=>{const n=prompt("re-execute how many recorded cycles? (fast, then paused)",""+(S.snap?S.snap.cycle:0));
 if(n!=null)await ctl("replay",{cycles:+n});};
-$("bFresh").onclick=async()=>{if(confirm("Start a fresh population? History clears; the journal keeps going."))await ctl("fresh",{});};
+$("bFresh").onclick=async()=>{if(confirm("Start a fresh population? History clears; the journal keeps going."))await ctl("fresh",{env:$("bEnv").value,edge_mode:$("bEdge").value,growth:$("bGrow").checked});};
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("#views button").forEach(x=>x.classList.remove("on"));
 b.classList.add("on");S.view=b.dataset.v;

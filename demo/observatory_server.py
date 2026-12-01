@@ -296,12 +296,12 @@ class Engine:
                 {"cycle": f.cycle, "regime": regime,
                  "mse": {n.id: f.probe[n.id] for n in f.nets}})
             del self.competence_history[:-HISTORY_CAP]
-            deliveries = {eid: e.sends - sends_before[eid]
+            deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {
-                "cell_train": sum(n.flops - nflops_before[n.id]
+                "cell_train": sum(n.flops - nflops_before.get(n.id, 0)
                                   for n in f.nets),
-                "edge_total": sum(e.flops - eflops_before[e.id]
+                "edge_total": sum(e.flops - eflops_before.get(e.id, 0)
                                   for e in f.edges.values()),
                 "measured": f.measure_flops - meas_before,
             }
