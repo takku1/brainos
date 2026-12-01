@@ -21,7 +21,7 @@ project state; this index is the map of everything else.
 ## Rules that govern all docs
 
 - **Frozen means frozen.** Preregistrations (04, 06, 08, 11, 16, 18,
-  21, 22, 37) are never edited after freezing; corrections go in a
+  21, 22, 37, 68) are never edited after freezing; corrections go in a
   new numbered doc that cites them.
 - **Implemented ≠ certified.** A mechanism exists in code long before
   evidence supports it. See the status key in
@@ -127,6 +127,8 @@ end the collisions (each file's title keeps its old number).
 | [59](59-consolidation-hypothesis.md) | Implemented trial | Governed consolidation: absorption/fusion/factorization/rejection by held-out evidence |
 | [60](60-coordinated-development-results.md) | Evidence | Coordination SUPPORTED: credible commitments match assigned/oracle; herding 22/24 → 0 |
 | [67](67-endogenous-fission-results.md) | Evidence | Endogenous fission SUPPORTED: cell divides on its own measured interference only where it pays; gate rejects 10/10 false alarms |
+| [68](68-prereg-cumulative-development.md) | Prereg (frozen) | Cumulative development: ratchet vs Rogers' paradox; arms R/W/T/V/Rnd, seeds 720–727 |
+| [69](69-evidence-cumulative-development.md) | Evidence | Ratchet SUPPORTED on cost (0.20×, 24/24); Rogers' paradox REFUTED here; critical parallel probe mispriced |
 
 ## Track E — Engineering references (new, living)
 

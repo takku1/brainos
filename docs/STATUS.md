@@ -41,7 +41,9 @@ and calibration at the post-refactor `goal0_seq` hash (doc 57 —
 never regenerate the old one). Open decisions: (a) next Goal-0
 round vs closing the line, (b) Gate B onward per doc 52, (c)
 application track: build on doc 60's coordination SUPPORT and
-doc 66's specialization result. Seeds 31–110 and seals 9021/9022
+doc 66's specialization result, (d) cumulative track: sequential
+critical learner (inherit, monitor, reset on stall) and Rogers'
+paradox on non-plastic inheritance (doc 69), fresh seeds + prereg. Seeds 31–110 and seals 9021/9022
 stay out of any tuning.
 
 ## Demonstrated Findings
@@ -70,6 +72,13 @@ stay out of any tuning.
   rollback keeps expenditure, explicit-only reclaim
   (170,633 holdings + 12,139 permits reclaimed on a copy,
   chain re-verified; doc 43 lists the invariants).
+
+- Cumulative development (docs 68/69): inheriting a predecessor's
+  weights reaches competence at 0.20× the cost of rediscovery
+  (24/24 paired), with an unrelated-succession control clean. It
+  buys time, not a better ceiling (final error equal). Stale
+  inheritance was harmless (Rogers' paradox refuted in TinyNet);
+  a parallel critical probe costs more than it protects.
 
 ## Unresolved Questions
 
@@ -123,6 +132,7 @@ stay out of any tuning.
 | 2026-12-01 | Package reorg into subpackages | 57 |
 | 2026-12-01 | Cyber ecosystem + differentiation/separability/coordination fixtures | 51, 58–66 |
 | 2026-12-01 | Repo hygiene: app-track docs renumbered 61–66, index complete | 00 |
+| 2026-12-01 | Cumulative development: ratchet on cost supported | 68–69 |
 
 ## Deprecated / Legacy
 
