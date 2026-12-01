@@ -6,8 +6,10 @@ BrainOS 2.0 is a research program in resource-bounded
 developmental intelligence (README), currently implemented as
 ADNE: one package (`src/brainos`) with a trusted kernel
 (journal, operation-bound authority, atomic hold/charge/release
-budgets) and an ecology (cells, evidence-gated edges, deadline
-scheduler, valuation by marginal productivity), split into
+budgets, one governed-operation primitive) and an ecology (cells,
+evidence-gated edges, deadline scheduler, valuation by marginal
+productivity) plus a cognition layer (Goal-0 loop, research
+service), split into
 `kernel/`, `ecology/`, `cognition/`, `app/`, `experiments/` with
 flat names resolved by one alias finder (doc 57). 1.x is
 preserved read-only at `Z:\brainos-old` and never imported.
@@ -43,8 +45,12 @@ round vs closing the line, (b) Gate B onward per doc 52, (c)
 application track: build on doc 60's coordination SUPPORT and
 doc 66's specialization result, (d) cumulative track: sequential
 critical learner (inherit, monitor, reset on stall) and Rogers'
-paradox on non-plastic inheritance (doc 69), fresh seeds + prereg. Seeds 31–110 and seals 9021/9022
-stay out of any tuning.
+paradox on non-plastic inheritance (doc 69), fresh seeds + prereg,
+(e) epistemic track: cut change-detection false alarms
+(sequential test, calibrated on separate seeds) and test the VOI
+gate where low-value questions exist (doc 70). Observatory data
+was reset for a fresh live run after the overhaul. Seeds 31–110
+and seals 9021/9022 stay out of any tuning.
 
 ## Demonstrated Findings
 
@@ -80,6 +86,16 @@ stay out of any tuning.
   inheritance was harmless (Rogers' paradox refuted in TinyNet);
   a parallel critical probe costs more than it protects.
 
+- Endogenous fission (doc 67): a cell divides on its own measured
+  interference (lookahead transfer) only where division pays:
+  4/4 separable, 0/16 homogeneous/entangled; the trial gate
+  rejected all 10 false alarms. Two responsibilities only.
+- Epistemic development (doc 70): retained knowledge matches
+  researching everything at ~1/7 the spend; change detection
+  rescues stale knowledge (0.128 vs 0.494); research intensity
+  graduates unscheduled. VOI gate untested here; ~3 false
+  invalidations per seed.
+
 ## Unresolved Questions
 
 1. Goal-0: G2 beats G1 and random on formation (doc 56), but
@@ -97,7 +113,14 @@ stay out of any tuning.
 ## Key Decisions (standing)
 
 - One design, not parallel systems: economics lives in
-  `valuation.py` as pure helpers.
+  `valuation.py` as pure helpers; every effectful operation goes
+  through `kernel/governance.governed` (permit, hold, execute,
+  charge actual, release remainder, journal).
+- Evidence code is frozen byte-for-byte (`goal0_seq` hash,
+  `experiments/`, `*_fixture.py`, intent runners); refactors
+  route around it via the flat-name alias finder.
+- `src/` stays a generalized framework; cyber lives only in
+  `demo/`.
 - Precision is an input, never the currency (starvation
   paradox, doc 03). Novelty/humanoid-first claims: unverified
   or rejected, doc 03.
@@ -133,10 +156,18 @@ stay out of any tuning.
 | 2026-12-01 | Cyber ecosystem + differentiation/separability/coordination fixtures | 51, 58–66 |
 | 2026-12-01 | Repo hygiene: app-track docs renumbered 61–66, index complete | 00 |
 | 2026-12-01 | Cumulative development: ratchet on cost supported | 68–69 |
+| 2026-12-01 | Endogenous fission fixture (supported, bounded) | 67 |
+| 2026-12-01 | Research as a service: core `cognition/epistemic` + cyber fixture | 70 |
+| 2026-12-01 | Implementation overhaul: governance primitive, shims → alias finder, observatory split | 57 |
 
 ## Deprecated / Legacy
 
 - `Z:\brainos-old` 1.x tree: reference only.
+- 31 flat shim files in `src/brainos/`: removed; one alias finder
+  resolves the historical names (doc 57).
+- `BrainOS_Cognitive_Framework.html` v1: archived at
+  `docs/archive/2026-12-01-framework-v1/`; current page carries an
+  evidence layer.
 - Fixed capability vectors, static contracts, task-centric
   execution as primary abstraction: replaced by cells + edges
   + lifecycle.
