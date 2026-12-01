@@ -73,6 +73,30 @@ class TinyNet:
     def n_params(self):
         return self.n_in * self.n_hidden + 2 * self.n_hidden + 1 + self.n_in
 
+    def unit_salience(self):
+        """Per hidden unit: |output weight| x input-weight norm. A unit
+        with low salience barely affects the output (pruning signal,
+        cf. magnitude pruning; Han et al. 2015)."""
+        return [abs(self.w2[j]) * math.sqrt(sum(w * w for w in self.w1[j]))
+                for j in range(self.n_hidden)]
+
+    def shrink(self, n_remove):
+        """Remove the n_remove least salient hidden units (compression).
+        Keeps at least one unit. Counters untouched: structural change,
+        not training. Returns the new hidden size."""
+        n_remove = min(int(n_remove), self.n_hidden - 1)
+        if n_remove <= 0:
+            return self.n_hidden
+        sal = self.unit_salience()
+        drop = set(sorted(range(self.n_hidden), key=lambda j: sal[j])
+                   [:n_remove])
+        keep = [j for j in range(self.n_hidden) if j not in drop]
+        self.w1 = [self.w1[j] for j in keep]
+        self.b1 = [self.b1[j] for j in keep]
+        self.w2 = [self.w2[j] for j in keep]
+        self.n_hidden = len(keep)
+        return self.n_hidden
+
     def grow(self, n_new, seed):
         """Add hidden units (value-gated by the caller, never blind).
 

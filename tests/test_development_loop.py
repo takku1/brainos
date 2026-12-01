@@ -1,0 +1,94 @@
+"""DevelopmentLoop (doc 80): measured pressures lead to the right
+catalogue operations on tiny worlds with known structure."""
+import random
+import statistics
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from brainos.cognition.development import PRESSURES, DevelopmentLoop  # noqa: E402
+from brainos.ecology.nets import TinyNet  # noqa: E402
+from brainos.ecology.organization import CATALOGUE, Organization  # noqa: E402
+
+F = {"up": lambda x: x[0], "down": lambda x: -x[0],
+     "same1": lambda x: x[1], "same2": lambda x: x[1]}
+
+
+def data(key, tag, n):
+    rng = random.Random(hash((key, tag, n)) % (2 ** 31))
+    out = []
+    for _ in range(n):
+        x = [rng.uniform(-1, 1) for _ in range(2)]
+        out.append((x, F[key](x)))
+    return out
+
+
+def make(keys_per_cell, hidden=6):
+    o = Organization(lambda i, n, h, s: TinyNet(i, n, h, s), data, 2)
+    for i, ks in enumerate(keys_per_cell):
+        o.add_cell(hidden, 7 + i, ks)
+    probe = {k: data(k, "eval", 80) for k in F}
+
+    def ev(org, keys=None):
+        ks = keys or sorted({k for c in org.cells for k in org.keys_of(c)})
+        return statistics.mean(org.error(k, probe[k]) for k in ks)
+
+    def train(org, cycles=3):
+        for c in range(cycles):
+            for cid in sorted(org.cells):
+                d = []
+                for k in org.keys_of(cid):
+                    d += data(k, "train%d" % c, 60)
+                org._train(cid, d, 5, 0.05)
+    return o, ev, train
+
+
+class LoopTest(unittest.TestCase):
+    def test_pressures_map_to_catalogue_operations(self):
+        for p, ops in PRESSURES.items():
+            for op in ops:
+                self.assertIn(op, CATALOGUE, (p, op))
+
+    def test_conflicting_responsibilities_get_divided(self):
+        o, ev, train = make([["up", "down"]])
+        loop = DevelopmentLoop(o, ev, persist=1,
+                               retrain=lambda org: train(org, 4))
+        kept, seen = [], set()
+        for w in range(4):
+            train(o)
+            e = loop.step(w)
+            seen |= {p for p, _ in e["pressures"]}
+            if e["kept"]:
+                kept.append(e["kept"][0])
+        self.assertIn("interference", seen)
+        self.assertTrue({"split", "bud"} & set(kept))
+        self.assertGreaterEqual(len(o.cells), 2)
+
+    def test_redundant_cells_consolidate(self):
+        o, ev, train = make([["same1"], ["same2"]])
+        for _ in range(4):
+            train(o)
+        loop = DevelopmentLoop(o, ev, persist=1,
+                               retrain=lambda org: train(org, 2))
+        e = loop.step(0)
+        found = {p for p, _ in e["pressures"]}
+        self.assertTrue({"redundancy", "low-value"} & found)
+        self.assertIn(e["kept"][0] if e["kept"] else None,
+                      ("absorb", "merge", "retire"))
+        self.assertEqual(len(o.cells), 1)
+
+    def test_growth_blocked_until_persistent(self):
+        o, ev, train = make([["up", "down"]])
+        train(o)
+        loop = DevelopmentLoop(o, ev, persist=3,
+                               retrain=lambda org: train(org, 2))
+        e = loop.step(0)
+        self.assertIsNone(e["kept"])
+        self.assertTrue(all("blocked" in str(t[2]) for t in e["tried"]
+                            if t[0] in ("bud", "split")))
+
+
+if __name__ == "__main__":
+    unittest.main()

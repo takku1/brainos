@@ -139,6 +139,7 @@ end the collisions (each file's title keeps its old number).
 | [77](77-disagreement-regulation.md) | Implemented (core) | Disagreement as developmental pressure: six measured diagnoses, cheapest-first responses, growth only if G>0 + persistent + affordable; first piece of doc 71 A1 |
 | [78](78-prereg-collective-hallucination.md) | Prereg (frozen) | Collective hallucination: majority vote vs earned per-context reliability vs independence; 5 scenarios, seeds 740–747 |
 | [79](79-evidence-collective-hallucination.md) | Evidence | 8 agreeing nodes = 1.8 witnesses; weighted pool fixes majority (0.19→0.76) and finds the correct minority; consensus self-training collapses 6/8 seeds |
+| [80](80-developmental-operations.md) | Implemented (core) + demo | Every way cells change: 31-operation catalogue (27 built) with pressure, effect, acceptance, reversal, analogs; measured pressures → cheapest operations → budget-matched trials |
 
 ## Track E — Engineering references (new, living)
 
