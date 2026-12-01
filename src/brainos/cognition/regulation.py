@@ -34,6 +34,7 @@ cost) are supplied by the caller per operation class, so unlike
 classes are never silently compared as if identically measured.
 """
 from ..ecology.valuation import candidate, candidate_net, candidate_unknown
+from ..kernel.proposals import knapsack_reference
 
 __all__ = ["DIAGNOSES", "RESPONSES", "diagnose", "growth_value",
            "coherent_action", "propose", "Regulator"]
@@ -205,6 +206,41 @@ class Regulator:
         growthy = diag["diagnosis"] in ("unresolved", "alternative-approach")
         self.streak[key] = self.streak.get(key, 0) + 1 if growthy else 0
         return self.streak[key]
+
+    def select_joint(self, cands_by_key, budget):
+        """Choose responses for SEVERAL conflicts at once under one
+        budget (Rev2 §07, doc 81): at most one response per conflict
+        key, maximizing total net value with total cost_now <= budget.
+        Only known-positive candidates compete; growth still needs
+        per-key persistence. Uses the exact reference selector
+        (kernel.proposals.knapsack_reference) over one item per
+        (key, candidate) and resolves the one-per-key constraint by
+        keeping, per key, the best candidate the knapsack admitted.
+        Greedy per-key choice can overspend or miss complementary
+        sets; this is the small-n exact reference.
+        Returns ({key: candidate}, total_net)."""
+        items, index = [], {}
+        for key, cands in sorted(cands_by_key.items()):
+            growth_ok = self.streak.get(key, 0) >= self.persist
+            best = None
+            for r in cands:
+                if candidate_unknown(r) or candidate_net(r) <= 0:
+                    continue
+                if r["operation"] in GROWTH_OPS and not growth_ok:
+                    continue
+                if best is None or (candidate_net(r), -r["cost_now"]) > (
+                        candidate_net(best), -best["cost_now"]):
+                    best = r
+            if best is not None:
+                iid = "%s|%s" % (key, best["operation"])
+                index[iid] = (key, best)
+                items.append({"id": iid, "value": candidate_net(best),
+                              "cost": int(round(best["cost_now"]))})
+        chosen, total = knapsack_reference(items, budget)
+        picks = {index[i][0]: index[i][1] for i in chosen}
+        for key, r in picks.items():
+            self.history.append((key, r["operation"], "joint selection"))
+        return picks, total
 
     def select(self, key, cands, available):
         """Return (choice or None, reason). `available`: resources the

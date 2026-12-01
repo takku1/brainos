@@ -195,3 +195,16 @@ class TrialTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DispatchTest(unittest.TestCase):
+    def test_apply_runs_built_ops_and_refuses_unbuilt_with_reason(self):
+        from brainos.kernel.contracts import Refused
+        o = org_with([["a", "b"]])
+        rec = o.apply("bud", cid="c0", keys=["b"])
+        self.assertEqual(rec["op"], "bud")
+        with self.assertRaises(Refused) as cm:
+            o.apply("factorize")
+        self.assertIn("compositional representation", str(cm.exception))
+        with self.assertRaises(Refused):
+            o.apply("no-such-op")

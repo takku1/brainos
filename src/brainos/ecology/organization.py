@@ -30,6 +30,8 @@ Responsibility forms (per key):
 import copy
 import random
 
+from ..kernel.contracts import Refused
+
 __all__ = ["Organization", "CATALOGUE", "OperationSpec", "FAMILIES"]
 
 FAMILIES = ("creation", "consolidation", "capacity", "responsibility",
@@ -704,6 +706,21 @@ class Organization:
         self.cells[new] = net
         self.lineage.append({"child": new, "parent": cid, "op": "mutate"})
         return self._record("mutate", parent=cid, cell=new)
+
+    # ---------------- dispatch ----------------
+    def apply(self, op, **kwargs):
+        """Run a catalogue operation by name (Rev3 doc 81).
+
+        Unknown names and operations the catalogue marks
+        implemented=False raise Refused carrying the reason, never
+        AttributeError, so selectors can treat "not buildable yet" as
+        a refusal like any other governance outcome."""
+        spec = CATALOGUE.get(op)
+        if spec is None:
+            raise Refused("unknown operation: %s" % op)
+        if not spec["implemented"]:
+            raise Refused("%s not implemented: %s" % (op, spec["why_not"]))
+        return getattr(self, op.replace("-", "_"))(**kwargs)
 
     # ---------------- transactions ----------------
     def state(self):

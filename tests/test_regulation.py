@@ -143,3 +143,37 @@ class CoherenceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JointSelectTest(unittest.TestCase):
+    def c(self, op, benefit, cost):
+        return propose({"diagnosis": "reweight",
+                        "evidence": {"reason": "t"}}, "p",
+                       {"reweight": {"benefit": benefit, "uncertainty": 1,
+                                     "cost_now": cost}})[0] | {
+            "operation": op}
+
+    def test_budget_and_one_per_key(self):
+        r = Regulator(persist=1)
+        picks, total = r.select_joint({
+            "k1": [self.c("reweight", 100, 60), self.c("specialize", 90, 10)],
+            "k2": [self.c("reweight", 70, 50)],
+            "k3": [self.c("reweight", 65, 45)]}, budget=100)
+        self.assertLessEqual(sum(p["cost_now"] for p in picks.values()), 100)
+        self.assertEqual(len(picks), len(set(picks)))
+        # Best per key: k1 specialize (net 80, cost 10), k2 (20, 50),
+        # k3 (20, 45). All three cost 105 > 100, so the exact selector
+        # keeps k1 plus one of k2/k3: total net 100.
+        self.assertIn("k1", picks)
+        self.assertEqual(picks["k1"]["operation"], "specialize")
+        self.assertAlmostEqual(total, 80 + 20)
+
+    def test_growth_needs_persistence_in_joint_mode(self):
+        r = Regulator(persist=2)
+        g = self.c("spawn-experimental", 500, 10)
+        picks, _ = r.select_joint({"k": [g]}, budget=100)
+        self.assertEqual(picks, {})
+        r.observe("k", {"diagnosis": "unresolved", "evidence": {}})
+        r.observe("k", {"diagnosis": "unresolved", "evidence": {}})
+        picks, _ = r.select_joint({"k": [g]}, budget=100)
+        self.assertEqual(picks["k"]["operation"], "spawn-experimental")
