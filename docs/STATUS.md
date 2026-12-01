@@ -46,6 +46,7 @@ Verdict: development alongside intent, currently not worth its
 compute; the V(m|s,g) selector is the P2 design target.
 Analytical round (doc 28): break-even/myopic-gate/coverage derivations with numeric checks, Pareto comparison, M0 preservation rules; protocol still unfrozen.
 Goal-0 priority (doc 35, candidate): endogenous goal formation ahead of M1; G0–G4 ladder with G1 baseline and G2 target; reactive-only scope; no implementation, no freeze.
+Goal-0 pressure test (doc 36): explanation format with predictions/contradictions; belief/action split; measured identifiability with named overlaps; activation trade-offs quantified; headroom sweep (h=2.0 reaches 0.977, not 0.99); infeasibility rule; G2/G3 boundary. Verdict: CONDITIONALLY READY — freeze vote needs parameter decisions only.
 Observatory round (doc 23 records the minimal-origin hypothesis,
 review only): stale "not implemented" text corrected to
 engine-capable-but-unwired vs truly absent (net spawning); Intent-0
