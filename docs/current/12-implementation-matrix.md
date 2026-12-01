@@ -34,7 +34,7 @@ observatory shows what it does; governance keeps it bounded.
 | -- | ----------- | ---------- | ------ |
 | E0 | Unified cell/edge/resource/lifecycle state + contracts | — | specified |
 | E1 | Transactional birth, dormancy, wake, retirement | E0 | dormancy/wake/retire integrated + tested; birth specified |
-| E2 | Dynamic discovery, formation, redirect, prune, reactivate | E1 | specified |
+| E2 | Dynamic discovery, formation, redirect, prune, reactivate | E1 | integrated + tested (dynamic edge_mode: capped proposals, streak retirement, reactivation; FIXED_GRAPH retained as baseline) |
 | E3 | General learned composition / representation exchange | E2, 1B-C | specified |
 | E4 | Peer teaching, knowledge transfer | E3 | specified |
 | E5 | Internal rewiring, growth/contraction (value-gated) | E0 | growth-on-value implemented behind flag + tested; rewiring specified |

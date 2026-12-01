@@ -47,7 +47,7 @@ WORK = ROOT / ".observatory"
 DB_PATH = WORK / "live.db"
 CKPT_DIR = WORK / "checkpoints"
 DEMO_SEED_START = 1001
-HISTORY_CAP = 300
+HISTORY_CAP = 1200
 
 
 def _guard_seed(seed):
