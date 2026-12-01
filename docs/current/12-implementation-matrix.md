@@ -52,6 +52,20 @@ specified · implemented · integrated · supported · contradicted ·
 qualified. A row moves right only on evidence; implementation alone
 never implies support.
 
+## Evolutionary extensions (DeepMind synthesis, doc 14)
+
+| ID | Deliverable | Depends on | Status |
+| -- | ----------- | ---------- | ------ |
+| X1 | Evaluation cascades (stage-0 dedupe + funnel accounting) | E2 | integrated + tested |
+| X2 | Lineage archives (journal query accessor, growth parentage) | E0 | integrated + tested |
+| X3 | Contextual inheritance without homogenization | E4 | specified, guardrail defined |
+| X4 | Adaptive curriculum from competence gaps | E8 | specified |
+| X5 | Policy search (restricted representation, offline only) | meta | specified, excluded from runtime |
+
+See `14-evolutionary-development-synthesis.md` for the
+source-grounded mapping. Unrestricted code self-modification is
+excluded from the runtime by decision, not deferred by schedule.
+
 ## Research findings (1B-C, 4 replicates, MEASURE only)
 
 - Routing complementarity: contradicted as a general property of

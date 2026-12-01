@@ -295,21 +295,28 @@ class Forest:
     def _propose_new(self):
         """Propose up to DISCOVERY_PER_CYCLE untried pairs (E2).
 
-        Redirect is retire-then-propose, not a separate operation:
-        retired ids are never re-proposed. Each candidate pays the
-        standard reserve-then-charge price in the loop below.
+        This is cascade stage 0: structural dedupe costs nothing and
+        runs before any reservation. Redirect is retire-then-propose,
+        not a separate operation: retired ids are never re-proposed.
+        Each surviving candidate pays the standard reserve-then-charge
+        price in the loop below. One summary event per cycle keeps the
+        funnel auditable without journal spam.
         """
-        made = 0
+        made = skipped = 0
         while self._discovery and made < DISCOVERY_PER_CYCLE:
             eid = self._discovery.pop(0)
             if eid in self.edges or eid in self._retired:
+                skipped += 1
                 continue
             m = re.match(r"e(.+)->(.+)", eid)
             src, tgt = m.group(1), m.group(2)
             self.edges[eid] = EdgeAdapter(
                 eid, src, tgt, seed=edge_seed(self.cycle, eid))
-            self._journal("edge-proposed", edge=eid)
             made += 1
+        if made or skipped:
+            self._journal("edge-discovery", proposed=made,
+                          skipped=skipped,
+                          remaining=len(self._discovery))
 
     def _journal(self, event, **fields):
         with self.store.transaction():
@@ -383,7 +390,8 @@ class Forest:
                     # non-finite values into the strict-JSON store.
                     e.evidence = {"diverged": True}
                     self._journal("edge-divergent", edge=e.id,
-                                  reason="non-finite-held-probe-loss")
+                                  reason="non-finite-held-probe-loss",
+                                  flops=int(reserved))
                     continue
             finally:
                 # Completed work is charged even when the candidate is
@@ -462,7 +470,8 @@ class Forest:
                 self._to_dormant(e)
                 e.evidence = {"diverged": True}
                 self._journal("edge-divergent", edge=e.id,
-                              reason="non-finite-revalidation-loss")
+                              reason="non-finite-revalidation-loss",
+                              flops=int(reserved))
                 return
             self._stale.setdefault(e.id, []).append(z_pr)
             self._stale[e.id] = self._stale[e.id][-2:]
@@ -542,7 +551,8 @@ class Forest:
             # allocation state stays untouched; the work stays charged.
             net.restore(snap)
             self._journal("slot-divergent", net=net.id,
-                          reason="non-finite-held-probe-loss")
+                          reason="non-finite-held-probe-loss",
+                          flops=int(cost["flops"]))
             return 0.0, False, True
         improved = after < before
         young = net.experience < 3 * len(train) * self.epochs
@@ -668,6 +678,7 @@ class Forest:
                                      net.id, "grow-cell")
                 self._journal("grown", net=net.id, before=before,
                               after=after_grow, control=after_ctrl,
+                              hidden_before=snap0["n_hidden"],
                               hidden=net.n_hidden)
             elif after_ctrl < before:
                 self._journal("growth-control-kept", net=net.id,
@@ -679,6 +690,25 @@ class Forest:
                               grown=after_grow, control=after_ctrl)
 
     # -- label-blind deployment routing --------------------------------
+    def history_for(self, entity_id):
+        """Evolutionary-archive accessor (X2): every journaled event
+        mentioning this cell or edge id, in seq order. The journal
+        already stores lineage, evidence, costs, and verdicts; this
+        makes it readable without changing what is stored.
+        """
+        import json
+        out = []
+        rows = self.store.db.execute(
+            "SELECT body FROM events ORDER BY seq").fetchall()
+        for (body,) in rows:
+            try:
+                rec = json.loads(body)
+            except ValueError:
+                continue
+            if rec.get("edge") == entity_id or rec.get("net") == entity_id:
+                out.append(rec)
+        return out
+
     def deploy_choice(self, regime=None):
         """Pick ONE net using validation evidence only -- never targets.
 

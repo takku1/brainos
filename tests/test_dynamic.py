@@ -46,13 +46,14 @@ class DiscoveryTest(unittest.TestCase):
         train, probe = block(f)
         f.run_custom_cycle(train, probe)
         f.run_custom_cycle(train, probe)
-        fixed = {"e%s->%s" % (s, j)
+        fixed = {"en%d->n%d" % (s, j)
                  for j, srcs in FIXED_GRAPH(3).items() for s in srcs}
         novel = [eid for eid in f.edges if eid not in fixed]
         self.assertTrue(novel, "dynamic mode must try non-fixed pairs")
-        # every proposal paid the standard candidate price
+        # cascade stage 0: one summary event, not per-proposal spam
         kinds = [r["kind"] for r in self._events(store)]
-        self.assertIn("edge-proposed", kinds)
+        self.assertIn("edge-discovery", kinds)
+        self.assertNotIn("edge-proposed", kinds)
         store.close()
 
     def test_fixed_modes_unaffected(self):
@@ -128,6 +129,28 @@ class RetirementTest(unittest.TestCase):
         import json
         return [json.loads(b) for (b,) in
                 store.db.execute("SELECT body FROM events").fetchall()]
+
+
+class LineageTest(unittest.TestCase):
+    def test_history_for_returns_verdict_chain(self):
+        f, store = make_dynamic()
+        train, probe = block(f)
+        for _ in range(3):
+            f.run_custom_cycle(train, probe)
+        eid = sorted(f.edges)[0]
+        hist = f.history_for(eid)
+        self.assertTrue(hist)
+        kinds = {r["kind"] for r in hist}
+        self.assertTrue(kinds <= {"edge-discovery", "edge-promoted",
+                                  "edge-dormant", "edge-retained",
+                                  "edge-demoted", "edge-divergent",
+                                  "edge-retired", "edge-skipped-budget",
+                                  "edge-proposed"})
+        for r in hist:
+            self.assertEqual(r.get("edge"), eid)
+        # unknown entities have empty lineage, not an error
+        self.assertEqual(f.history_for("enone->nnone"), [])
+        store.close()
 
 
 class ReactivationTest(unittest.TestCase):
