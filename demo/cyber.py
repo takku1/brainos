@@ -136,9 +136,12 @@ def soc_block(snap):
             "id": n.get("id"),
             # No predefined role/goal: formed identity is observed.
             "formed_identity": ident,
-            "goal": ("formed: " + ident["description"]
-                     if ident["state"] == "formed"
-                     else "not yet formed (blank node)"),
+            # Objective = what the node is working toward (doc 72):
+            # known for blank nodes too; identity is reported apart.
+            "goal": ((n.get("operational") or {}).get("objective")
+                     or "detect the %s campaign" % regime),
+            "contribution": (n.get("operational") or {}).get(
+                "contribution"),
             "intent": intent,
             "detection": d, "mse": n.get("mse"),
             "status": n.get("status"), "idle_cycles": n.get("idle_cycles"),
@@ -147,9 +150,10 @@ def soc_block(snap):
     diag = (snap.get("telemetry") or {}).get("diagnostics") or []
     return {
         "purpose": "protect the simulated estate (organisational goal)",
-        "terminology": "goal = what a node is for (enduring purpose); "
-                       "intent = actions it selects now to pursue it "
-                       "(train, execute, send, request)",
+        "terminology": "purpose = why the SOC exists; objective = "
+                       "what a sensor is working toward; actions = "
+                       "what it does now; contribution = measured "
+                       "value (doc 72)",
         "scenario": "simulated estate — demo translation of measured "
                     "probe error; not a real-world detection claim",
         "regime": regime, "tactic": intel["tactic"],

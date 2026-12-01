@@ -282,6 +282,13 @@ class ReadoutsMixin:
             "store_records": self._store_counts(),
         }
         intent_block = self._intent_block(regime)
+        # Per-cell operational record (doc 72): purpose, objective,
+        # current action and measured contribution, for every env.
+        OPV.attach(nets, self.env_name, regime,
+                   competence=(self.science or {}).get("competence"),
+                   tactics=({r: v["tactic"] for r, v in CY.INTEL.items()}
+                            if self.env_name == "cyber" else None),
+                   operator_intent=(intent_block or {}).get("objective"))
         strip = {"cycle": f.cycle, "regime": regime,
                  "avg_mse": metrics["avg_mse"],
                  "active": metrics["active_edges"],

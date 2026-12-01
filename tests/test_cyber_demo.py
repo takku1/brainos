@@ -56,9 +56,11 @@ class CyberEnvTest(unittest.TestCase):
         self.assertNotIn("role", soc["sensors"][0])
         self.assertEqual(soc["sensors"][0]["formed_identity"]["state"],
                          "blank")
-        self.assertIn("not yet formed", soc["sensors"][0]["goal"])
+        # Blank identity, known objective (doc 72): the goal column
+        # says what the node works toward, never "not yet formed".
+        self.assertTrue(soc["sensors"][0]["goal"].startswith("detect the "))
         self.assertTrue(soc["sensors"][0]["intent"])
-        self.assertIn("goal", soc["terminology"])
+        self.assertIn("objective", soc["terminology"])
         self.assertIn("not a real-world", soc["scenario"])
         self.assertIsNone(CY.soc_block({"env": "seasons"}))
         snap["metrics"]["avg_mse"] = None

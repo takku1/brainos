@@ -96,6 +96,12 @@ and seals 9021/9022 stay out of any tuning.
   graduates unscheduled. VOI gate untested here; ~3 false
   invalidations per seed.
 
+- Operational record (doc 72): every cell now reports purpose,
+  objective, current action (with selector) and measured
+  contribution, in core (`ecology/operational.py`) and the
+  observatory. "Intent" is reserved for self-selected objectives;
+  forest cells have none yet (scheduler-driven).
+
 ## Unresolved Questions
 
 1. Goal-0: G2 beats G1 and random on formation (doc 56), but

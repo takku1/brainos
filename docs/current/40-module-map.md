@@ -38,6 +38,7 @@ expenditure; journal events are never deleted. See docs 08/09.
 | [development.py](../../src/brainos/kernel/development.py) | Unified `spending()` interface for all developmental mutations | `spending` |
 | [valuation.py](../../src/brainos/ecology/valuation.py) | Folded-in economics (pure helpers, no state) | `marginal_gain`, `voi_net`, `GainPerCost`, `ThompsonSunlight` |
 | [complement.py](../../src/brainos/ecology/complement.py) | Measurement apparatus: routing/compositional/developmental indices | `complementarity_index`, `compositional_index`, `developmental_index`, `task_affinity`, `lookahead_affinity` |
+| [operational.py](../../src/brainos/ecology/operational.py) | Per-cell operational record: purpose, objective, action + selector, measured contribution (doc 72) | `record`, `competence_leads`, `contribution_from_competence`, `contribution_from_share` |
 | [seasons.py](../../src/brainos/ecology/seasons.py) | Seasonal environment: stationary, shifts, recurrences | `Seasons`, `g1`, `g2` |
 | [controls.py](../../src/brainos/ecology/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
 
@@ -68,6 +69,7 @@ of the protocol, not a courtesy — do not weaken it.
 | [demo/intent01.py](../../demo/intent01.py) | Intent-0.1 attribution: `--mode frontier\|ablation\|diagnose` |
 | [demo/observatory_server.py](../../demo/observatory_server.py) | Live observatory server (stdlib only): config, `Engine` core (run lifecycle, stepping, controls), HTTP handler, main loop (~900 lines) |
 | [demo/observatory/](../../demo/observatory/) | `Engine` mixins: `devops` (governed structural ops, consolidation, created-child training, tasks), `intent` (live intent loop), `readouts` (snapshot, science, journal tail, cell detail), `persistence` (checkpoints, quarantine, replay), `_shared` (imports + helpers) |
+| [demo/operational.py](../../demo/operational.py) | Observatory wording for the per-cell operational record: env purposes, cyber objective phrasing, status descriptions (doc 72) |
 | [demo/observatory.html](../../demo/observatory.html) | Observatory front-end |
 | [demo/visualizer.py](../../demo/visualizer.py) | Tiny forest visualizer (throwaway) |
 | [demo/_provenance.py](../../demo/_provenance.py) | Asserts runners import this repo's `src`, not an installed copy |

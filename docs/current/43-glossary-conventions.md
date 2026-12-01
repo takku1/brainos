@@ -35,7 +35,12 @@ justification.
 | Forest | A population of cells + edges under one governed budget. |
 | Sunlight | Compute allocated from a capped budget; earned by marginal productivity, never by confidence alone. |
 | Regime / season | A recurring distribution context (`Seasons`; Intent-0: steady/surge/retarget/volatile/flash-crowd). |
-| Intent | A declared outcome with targets, constraints, budget, horizon — never a procedure (doc 21). |
+| Purpose | Why the organism exists; set by the environment or operator (doc 72). |
+| Objective | The outcome a cell is working toward: its training loss on the stream it is fed (doc 72). |
+| Intent (operator) | A declared outcome with targets, constraints, budget, horizon — never a procedure (doc 21). A purpose for the organism. |
+| Intent (cell) | A *self-selected* objective; null while the scheduler chooses a cell's actions (docs 58, 72). |
+| Action | The operation a cell executes now, with who selected it (cell / scheduler / operator). |
+| Contribution | Measured marginal value to the purpose: measured / not yet measured / not measured — states of the instrument, never of the cell (doc 72). |
 | Developmental operation | Any mutation that changes capability: edge formation, growth, teaching, dormancy, retirement. All priced, all journaled. |
 
 ## Measurement terms

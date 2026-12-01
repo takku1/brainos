@@ -33,6 +33,7 @@ from brainos.kernel.store import Store  # noqa: E402
 import intent0_env as ienv  # noqa: E402  (demo-local, side-effect free)
 import telemetry as T  # noqa: E402  (demo-local telemetry overhaul)
 import cyber as CY  # noqa: E402  (demo-only SOC translation)
+import operational as OPV  # noqa: E402  (per-cell record wording, doc 72)
 from cyber_env import CyberSeasons  # noqa: E402  (demo-only scenario)
 from division import DivisionController  # noqa: E402  (demo-only)
 import tasks as TSK  # noqa: E402  (demo-only task learning)

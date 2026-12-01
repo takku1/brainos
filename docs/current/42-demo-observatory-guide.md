@@ -67,3 +67,16 @@ interface, this doc is not. Stdlib only — no install step beyond
 - Not a deployment path: no auth, no hardening, operator-local.
 - Not a place to add package features: mechanisms land in
   `src/brainos` behind experimental flags first (doc 12 rule).
+
+## Reading a cell (doc 72)
+
+Click a node: the CELL panel's **WHAT THIS CELL IS DOING** block
+shows the organism's purpose, the cell's objective (its training
+loss on the current stream; in CYBER SOC, "detect the <campaign>
+campaign"), what it is doing now and who chose that (the
+scheduler, for forest cells), and its contribution. Contribution is
+*measured* (seasons where it is population-best, or deployment
+share under an operator objective), *not yet measured*, or *not
+measured*. Those words describe the instrument, never the cell.
+The CYBER SOC table shows the same objective, actions and
+contribution per sensor; formed identity stays its own column.
