@@ -1,0 +1,86 @@
+# Module Map — `src/brainos` and `demo/`
+
+One package, stdlib only, Python ≥3.12. Kernel (governance) and
+ecology (learning) are deliberately separate layers: ecology code
+may never bypass kernel accounting.
+
+## Kernel (trusted; never learned, never self-modified)
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [contracts.py](../../src/brainos/contracts.py) | Errors, canonical encoding, ids, resource vectors | `Refused`, `encode`, `digest`, `uid` |
+| [store.py](../../src/brainos/store.py) | Durable records + hash-linked journal + effect reconciliation | `Store` |
+| [authority.py](../../src/brainos/authority.py) | Operation-bound permits + epoch control; never executes payloads | `Scope`, `Authority` |
+| [resources.py](../../src/brainos/resources.py) | Budgets as sunlight: holds, charges, releases under caps | `Budgets` |
+| [runtime.py](../../src/brainos/runtime.py) | Composition root: wires kernel + ecology, `open_forest` | `Runtime` |
+| [scheduler.py](../../src/brainos/scheduler.py) | Async scheduler: many clocks, one budget, no blocking | `Scheduler` |
+| [medium.py](../../src/brainos/medium.py) | Two planes, one object: semantic streams vs regulatory gain | `Medium` |
+
+Invariant: reserve-before-compute everywhere; rollback keeps
+expenditure; journal events are never deleted. See docs 08/09.
+
+## Ecology (learned; evidence-gated)
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [cell.py](../../src/brainos/cell.py) | Single execution primitive: persistent state, native period | `Cell` |
+| [nets.py](../../src/brainos/nets.py) | Trainable micronets that discover specialization | `TinyNet`, `mask_pull` |
+| [forest.py](../../src/brainos/forest.py) | Population + learned consultation (1B, repaired in 1B-R) | `Forest`, `run_arm` |
+| [edges.py](../../src/brainos/edges.py) | Learned edges: consultation without imitation (a·z+b, receiver w) | `EdgeAdapter`, `FIXED_GRAPH` |
+| [gating.py](../../src/brainos/gating.py) | Promotion gate: must beat no-edge and shuffled baselines by margin | `gate_decision`, `gate_verdict` |
+| [lifecycle.py](../../src/brainos/lifecycle.py) | Contribution-aware development, not survival-of-fittest | `Lifecycle` |
+| [topology.py](../../src/brainos/topology.py) | Stable edge identity; dynamic discovery bounds (E2) | `edge_seed` |
+| [development.py](../../src/brainos/development.py) | Unified `spending()` interface for all developmental mutations | `spending` |
+| [valuation.py](../../src/brainos/valuation.py) | Folded-in economics (pure helpers, no state) | `marginal_gain`, `voi_net`, `GainPerCost`, `ThompsonSunlight` |
+| [complement.py](../../src/brainos/complement.py) | Measurement apparatus: routing/compositional/developmental indices | `complementarity_index`, `compositional_index`, `developmental_index` |
+| [seasons.py](../../src/brainos/seasons.py) | Seasonal environment: stationary, shifts, recurrences | `Seasons`, `g1`, `g2` |
+| [controls.py](../../src/brainos/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
+
+## Experiment runners (thin; each cites its prereg)
+
+| Runner | Protocol | Output |
+| --- | --- | --- |
+| [exp1a.py](../../src/brainos/exp1a.py) | Doc 04 (1A) | `results/forest-1a/` |
+| [exp1b.py](../../src/brainos/exp1b.py) | Doc 06 (1B) | `results/forest-1b/` |
+| [exp1br.py](../../src/brainos/exp1br.py) | Doc 08 (1B-R) | `results/forest-1br/` |
+| [exp1bc.py](../../src/brainos/exp1bc.py) | Doc 11 (1B-C) | `results/forest-1bc/` |
+| [exp1e.py](../../src/brainos/exp1e.py) | Doc 16 (E3) | `results/forest-1e3/` |
+| [exp1f.py](../../src/brainos/exp1f.py) | Doc 18 (E4) | `results/forest-1f/` |
+
+Runners must refuse QUAL seeds for training. That refusal is part
+of the protocol, not a courtesy — do not weaken it.
+
+## Demo (experiment code, NOT the package)
+
+`src/` is untouched by Intent-0/Goal-0 demo work by design.
+
+| File | Role |
+| --- | --- |
+| [demo/intent0_env.py](../../demo/intent0_env.py) | Deterministic service-demand environment; sha256-seeded streams |
+| [demo/intent0.py](../../demo/intent0.py) | Intent-0 closed loop: arms A–E, permit/budget-gated actions |
+| [demo/intent01.py](../../demo/intent01.py) | Intent-0.1 attribution: `--mode frontier\|ablation\|diagnose` |
+| [demo/observatory_server.py](../../demo/observatory_server.py) | Live observatory server (stdlib only, ~1600 lines) |
+| [demo/observatory.html](../../demo/observatory.html) | Observatory front-end |
+| [demo/visualizer.py](../../demo/visualizer.py) | Tiny forest visualizer (throwaway) |
+| [demo/_provenance.py](../../demo/_provenance.py) | Asserts runners import this repo's `src`, not an installed copy |
+| [demo/probe_budget.py](../../demo/probe_budget.py) | Probe-budget utility |
+
+## Dependency direction
+
+```text
+demo/*  ──►  src/brainos (via _provenance check)
+runners ──►  forest ──► nets, edges, gating, lifecycle, valuation
+forest  ──►  runtime ──► store, authority, resources, scheduler
+everything ──► contracts
+```
+
+No reverse arrows. If a change needs one, it is an architecture
+decision: record it in [03 Alternatives](03-alternatives.md) first.
+
+## Where to add things
+
+- New mechanism → ecology module + experimental flag + prereg doc.
+- New environment → `controls.py`-style class with analytic bounds.
+- New metric → `complement.py` with a synthetic positive/negative
+  control pair (see doc 11 §A) before any forest claim uses it.
+- New runner → `exp*.py` citing its frozen protocol in the docstring.

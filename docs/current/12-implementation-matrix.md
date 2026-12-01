@@ -68,6 +68,17 @@ See `14-evolutionary-development-synthesis.md` for the
 source-grounded mapping. Unrestricted code self-modification is
 excluded from the runtime by decision, not deferred by schedule.
 
+## Goal track (docs 35–37, added 2026-12-01)
+
+| ID | Deliverable | Depends on | Status |
+| -- | ----------- | ---------- | ------ |
+| G0 | Goal-0 v1 frozen protocol (48 episodes, G0/G1/G2/random/oracle arms, seals 9021/9022) | docs 35, 36 | **frozen** (doc 37); implementation not started |
+| G1 | Masked-view representation exchange (E3 follow-up) | E3 | specified; consult-view harness semantics open |
+| G2 | `V(m\|s,g)` intent-value selector vs local triggers | G0 outcome | design target only (docs 22, 34, 45) |
+
+Relational learning (doc 38, formerly the duplicate doc 30) and
+the ranked follow-up list live in `45-research-frontier.md`.
+
 ## Research findings (1B-C, 4 replicates, MEASURE only)
 
 - Routing complementarity: contradicted as a general property of

@@ -1,0 +1,115 @@
+# BrainOS Documentation Index
+
+Start here. [STATUS](../STATUS.md) is the single source of truth for
+project state; this index is the map of everything else.
+
+## How to read this tree
+
+| If you want | Read |
+| --- | --- |
+| Current state, next step | [STATUS](../STATUS.md) |
+| System design in one pass | [01 Architecture](01-architecture.md), [02 Slices](02-slices.md) |
+| What was tried and ruled out | [03 Alternatives](03-alternatives.md) |
+| Every experiment, in order | Tracks A–E below |
+| Code layout | [40 Module map](40-module-map.md) |
+| Evidence files on disk | [41 Results catalog](41-results-catalog.md) |
+| Run the live demo | [42 Demo & observatory guide](42-demo-observatory-guide.md) |
+| Terms, seeds, verdict words | [43 Glossary & conventions](43-glossary-conventions.md) |
+| Contribute / add an experiment | [44 Developer guide](44-developer-guide.md) |
+| Open questions & literature | [45 Research frontier](45-research-frontier.md), [38 Relational track](38-relational-learning-track.md) |
+
+## Rules that govern all docs
+
+- **Frozen means frozen.** Preregistrations (04, 06, 08, 11, 16, 18,
+  21, 22, 37) are never edited after freezing; corrections go in a
+  new numbered doc that cites them.
+- **Implemented ≠ certified.** A mechanism exists in code long before
+  evidence supports it. See the status key in
+  [12 Implementation matrix](12-implementation-matrix.md).
+- **QUAL seeds stay sealed** (903/904 forest; 9001/9002, 9011/9012
+  intent; 9021/9022 Goal-0). MEASURE seeds are for analysis only.
+- Numbering is chronological, not topical. Renumbering would break
+  citations, so gaps and the one historical duplicate are explained
+  here, not fixed by renaming frozen files.
+
+## Track A — Forest ecology (slices 1A–1B-C)
+
+| Doc | Kind | One-line verdict |
+| --- | --- | --- |
+| [01](01-architecture.md) | Design | Cells + learned edges + valuation; two planes, never merged |
+| [02](02-slices.md) | Plan | Vertical slices with falsifiable gates; stop on red |
+| [03](03-alternatives.md) | Decision log | Precision-as-currency, codebooks, homology: rejected with reasons |
+| [04](04-prereg.md) | Prereg (frozen) | Slice-1A: 8 micronets, arms A/C/F0 |
+| [05](05-evidence-1a.md) | Evidence | H1–H5 supported; monolith forgets (1.39×), F0 does not |
+| [06](06-prereg-1b.md) | Prereg (frozen) | Learned edges: does consultation help? |
+| [07](07-evidence-1b.md) | Evidence | Refuted for output-mixing; gate too permissive |
+| [08](08-prereg-1br.md) | Prereg (frozen) | 1B-R: evaluation & governance repair (8 fixes) |
+| [09](09-evidence-1br.md) | Evidence | 1B claims survive on honest deploy metric; edges still ≈0 |
+| [10](10-structural-plasticity-proposal.md) | Proposal | Learn what/how/with whom/when to compute; proposal only |
+| [11](11-prereg-1bc.md) | Prereg (frozen) | 1B-C: conditions for complementarity (5 control envs) |
+| [12](12-implementation-matrix.md) | Living matrix | E0–E9, X1–X7 milestones and research findings |
+| [13](13-evidence-1bc.md) | Evidence | All 5 envs FAIL four-gate rule; diversity is imposed, not discovered |
+| [14](14-evolutionary-development-synthesis.md) | Research | DeepMind mechanisms mapped to BrainOS joints |
+| [15](15-dynamic-churn-note.md) | Note | Gate retires product edges, retains overlap — not uniformly harsh |
+
+## Track B — Composition & teaching (E3/E4)
+
+| Doc | Kind | One-line verdict |
+| --- | --- | --- |
+| [16](16-prereg-e3.md) | Prereg (frozen) | Bilinear composition J(x,m) vs additive consult |
+| [17](17-evidence-e3.md) | Evidence | Mechanism unit-verified; all 4 gates FAIL under full views |
+| [18](18-prereg-e4.md) | Prereg (frozen) | Peer teaching by distillation, matched control |
+| [19](19-evidence-e4.md) | Evidence | Conditional pass: 14/20 taught under asymmetry, 0 under symmetry |
+
+## Track C — Intent & minimal origin
+
+| Doc | Kind | One-line verdict |
+| --- | --- | --- |
+| [20](20-intent-0-proposal.md) | Proposal | Goal-to-action loop, no LLM bolt-on |
+| [21](21-prereg-intent0.md) | Prereg (frozen) | Availability ≥0.99 under demand shifts; arms A–E |
+| [22](22-prereg-intent01.md) | Prereg (frozen) | Intent-0.1: is development intent-directed? |
+| [23](23-minimal-origin-hypothesis.md) | Hypothesis | Start from one competent cell; additions must earn their keep |
+| [24](24-minimal-origin-design.md) | Design | Freedom ladder M0→M1+; unfrozen |
+| [25](25-minimal-origin-cold-start.md) | Review | Probe vs deploy gates; UNKNOWN is a state |
+| [26](26-minimal-origin-v3.md) | Design v3 | Admissibility first; merit never invented at E0 |
+| [27](27-prereg-m1-candidate.md) | Prereg candidate | When is updating worth its cost? (M0/M1 arms) |
+| [28](28-analytical-foundations.md) | Derivations | Break-even p<0.667; coverage & Pareto results |
+| [29](29-correctness-objective-pass.md) | Pressure test | Availability-only objective is degenerate (max-alloc = 0.997–1.0) |
+| [30](30-m1-execution.md) | Engineering | Op-count audit; decision machinery priced honestly |
+| [37](37-goal-zero-protocol.md) | **Protocol (frozen)** | Goal-0 v1: G0–G2 arms, 48 episodes, seeds 9021/9022 |
+
+> Intent-0/0.1 headline evidence lives in [STATUS](../STATUS.md) and
+> [41 Results catalog](41-results-catalog.md): monolith C wins at
+> ~88k flops (~0.87 held-out); developmental E needs 4M+ for 0.80–0.84.
+
+## Track D — Motivation, synthesis & open research
+
+| Doc | Kind | One-line verdict |
+| --- | --- | --- |
+| [31](31-demand-driven-synthesis.md) | Research | Impasse-driven development; three-space model (hypothesis) |
+| [32](32-hierarchical-motivation.md) | Hypothesis | Purpose→strategy→goals→tasks; replaceability principle |
+| [33](33-motivation-hierarchy-extension.md) | Research | Seven functions mapped; goal formation is the largest gap |
+| [34](34-unified-synthesis.md) | Synthesis | Consolidated direction from docs 20–33 |
+| [35](35-goal-zero-design.md) | Design candidate | Endogenous goal formation, G0–G4 ladder |
+| [36](36-goal-zero-pressure-test.md) | Review | Explanation format; conditionally ready to freeze |
+| [38](38-relational-learning-track.md) | Research (open) | Information economics of cooperation; textbook glossary |
+| [45](45-research-frontier.md) | Research map | External literature vs BrainOS gaps, ranked follow-ups |
+
+## Track E — Engineering references (new, living)
+
+| Doc | Kind |
+| --- | --- |
+| [40 Module map](40-module-map.md) | Every `src/brainos` module: role, key symbols, tests |
+| [41 Results catalog](41-results-catalog.md) | Every `results/` artifact → doc, verdict, reuse rules |
+| [42 Demo & observatory guide](42-demo-observatory-guide.md) | Run, read, and not corrupt the live demo |
+| [43 Glossary & conventions](43-glossary-conventions.md) | Terms, seed discipline, cost model, verdict states |
+| [44 Developer guide](44-developer-guide.md) | Setup, test, prereg workflow, doc lifecycle |
+
+## Archive policy
+
+Superseded docs move to `docs/archive/YYYY-MM-DD-<reason>/` and
+STATUS is updated in the same change. Nothing is archived yet:
+every numbered doc above is cited by a later doc or a frozen
+protocol. Candidates for future archiving once Goal-0 evidence
+lands: 24–26 (superseded by 35–37) — keep until then, because
+37 cites the chain.

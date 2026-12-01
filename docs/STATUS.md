@@ -58,6 +58,14 @@ deprioritizes it), solo probe competitive, lift 0 on edges, no
 retirement path wired in the live loop. Timeline split into
 synchronized lanes; feed aggregates consultation chatter and labels
 every developmental decision with its scheduled/local trigger.
+Goal-0 protocol v1 FROZEN (doc 37, 2026-12-01): 48 balanced
+episodes, G0/G1/G2/random/oracle arms, fresh seals 9021/9022,
+split formation/resolution verdicts. This is now the next
+implementation target; M1 stays candidate (doc 27) behind it.
+Relational learning track renumbered 30→38 in the docs overhaul
+(it was an uncommitted duplicate 30); docs 00/40–45 added:
+index, module map, results catalog, demo guide, glossary,
+developer guide, research frontier. Start at docs/current/00-index.md.
 
 ## Architecture Summary
 

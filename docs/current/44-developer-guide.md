@@ -1,0 +1,83 @@
+# Developer Guide
+
+## Setup
+
+```powershell
+py -3 -m pip install -e . --no-build-isolation
+py -3 -m unittest discover -s tests -v   # 159 tests, ~37 s, all green at last check
+```
+
+Python ≥3.12, stdlib only. No torch, no network, no arbitrary-code
+execution in the kernel. If `python` resolves to the Microsoft
+Store shim on Windows, use `py -3` everywhere (as above).
+
+## Test map (21 files, `tests/`)
+
+| Area | Files | Guards |
+| --- | --- | --- |
+| Kernel | `test_kernel`, `test_transactions`, `test_runtime`, `test_numeric_state` | Conservation, rollback-keeps-spend, journal integrity |
+| Ecology | `test_forest`, `test_growth`, `test_edges`, `test_lifecycle`, `test_reclaim`, `test_reconcile` | Gates, growth-on-value, lifecycle transitions |
+| Slices | `test_1bc`, `test_1br`, `test_adne`, `test_compose`, `test_dynamic`, `test_teach` | Frozen-protocol mechanics (not verdicts) |
+| Intent/demo | `test_intent0`, `test_intent01`, `test_demo_config`, `test_observatory_http`, `test_observatory_intent` | Permit/budget gating, held-out trains nothing, HTTP surface |
+| Failure semantics | (in kernel suites) | Refusals, unbatched teach/growth, live cap re-reads |
+
+Run the touched area's files before the full suite; run the full
+suite before calling any change done. A failing existing test is a
+contract to satisfy, not an obstacle to skip.
+
+## Adding an experiment (the only supported workflow)
+
+1. **Write the prereg first.** Arms, environments, seed pools,
+   gates, stop rule, cost accounting. Number it next in sequence.
+   The moment it is agreed, it is frozen — including by you.
+2. **Add the runner** as `src/brainos/exp*.py` (or `demo/` if it is
+   demo-only by design, and say why in the docstring). The runner
+   cites its prereg and refuses sealed seeds for training.
+3. **Add tests for mechanics**, not for the hoped-for verdict:
+   gates fire both ways, refusals roll back, budgets conserve.
+4. **Run on MEASURE/TRAIN only.** Write results to a new
+   `results/<slice>/` directory.
+5. **Write the evidence doc** with deploy-first numbers, oracle
+   labeled as a bound, and negative results in place.
+6. **Update in the same change:** [00 Index](00-index.md),
+   [41 Results catalog](41-results-catalog.md),
+   [12 Implementation matrix](12-implementation-matrix.md) if a
+   milestone moved, and [STATUS](../STATUS.md).
+
+Skipping step 1 is how unverifiable claims happen. The repo's
+history (1B → 1B-R repair) is the worked example of why.
+
+## Changing existing code
+
+- Kernel changes need a conservation/authority test that fails
+  without them. Ecology changes need a gate or control that could
+  have produced a negative verdict.
+- New mechanisms go behind an experimental flag and never
+  contaminate frozen comparisons (doc 12 standing rule).
+- Performance work (batching, indexing) must prove the scientific
+  budget is unchanged: same FLOPs, bit-identical evidence where
+  the protocol demands it (see the transaction-batching entry in
+  STATUS — 16.86 s → 2.69 s with Intent-0 evidence bit-identical).
+- Store hygiene: reclaim is explicit-only; journal rows are
+  append-only. Do not add inline deletion anywhere.
+
+## Documentation lifecycle
+
+- New doc → `docs/current/NN-*.md` + index row + STATUS if state
+  changed. (Standing rule: after ~10 significant file changes,
+  ask whether STATUS needs an update — this overhaul counts.)
+- Pivot → archive the superseded set to
+  `docs/archive/YYYY-MM-DD-<reason>/`, update STATUS, write the
+  replacement current docs. Do not edit archived or frozen files.
+- Contradiction between STATUS and code → flag it in STATUS in
+  the same change that discovers it; code is the source of truth
+  for behavior, STATUS for intent, frozen docs for protocols.
+
+## Git hygiene
+
+- `demo/.observatory/checkpoints/latest.json` churns by design;
+  leave it out of unrelated commits.
+- `results/**/*.db` are audit artifacts: commit deliberately or
+  not at all, never as a side effect.
+- Model payloads are external assets, never tracked (README rule;
+  `Z:\brainos-old` is the read-only 1.x archive, never imported).

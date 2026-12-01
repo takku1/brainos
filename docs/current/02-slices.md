@@ -4,6 +4,12 @@ Each slice is a vertical cut with a falsifiable gate. Stop on red.
 Forest ecology comes before embodiment: a failure must be
 attributable to one mechanism.
 
+> Execution status (2026-12-01): slices 0–1 executed as 1A/1B/1B-R/
+> 1B-C plus E3/E4 (docs 04–19); the intent line (docs 20–22) and
+> Goal-0 (doc 37, frozen, unimplemented) sit on top of slice 1.
+> Slices 2–5 below remain the long-range plan; per-slice verdicts
+> live in [00 Index](00-index.md), not here.
+
 ## 0 — Async substrate (built)
 
 Persistent cells, independent schedules, bounded queues, timestamped
