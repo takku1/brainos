@@ -66,7 +66,8 @@ of the protocol, not a courtesy — do not weaken it.
 | [demo/intent0_env.py](../../demo/intent0_env.py) | Deterministic service-demand environment; sha256-seeded streams |
 | [demo/intent0.py](../../demo/intent0.py) | Intent-0 closed loop: arms A–E, permit/budget-gated actions |
 | [demo/intent01.py](../../demo/intent01.py) | Intent-0.1 attribution: `--mode frontier\|ablation\|diagnose` |
-| [demo/observatory_server.py](../../demo/observatory_server.py) | Live observatory server (stdlib only, ~1600 lines) |
+| [demo/observatory_server.py](../../demo/observatory_server.py) | Live observatory server (stdlib only): config, `Engine` core (run lifecycle, stepping, controls), HTTP handler, main loop (~900 lines) |
+| [demo/observatory/](../../demo/observatory/) | `Engine` mixins: `devops` (governed structural ops, consolidation, created-child training, tasks), `intent` (live intent loop), `readouts` (snapshot, science, journal tail, cell detail), `persistence` (checkpoints, quarantine, replay), `_shared` (imports + helpers) |
 | [demo/observatory.html](../../demo/observatory.html) | Observatory front-end |
 | [demo/visualizer.py](../../demo/visualizer.py) | Tiny forest visualizer (throwaway) |
 | [demo/_provenance.py](../../demo/_provenance.py) | Asserts runners import this repo's `src`, not an installed copy |

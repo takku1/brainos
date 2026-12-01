@@ -1,0 +1,315 @@
+"""Checkpoint save/restore with quarantine of inconsistent data and journal replay.
+
+Mixin of observatory_server.Engine (split from the 2.2k-line
+monolith; behaviour unchanged). Uses engine state through self.
+"""
+from ._shared import *  # noqa: F401,F403
+from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
+                      _int, _num)
+
+
+class PersistenceMixin:
+    def _ckpt_path(self, name):
+        safe = "".join(c for c in name if c.isalnum() or c in "-_") or "x"
+        return self.ckpt_dir / (safe + ".json")
+
+    def _save_checkpoint(self, name):
+        f = self.forest
+        data = {"init": self._init_record(), "cycle": f.cycle,
+                "capacity": self.capacity, "spent_base": self.spent_base,
+                "edge_mode": f.edge_mode,
+                "measure_bid": f.measure_bid,
+                "measure_flops": f.measure_flops,
+                "regime_probe": f.regime_probe,
+                "regime_counts": f._regime_counts,
+                "stale": f._stale,
+                "gains": {"total_gain": f.gains.total_gain,
+                          "total_cost": f.gains.total_cost,
+                          "samples": f.gains.samples},
+                "rho": f.rho, "last_trained": f.last_trained,
+                "slot_counts": f.slot_counts, "probe": f.probe,
+                "pinned": self.pinned,
+                "sun": {"on": self.sun_on, "income": self.income,
+                        "cap": self.reserve_cap},
+                "life": self.life, "skip_tally": self.skip_tally,
+                "div_tally": self.div_tally,
+                "div_by_regime": self.div_by_regime,
+                "div_waste": self.div_waste,
+                "verdicts": self.verdicts,
+                "prev_snaps": self.prev_snaps,
+                "competence_history": self.competence_history[-HISTORY_CAP:],
+                "gov_counts": self.gov_counts,
+                "last_visit": self.last_visit,
+                "science": self.science,
+                "science_cycle": getattr(self, "science_cycle", None),
+                "lineage": list(self.division.lineage)
+                           if self.division else [],
+                "pruned": [a["id"] for a in self.devops.archive]
+                          if self.devops else [],
+                "nets": {n.id: n.snapshot() for n in f.nets},
+                "edges": {e.id: {"snap": e.snapshot(), "state": e.state,
+                                 "a": e.a, "b": e.b, "w": e.w,
+                                 "version": e.version, "sends": e.sends,
+                                 "flops": e.flops, "evidence": e.evidence,
+                                 "source": e.source, "target": e.target}
+                          for e in f.edges.values()},
+                "history": self.history[-HISTORY_CAP:],
+                "manifest": self.manifest,
+                "intent": ({k: v for k, v in self.intent.items()
+                            if k != "streams"}
+                           if self.intent is not None else None)}
+        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        self._ckpt_path(name).write_text(json.dumps(_clean(data)),
+                                         encoding="utf-8")
+
+    def _restore_checkpoint(self, name):
+        data = _clean(json.loads(self._ckpt_path(name).read_text(
+            encoding="utf-8")))
+        init = data["init"]
+        self.nets_n, self.hidden = init["nets"], init["hidden"]
+        self.capacity = data["capacity"]
+        self.seed_start = init["seed_start"]
+        self.edge_mode = init.get("edge_mode", "learned")
+        self.growth = init.get("growth", False)
+        env_name = init.get("env", "seasons")
+        if env_name not in ENVIRONMENTS:
+            env_name = "seasons"
+        self.store.close()
+        self._open_run(self.nets_n, self.hidden, self.capacity,
+                       self.seed_start, fresh_store=False,
+                       measure_bid=data.get("measure_bid"),
+                       edge_mode=self.edge_mode, growth=self.growth,
+                       env_name=env_name)
+        f = self.forest
+        f.measure_flops = _int(data.get("measure_flops", 0))
+        f.regime_probe = {
+            k: {nk: _num(nv, float("inf")) for nk, nv in v.items()}
+            for k, v in data.get("regime_probe", {}).items()}
+        f._regime_counts = {k: _int(v)
+                            for k, v in data.get("regime_counts", {}).items()}
+        f._stale = data.get("stale", {}) or {}
+        g = data.get("gains", {}) or {}
+        f.gains.total_gain = {k: _num(v)
+                              for k, v in g.get("total_gain", {}).items()}
+        f.gains.total_cost = {k: _num(v)
+                              for k, v in g.get("total_cost", {}).items()}
+        f.gains.samples = {k: _int(v)
+                           for k, v in g.get("samples", {}).items()}
+        nets_data = data.get("nets", {}) or {}
+        # Recreate divided children first (demo-side division): the
+        # base population was rebuilt at init size, children return
+        # via lineage, then every net restores its saved weights.
+        if self.division is not None:
+            from brainos.ecology.nets import TinyNet
+            for rec in data.get("lineage", []) or []:
+                cid = rec.get("child")
+                if cid in (data.get("pruned") or []):
+                    continue  # pruned nodes stay pruned after restore
+                if cid and cid not in f.by_id and cid in nets_data:
+                    child = TinyNet(cid, 4, self.hidden,
+                                    1000 + len(f.nets))
+                    self.division.register_child(
+                        f, child, rec.get("parent"),
+                        _int(rec.get("born", 0)), rec.get("reason", ""),
+                        rec.get("evidence") or {}, governed=False)
+            # register_child appends; restore checkpoint lineage once
+            self.division.lineage = list(data.get("lineage", []) or [])
+        for n in f.nets:
+            if n.id in nets_data:
+                n.restore(nets_data[n.id])
+        edges_data = data.get("edges", {}) or {}
+        for eid, ed in edges_data.items():
+            if eid not in f.edges:
+                continue
+            e = f.edges[eid]
+            e.restore(ed.get("snap", {}) or {})
+            e.state = ed.get("state", "dormant")
+            e.a, e.b = ed.get("a"), ed.get("b")
+            e.w, e.version, e.sends = (_num(ed.get("w")),
+                                       _int(ed.get("version")),
+                                       _int(ed.get("sends")))
+            e.flops = _int(ed.get("flops"))
+            e.evidence = ed.get("evidence", {}) or {}
+        f.rho = {k: _num(v) for k, v in data["rho"].items()}
+        f.last_trained = {k: _int(v, -10)
+                          for k, v in data["last_trained"].items()}
+        f.slot_counts = {k: _int(v)
+                         for k, v in data["slot_counts"].items()}
+        f.probe = {k: _num(v, float("inf"))
+                   for k, v in data["probe"].items()}
+        f.cycle = _int(data.get("cycle", 0))
+        self.spent_base = int(data.get("spent_base", 0))
+        self.pinned = data.get("pinned")
+        sun = data.get("sun", {})
+        self.sun_on = bool(sun.get("on", True))
+        self.income = int(sun.get("income", 350000))
+        self.reserve_cap = int(sun.get("cap", data.get("capacity",
+                                                       self.capacity)))
+        self.life = {k: int(v) for k, v in
+                     data.get("life", {"cell_train": 0, "edge_total": 0,
+                                       "measured": 0}).items()}
+        self.skip_tally = {k: int(v)
+                           for k, v in data.get("skip_tally", {}).items()}
+        self.div_tally = {k: int(v)
+                          for k, v in data.get("div_tally", {}).items()}
+        self.div_by_regime = {k: int(v)
+                              for k, v in data.get("div_by_regime", {}).items()}
+        self.div_waste = _int(data.get("div_waste", 0))
+        self.verdicts = data.get("verdicts", {}) or {}
+        self.prev_snaps = data.get("prev_snaps", {})
+        self.competence_history = data.get("competence_history", [])
+        self.gov_counts = {k: int(v)
+                           for k, v in data.get("gov_counts", {}).items()}
+        self.last_visit = data.get("last_visit", {})
+        self.science = data.get("science", {})
+        if data.get("science_cycle") is not None:
+            self.science_cycle = data["science_cycle"]
+        self.history = data.get("history", [])
+        self.manifest = data.get("manifest", {"init": init, "cycles": [],
+                                              "interventions": []})
+        saved_intent = data.get("intent")
+        if saved_intent and self.intent is not None:
+            for k in ("served", "demanded", "blocked", "ticks",
+                      "block", "tick", "selects", "ref_est",
+                      "ref_served", "ref_demanded", "spend",
+                      "consumed", "latencies"):
+                if k in saved_intent:
+                    self.intent[k] = saved_intent[k]
+            self.intent["streams"] = {}
+        # Quarantine runs last: it bumps gov_counts, which the rebuild
+        # above would otherwise overwrite.
+        self._quarantine(f, data)
+        row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
+        self.last_seq = row[0] or 0
+
+    def _quarantine(self, f, data):
+        """Repair entities whose restored weights are non-finite.
+
+        A diverged candidate can poison a checkpoint before the engine
+        guard existed (or before it could run): NaN/inf/None weights
+        would crash every future journal write. Destroyed params carry
+        no information, so quarantine replaces exactly those entities,
+        preferring their last-known-good state over day-zero init:
+        per-edge pre-training snapshots ride in the checkpoint itself,
+        and previous-cycle net snapshots persist as prev_snaps. Day-zero
+        deterministic re-init is the last resort. Everything recoverable
+        is kept; nothing is silently fabricated.
+        """
+        def _all_finite(vals):
+            return all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       and math.isfinite(v) for v in vals)
+
+        def _finite_net_snap(s):
+            try:
+                flat = ([v for row in s["w1"] for v in row]
+                        + list(s["b1"]) + list(s["w2"])
+                        + [s["b2"]] + list(s["mask"]))
+            except (KeyError, TypeError):
+                return False
+            return _all_finite(flat)
+
+        quarantined = []
+        sources = {}
+        init = data.get("init", {}) or {}
+        seed = init.get("seed_start", self.seed_start)
+        hidden = init.get("hidden", self.hidden)
+        edge_mode = data.get("edge_mode", f.edge_mode)
+        edges_data = data.get("edges", {}) or {}
+
+        def _edge_finite(ee):
+            if not _all_finite([ee.a, ee.b, ee.w]):
+                return False
+            if getattr(ee, "joint", False):
+                flat = list(getattr(ee, "jv", None) or [])
+                flat.append(getattr(ee, "jb0", None))
+                if not _all_finite(flat):
+                    return False
+            return True
+        for i, n in enumerate(f.nets):
+            s = n.snapshot()
+            flat = ([v for row in s["w1"] for v in row] + list(s["b1"])
+                    + list(s["w2"]) + [s["b2"]] + list(s["mask"]))
+            if _all_finite(flat):
+                continue
+            prev = (self.prev_snaps or {}).get(n.id)
+            if prev and _finite_net_snap(prev):
+                n.restore(prev)
+                sources[n.id] = "last-good-prev-cycle"
+            else:
+                n.restore(TinyNet(n.id, 4, hidden, seed * 100 + i)
+                          .snapshot())
+                sources[n.id] = "day-zero-init"
+            quarantined.append(n.id)
+        for eid, e in f.edges.items():
+            if _edge_finite(e):
+                continue
+            good = (edges_data.get(eid, {}) or {}).get("snap")
+            restored = False
+            if good:
+                try:
+                    e.restore(good)
+                    restored = _edge_finite(e)
+                except (KeyError, TypeError):
+                    restored = False
+            if restored:
+                e.state = "dormant"
+                sources[eid] = "last-good-pre-training-snap"
+            else:
+                fresh = EdgeAdapter(eid, e.source, e.target,
+                                    seed=edge_seed(seed, eid),
+                                    fixed=(edge_mode == "fixed"),
+                                    joint=bool(getattr(e, "joint", False)),
+                                    n_in=getattr(e, "n_in", 4) or 4)
+                snap = fresh.snapshot()
+                e.restore(snap)
+                e.a, e.b, e.w = snap["a"], snap["b"], snap["w"]
+                e.state = "dormant"
+                sources[eid] = "day-zero-init"
+            quarantined.append(eid)
+        if quarantined:
+            with self.store.transaction():
+                self.store.event("operator-restore-quarantine",
+                                 cycle=f.cycle, entities=quarantined,
+                                 sources=sources,
+                                 reason="non-finite-weights-in-checkpoint")
+            # Counted here, not via the journal tail: restore resets
+            # last_seq past this event, so the incremental tail reader
+            # would never see it (and must not double-count it later).
+            self.gov_counts["operator-restore-quarantine"] = \
+                self.gov_counts.get("operator-restore-quarantine", 0) + 1
+        return quarantined
+
+    def _replay(self, depth):
+        """Rebuild from the manifest init and deterministically re-execute
+        the recorded (regime, seed) sequence, fast, then resume live."""
+        cycles = self.manifest["cycles"][:max(0, depth)]
+        init = self.manifest["init"]
+        self.store.close()
+        self._open_run(init["nets"], init["hidden"], init["capacity"],
+                       init["seed_start"], fresh_store=False,
+                       edge_mode=init.get("edge_mode", "learned"),
+                       growth=init.get("growth", False),
+                       env_name=init.get("env", "seasons"))
+        self.history = []
+        self.competence_history = []
+        self.gov_counts = {}
+        self.last_visit = {}
+        self.science = {}
+        self.manifest = {"init": init, "cycles": [], "interventions": []}
+        self.running = False
+        for c in cycles:
+            f = self.forest
+            regime, seed = c["regime"], c["seed"]
+            self._purge_ghosts()
+            f.run_cycle(regime, seed)
+            salt_used = f._regime_counts.get(regime, 1) - 1
+            _, probe = f.seasons.train_block(regime, seed, salt=salt_used)
+            for net in f.nets:
+                f.probe[net.id] = f._eval_consult(net, probe)
+                f.regime_probe.setdefault(regime, {})[net.id] = f.probe[net.id]
+            self.manifest["cycles"].append(c)
+            snap = self._snapshot(regime, [], {})
+            self.history.append(snap["strip"])
+            del self.history[:-HISTORY_CAP]
+
+    # ---------------- cell inspector (label-blind) ----------------
