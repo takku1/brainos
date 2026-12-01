@@ -33,6 +33,11 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import _provenance  # noqa: E402
+_provenance.assert_brainos_origin(
+    Path(__file__).resolve().parent.parent / "src")
 
 from brainos.authority import Authority  # noqa: E402
 from brainos.complement import (complementarity_index, error_report,  # noqa: E402

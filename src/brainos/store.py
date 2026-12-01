@@ -74,6 +74,15 @@ class Store:
         with self.mutex:
             if self.closed:
                 raise Refused("store is closed")
+            if self.db.in_transaction:
+                # Re-entrant join: the outermost scope owns commit /
+                # rollback, so batched units stay atomic without
+                # changing what success paths commit. An inner failure
+                # that escapes its scope rolls back the whole outer
+                # unit; catching one inside and committing anyway is
+                # an explicit caller decision, never silent.
+                yield self
+                return
             self.db.execute("BEGIN IMMEDIATE")
             try:
                 yield self

@@ -20,6 +20,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import _provenance  # noqa: E402
+_provenance.assert_brainos_origin(
+    Path(__file__).resolve().parent.parent / "src")
+
 from brainos.authority import Authority, Scope  # noqa: E402
 from brainos.contracts import Refused  # noqa: E402
 from brainos.forest import Forest  # noqa: E402

@@ -536,7 +536,14 @@ class Forest:
         picked = self._pick() if trainees is None else list(trainees)
         for nid in picked:
             net = self.by_id[nid]
-            delta, _, ran = self._train_slot(net, train, probe)
+            # One slot = one commit. The slot's hold-refusal paths
+            # move no funds and commit no training state, so only
+            # diagnostic journal rows fold into the slot boundary.
+            # Success paths commit identical content. Teach/growth
+            # units are deliberately NOT batched: their two-budget
+            # failure semantics must not change.
+            with self.store.transaction():
+                delta, _, ran = self._train_slot(net, train, probe)
             if not ran:
                 continue  # refused work touches no allocation state
             flops = self.epochs * len(train) * net.n_params()

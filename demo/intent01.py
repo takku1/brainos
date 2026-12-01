@@ -17,6 +17,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import _provenance  # noqa: E402
+_provenance.assert_brainos_origin(
+    Path(__file__).resolve().parent.parent / "src")
+
 from brainos.authority import Authority, Scope  # noqa: E402
 from brainos.contracts import Refused  # noqa: E402
 from brainos.forest import Forest  # noqa: E402
@@ -229,50 +233,57 @@ def run01(arms, schedule, seed, phase, train=True):
         for tick in range(env.TICKS_PER_REGIME):
             x, demand = next(stream)
             for name, arm in arms.items():
-                p = predictors[name]
-                pred = p.predict(x, regime) \
-                    if isinstance(p, CellPredictor01) else p.predict(x)
-                if isinstance(p, intent0.EWMAPredictor):
-                    if not intent0._funded(arm, "learn", 10,
-                                           "ewma-update"):
-                        continue
-                if isinstance(p, CellPredictor01):
-                    if not intent0._funded(arm, "learn",
-                                           intent0.PREDICT_FLOPS,
-                                           "cell-predict"):
-                        continue
-                if pred is None:
-                    arm.abstains += 1
-                    alloc = intent0.BASELINE_ALLOC
-                else:
-                    alloc = pred * env.NORM * intent0.HEADROOM
-                try:
-                    alloc = arm.allocate(
-                        alloc, "%s:%s:%s:%d" % (name, phase, regime,
-                                               tick))
-                except Refused:
-                    continue
-                arm.observe_outcome(allocation=alloc, demand=demand,
-                                    phase=phase, block=block,
-                                    regime=regime, tick=tick)
-                p.observe(x, demand)
-                if train and tick % 10 == 0 \
-                        and isinstance(p, CellPredictor01):
+                # One tick = one commit. Every refusal inside is
+                # caught below, so the scope always commits the same
+                # content the per-op commits wrote; it only commits
+                # once. No rollback path can fire here.
+                with arm.store.transaction():
+                    p = predictors[name]
+                    pred = p.predict(x, regime) \
+                        if isinstance(p, CellPredictor01) \
+                        else p.predict(x)
+                    if isinstance(p, intent0.EWMAPredictor):
+                        if not intent0._funded(arm, "learn", 10,
+                                               "ewma-update"):
+                            continue
+                    if isinstance(p, CellPredictor01):
+                        if not intent0._funded(arm, "learn",
+                                               intent0.PREDICT_FLOPS,
+                                               "cell-predict"):
+                            continue
+                    if pred is None:
+                        arm.abstains += 1
+                        alloc = intent0.BASELINE_ALLOC
+                    else:
+                        alloc = pred * env.NORM * intent0.HEADROOM
                     try:
-                        before = arm.forest.measure_flops
-                        probe = env.train_block(
-                            regime, seed, salt=500)[1]
-                        arm.forest.deploy_routed(probe, regime)
-                        arm.ledger.add(
-                            "measure",
-                            arm.forest.measure_flops - before)
-                        nid = arm.forest.deploy_choice(regime)
-                        est = len(probe) * \
-                            arm.forest.by_id[nid].n_params()
-                        intent0._funded(arm, "measure", est,
-                                        "probe-inference")
+                        alloc = arm.allocate(
+                            alloc, "%s:%s:%s:%d"
+                            % (name, phase, regime, tick))
                     except Refused:
-                        pass
+                        continue
+                    arm.observe_outcome(
+                        allocation=alloc, demand=demand,
+                        phase=phase, block=block,
+                        regime=regime, tick=tick)
+                    p.observe(x, demand)
+                    if train and tick % 10 == 0 \
+                            and isinstance(p, CellPredictor01):
+                        try:
+                            before = arm.forest.measure_flops
+                            probe = env.train_block(
+                                regime, seed, salt=500)[1]
+                            arm.forest.deploy_routed(probe, regime)
+                            arm.ledger.add(
+                                "measure",
+                                arm.forest.measure_flops - before)
+                            nid = arm.forest.deploy_choice(regime)
+                            est = len(probe) * \
+                                arm.forest.by_id[nid].n_params()
+                            intent0._funded(arm, "measure", est,
+                                            "probe-inference")
+                        except Refused:
+                            pass
     return oplogs
 
 
