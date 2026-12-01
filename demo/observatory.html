@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
-<title>BrainOS — Live Developmental Observatory</title>
+<title>BrainOS Cyber Ecosystem — Developmental SOC Observatory</title>
 <style>
 :root{--bg:#0c1420;--panel:#101c2c;--line:#354454;--txt:#aebed0;
 --teal:#5bd4bc;--lav:#b49af5;--blue:#8b9bf5;--amber:#e5b76c;--mint:#a1ffe1;}
@@ -50,9 +50,9 @@ border-radius:5px;padding:4px 10px;font-size:12px}
 #sciencepanel{position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg);display:none}
 #sciencepanel h2{font-size:12px;letter-spacing:1.5px;color:var(--mint);margin:12px 0 6px}
 #sciencepanel h2:first-child{margin-top:0}
-#sciencepanel table{border-collapse:collapse;font-size:11px;margin:4px 0 6px}
-#sciencepanel th,#sciencepanel td{border:1px solid #22303f;padding:3px 8px;text-align:right}
-#sciencepanel th{color:#8497ad;font-weight:600;text-align:center}
+#sciencepanel table,#cyberpanel table,#telemetrypanel table{border-collapse:collapse;font-size:11px;margin:4px 0 6px}
+#sciencepanel th,#sciencepanel td,#cyberpanel th,#cyberpanel td,#telemetrypanel th,#telemetrypanel td{border:1px solid #22303f;padding:3px 8px;text-align:right}
+#sciencepanel th,#cyberpanel th,#telemetrypanel th{color:#8497ad;font-weight:600;text-align:center}
 #sciencepanel td.c{text-align:center}
 #sciencepanel details{font-size:11px;color:#8497ad;margin:3px 0}
 #sciencepanel summary{cursor:pointer;color:var(--teal)}
@@ -60,7 +60,7 @@ a{color:var(--teal)}
 </style></head>
 <body>
 <header>
-<h1>BRAINOS <span>/ OBSERVATORY</span></h1>
+<h1>BRAINOS <span>/ CYBER ECOSYSTEM</span></h1>
 <div class="dot" id="rundot"></div><div class="stat"><b id="runstate">…</b><small>STATUS</small></div>
 <div class="stat"><b id="mPop">–</b><small>POPULATION</small></div>
 <div class="stat"><b id="mRes">–</b><small>RESERVES (TRAIN)</small></div>
@@ -74,10 +74,10 @@ a{color:var(--teal)}
 <div id="freeze" style="display:none;background:#3a2a10;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="fault" style="display:none;background:#3a1010;border:1px solid #e05c5c;color:#ff9c9c;border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="views">
-<button data-v="intent" class="on">INTENT</button><button data-v="forest">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button>
+<button data-v="intent">INTENT</button><button data-v="forest">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button><button data-v="telemetry">TELEMETRY</button><button data-v="cyber" class="on">CYBER SOC</button>
 </div>
 <main>
-<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel" style="display:none"></div><div id="intentpanel"></div>
+<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel" style="display:none"></div><div id="telemetrypanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="cyberpanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="intentpanel"></div>
 <div id="legend">DEVELOPMENTAL GRAPH
 <i style="background:var(--teal)"></i>g1-focus
 <i style="background:var(--blue)"></i>g2-focus
@@ -114,7 +114,7 @@ a{color:var(--teal)}
 "use strict";
 const $=id=>document.getElementById(id);
 const C={teal:"#5bd4bc",lav:"#b49af5",blue:"#8b9bf5",amber:"#e5b76c",mint:"#a1ffe1"};
-let S={snap:null,view:"intent",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set(),consAgg:null};
+let S={snap:null,view:"cyber",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set(),consAgg:null};
 function specColor(g){const g1=g[0]+g[1],g2=g[2]+g[3],m=Math.max(...g);
 if(m<0.55)return C.amber;if(g1-g2>0.15)return C.teal;if(g2-g1>0.15)return C.blue;return C.lav;}
 function fmt(n){if(n==null||!isFinite(n))return "–";if(Math.abs(n)>=1e6)return (n/1e6).toFixed(1)+"M";
@@ -130,6 +130,8 @@ const es=new EventSource("/api/stream");
 es.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.type==="snapshot")onSnap(m.snapshot);};
 async function onSnap(snap){S.snap=snap;ensureNodes(snap);
 if(S.view==="science")renderScience();
+if(S.view==="telemetry")renderTelemetry();
+if(S.view==="cyber")renderCyber();
 if(S.view==="intent")renderIntent();
 snap.trained.forEach(id=>S.pulse[id]=1);
 snap.edges.forEach(e=>{if(e.delta>0)for(let k=0;k<Math.min(3,1+(e.delta/2000|0));k++)
@@ -532,6 +534,61 @@ ${sciTable(["net","mean gain / flop"],grows)}
 ${d("gain_per_flop")}${d("rho")}
 <h2>GOVERNANCE OUTCOMES (cumulative journal)</h2>
 <p style="font-size:12px">${ghtml}</p>`;}
+let TCache=null;
+async function fetchTelemetry(){try{TCache=await(await fetch("/api/telemetry")).json();if(TCache.goal0_cached)TCache.goal0=await(await fetch("/api/goal0")).json();}catch(e){}}
+async function renderTelemetry(){const el=$("telemetrypanel");const s=S.snap;
+if(!TCache)fetchTelemetry();
+const T=(s&&s.telemetry)||(TCache&&TCache.summary)||{};
+const last=T.latest||{};const K=last.kernel||{};const cov=(s&&s.coverage)||(TCache&&TCache.coverage)||[];
+const diags=T.diagnostics||[];
+const drows=diags.length?diags.map(d=>[[d.severity,""],[d.code,""],[d.message,""],[JSON.stringify(d.evidence||{}).slice(0,120),""]]):[[["<i>no findings</i>",""],["",""],["",""],["",""]]];
+const covrows=cov.map(c=>[[c.module,""],[c.status,""],[c.detail,""],[c.telemetry,""]]);
+const armrows=TCache&&TCache.goal0?Object.keys(TCache.goal0.arms_agg||{}).map(a=>{const v=TCache.goal0.arms_agg[a];return [[a,""],[v.appropriate_mean.toFixed(3),""],[v.explanation_accuracy.toFixed(3),""],[v.availability_full_mean.toFixed(3),""],[v.spend_mean.toFixed(0),""],[v.blocked_ticks_total,""]];}):null;
+el.innerHTML=`<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">TELEMETRY — WHAT'S GOING ON / WHAT'S WRONG</h2>
+<div class="kv"><span>records (ring ${T.records||0}/${T.capacity||600}, dropped ${T.dropped||0})</span><b>cycles ${T.first_cycle??"–"}…${T.last_cycle??"–"}</b></div>
+<div class="kv"><span>kernel: audit balanced / effects pending / journal events / db bytes</span><b>${K.audit_balanced??"–"} / ${K.effects_pending??"–"} / ${K.journal_events??"–"} / ${K.db_bytes??"–"}</b></div>
+<div class="kv"><span>store records</span><b>${JSON.stringify(K.store_records||{})}</b></div>
+<div class="kv"><span>diagnostic totals (window)</span><b>${JSON.stringify(T.diag_counts||{})}</b></div>
+<div class="kv"><span>burn totals</span><b>${JSON.stringify(T.burn_totals||{})}</b></div>
+<div class="kv"><span>event kinds (window)</span><b>${JSON.stringify(T.event_kind_totals||{}).slice(0,300)}</b></div>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">DIAGNOSTICS (latest cycle)</h2>
+${sciTable(["sev","code","finding","evidence"],drows)}
+<p class="note">Export: <a href="/api/telemetry/export?format=jsonl" style="color:var(--teal)">JSONL</a> · <a href="/api/telemetry/export?format=csv" style="color:var(--teal)">CSV</a> · <a href="/api/telemetry/export?format=json" style="color:var(--teal)">JSON</a> · <a href="/api/telemetry/history?limit=600" style="color:var(--teal)">history</a> · <a href="/api/diagnostics" style="color:var(--teal)">diagnostics</a> <button onclick="fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'goal0_run'})}).then(()=>fetchTelemetry().then(renderTelemetry))">Run Goal-0 probe</button></p>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">GOAL-0 SEQUENTIAL (governed, synthetic seeds — doc 49)</h2>
+${TCache&&TCache.goal0?`<div class="kv"><span>calibration sha / audit balanced</span><b>${TCache.goal0.calibration_sha256.slice(0,16)}… / ${TCache.goal0.budget_audit_balanced}</b></div>${sciTable(["arm","appropriate","explain acc","avail","spend","blocked"],armrows)}<p class="note">${TCache.goal0.protocol} · ${TCache.goal0.deprecated_note}</p>`:`<p class="note">No probe run yet — press Run Goal-0 probe (temp store, seeds 500s, never live DB / spent / sealed).</p>`}
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SRC COVERAGE — LIVE vs NOT-WIRED (honest map)</h2>
+${sciTable(["module","status","detail","telemetry source"],covrows)}`;}
+function renderCyber(){const el=$("cyberpanel");const s=S.snap;const C=s&&s.cyber;
+if(!C){el.innerHTML=`<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">CYBER SOC — BRAINOS SECURITY ECOSYSTEM</h2><p class="note">No cyber population running. Start one: under “new pop” choose env <b>cyber</b>, then Fresh pop — or launch <b>py demo/cyber_server.py</b> (port 8078). Sensors are BrainOS cells; campaigns are the cyber threat environment; nothing here is a real-world detection claim.</p>`;return;}
+const srows=C.sensors.map(x=>[[x.id.toUpperCase(),""],[x.formed_identity?x.formed_identity.description:"blank",""],[x.goal||"",""],[(x.intent||[]).join("; "),""] ,[x.detection==null?"–":x.detection.toFixed(3),""],[x.mse==null?"–":(+x.mse).toFixed(3),""],[x.status,""],[x.idle_cycles,""],[(x.intel_in||0)+"/"+(x.intel_out||0),""]]);
+const frows=C.soc_faults.length?C.soc_faults.map(f=>[[f.severity,""],[f.code,""],[f.message,""]]):[[["<i>no SOC faults flagged by telemetry</i>",""],["",""],["",""]]];
+el.innerHTML=`<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">CYBER SOC — BRAINOS SECURITY ECOSYSTEM</h2>
+<p class="note">${C.scenario}</p>
+<div class="kv"><span>active campaign / tactic</span><b>${C.regime} — ${C.tactic}</b></div>
+<div class="kv"><span>threat level (severity ${C.severity}/5, discounted by measured detection)</span><b>${C.threat_level.toUpperCase()}</b></div>
+<div class="kv"><span>detection score (from measured held-probe MSE ${C.detection_error_mse==null?"–":(+C.detection_error_mse).toFixed(3)})</span><b>${C.detection_score==null?"unknown":C.detection_score.toFixed(3)}</b></div>
+<div class="kv"><span>estimated incidents / contained / compromised per cycle</span><b>${C.est_incidents_per_cycle} / ${C.est_contained} / ${C.est_compromised}</b></div>
+<div class="kv"><span>false-positive pressure · intel deliveries · corroboration links</span><b>${C.false_positive_pressure??"–"} · ${C.intel_deliveries??"–"} · ${C.corroboration_links??"–"}</b></div>
+<div class="kv"><span>response budget: reserves / audit balanced</span><b>${C.budget.reserves??"–"} / ${C.budget.audit_balanced??"–"}</b></div>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SENSORS / DEFENDER AGENTS (BrainOS cells)</h2>
+${sciTable(["node","formed identity (observed, never assigned)","goal (formed purpose)","intent (actions now)","detection","MSE","status","idle","intel in/out"],srows)}
+<p class="note">Nodes start blank — no predefined role or goal. Identity above is formed by the system and described only from measured mask focus + campaign competence. Goal = what a node has become for. Intent = actions it selects to get there (train / execute / send / request). Organisation purpose: ${C.purpose||"–"}</p>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">ECOSYSTEM OPERATIONS (full repertoire, evidence-chosen)</h2>
+${s.devops?`${sciTable(["operation","trigger","quorum","reversible","does"],Object.keys(s.devops.catalogue||{}).map(k=>{const v=s.devops.catalogue[k];return [[k,""],[v.trigger,""],[v.quorum?"n-agree":"no",""],[v.reversible,""],[v.does,""]];}))}
+<p style="font-size:12px">recent: ${(s.devops.ops||[]).map(o=>o.op).join(" · ")||"none yet"} · suspended: ${(s.devops.suspended||[]).join(", ")||"–"} · retired: ${(s.devops.retired||[]).join(", ")||"–"} · pruned archive: ${(s.devops.archived_pruned||[]).join(", ")||"–"}</p>`:`<p class="note">Developmental operations active only in the cyber environment.</p>`}
+<div class="kv"><span>population cap (adaptive, safety ceiling ${s.population_cap?s.population_cap.ceiling:"–"})</span><b>${s.population_cap?("current "+s.population_cap.current+" · next review every "+s.population_cap.review_every+" cycles · "+s.population_cap.note):"fixed"}</b></div>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SELF-DIRECTED CREATION — NEED → RESEARCH → AGREEMENT → SPAWN → TRAIN</h2>
+<p style="font-size:12px">${(s.creations&&s.creations.proposals&&s.creations.proposals.length)?s.creations.proposals.map(p=>`cycle ${p.cycle}: need <b>${p.need.campaign}</b> (best-in-pop MSE ${p.need.best_mse.toFixed(3)}) — agreed ${p.agreed}/${p.quorum} required → ${p.spawned?("spawned blank <b>"+p.spawned.toUpperCase()+"</b>, curriculum "+p.curriculum):"<i>rejected, nothing spawned</i>"}`).join("<br>"):"no demonstrated need yet — the population researches its own deficiencies each cycle; creation only follows evidence + n-node agreement"}</p>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SELF-DIVISION LINEAGE (demo-side; src has no spawn mechanism)</h2>
+<p style="font-size:12px">${(s.lineage&&s.lineage.length)?s.lineage.map(r=>`${r.parent.toUpperCase()} → <b>${r.child.toUpperCase()}</b> @cycle ${r.born} (${r.reason}: ${JSON.stringify(r.evidence)})`).join("<br>"):"single founder sensor — division fires when measured specialization pressure earns it (trained slots + regime/focus spread)"}</p>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">RESPONSE PLAYBOOK — ${C.regime.toUpperCase()}</h2>
+<p style="font-size:12px">${C.response_actions.map(a=>"• "+a).join("<br>")}</p>
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SOC FAULTS (from telemetry diagnostics)</h2>
+${sciTable(["sev","code","finding"],frows)}
+<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">LEARNING TO DO TASKS (demo — simulated estate)</h2>
+${s.tasks?`<p class="note">${s.tasks.vision} · executions ${s.tasks.total_executions} · capabilities earned: ${s.tasks.capabilities_earned.join(", ")||"none yet (high-risk unlocks on proven skill)"}</p>
+${sciTable(["task","risk","conn","unlocked","attempts","success","skill","reward"],Object.keys(s.tasks.tasks).map(t=>{const v=s.tasks.tasks[t];return [[t,""],[v.risk,""],[v.connector_kind,""],[v.unlocked?"yes":"locked",""],[v.attempts,""],[v.successes,""],[v.skill,""],[v.reward_ema,""]];}))}
+<p style="font-size:12px">${s.tasks.recent.map(r=>`cycle ${r.cycle}: <b>${r.task}</b> ${r.blocked?"BLOCKED":(r.ok?"ok":"failed")} (${r.regime})`).join("<br>")||"no tasks executed yet"}</p>`:`<p class="note">Task layer active only in the cyber environment.</p>`}`;}
 // controls
 async function ctl(op,args){await fetch("/api/control",{method:"POST",
 headers:{"Content-Type":"application/json"},body:JSON.stringify({op,...args})});}
@@ -540,8 +597,8 @@ e.target.textContent=s&&s.running?"Resume":"Pause";};
 $("bStep").onclick=()=>ctl("step",{});
 $("bSpeed").oninput=e=>{$("speedv").textContent=e.target.value+"×";ctl("speed",{v:+e.target.value});};
 $("bRegime").onchange=e=>ctl("pin",{regime:e.target.value||null});
-const ENVS=["seasons","redundant","product","overlap","nonlinear","irrelevant","intent"];
-$("bEnv").innerHTML=ENVS.map(v=>`<option${v==="seasons"?" selected":""}>${v}</option>`).join("");
+const ENVS=["cyber","seasons","redundant","product","overlap","nonlinear","irrelevant","intent"];
+$("bEnv").innerHTML=ENVS.map(v=>`<option${v==="cyber"?" selected":""}>${v}</option>`).join("");
 function syncSelectors(s){const rg=$("bRegime"),cur=rg.value;
 rg.innerHTML=`<option value="">auto</option>`+(s.schedule||[]).map(r=>`<option${r===cur?" selected":""}>${r}</option>`).join("");
 if(s.config){$("bEdge").value=s.config.edge_mode||"learned";
@@ -560,8 +617,12 @@ document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("#views button").forEach(x=>x.classList.remove("on"));
 b.classList.add("on");S.view=b.dataset.v;
 $("sciencepanel").style.display=S.view==="science"?"block":"none";
+$("telemetrypanel").style.display=S.view==="telemetry"?"block":"none";
+$("cyberpanel").style.display=S.view==="cyber"?"block":"none";
 $("intentpanel").style.display=S.view==="intent"?"block":"none";
 if(S.view==="science")renderScience();
+if(S.view==="cyber")renderCyber();
+if(S.view==="telemetry"){fetchTelemetry();renderTelemetry();}
 if(S.view==="intent")renderIntent();
 if(S.view==="cell"&&S.sel)fetchDetail(S.sel);renderInspector();});
 cv.addEventListener("dblclick",()=>{cellSample++;});

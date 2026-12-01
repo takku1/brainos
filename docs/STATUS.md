@@ -7,7 +7,9 @@ developmental intelligence (README), currently implemented as
 ADNE: one package (`src/brainos`) with a trusted kernel
 (journal, operation-bound authority, atomic hold/charge/release
 budgets) and an ecology (cells, evidence-gated edges, deadline
-scheduler, valuation by marginal productivity). 1.x is
+scheduler, valuation by marginal productivity), split into
+`kernel/`, `ecology/`, `cognition/`, `app/`, `experiments/` with
+flat-name shims (doc 57). 1.x is
 preserved read-only at `Z:\brainos-old` and never imported.
 The forest, intent, and minimal-origin lines are measured and
 closed; Goal-0 (endogenous goal formation) is the open line.
@@ -33,17 +35,14 @@ Cyber is the first application ecosystem, not core architecture.
 
 ## Immediate Next Action
 
-Doc 48's verdict is **withdrawn as protocol-compliant**
-(doc 49 source audit: retrospective classification, hidden-
-label resolutions, unexecuted investigations, no kernel
-governance). Its numbers stand as exploratory only. The
-faithful replacement (`goal0_seq.py`) is implemented and
-engineering-validated on synthetic streams (audit balanced;
-activation reproduces the doc-37 fast-shift limitation in
-30/100 episodes). Next is a review decision: a fresh-seed
-scientific protocol for the sequential implementation, or
-closing Goal-0. Seeds 31–110 and seals 9021/9022 stay out of
-any tuning.
+Goal-0 science has run (doc 56: formation-only). Fresh seeds
+200–279 are spent; any further Goal-0 round needs a new manifest
+and calibration at the post-refactor `goal0_seq` hash (doc 57 —
+never regenerate the old one). Open decisions: (a) next Goal-0
+round vs closing the line, (b) Gate B onward per doc 52, (c)
+application track: build on doc 60's coordination SUPPORT and
+doc 66's specialization result. Seeds 31–110 and seals 9021/9022
+stay out of any tuning.
 
 ## Demonstrated Findings
 
@@ -74,9 +73,9 @@ any tuning.
 
 ## Unresolved Questions
 
-1. Can scored diagnosis (G2) beat fixed rules (G1), random,
-   and the direct-action baseline — the Goal-0 question
-   (docs 37/46)?
+1. Goal-0: G2 beats G1 and random on formation (doc 56), but
+   does goal formation improve the task itself? Developmental
+   success was not passed (task −0.035).
 2. Does composition pay when cells genuinely see different
    things? Masked-view exchange is designed, not built (E3
    follow-up, docs 12/45).
@@ -117,7 +116,13 @@ any tuning.
 | 2026-12-01 | Observatory live intent env; store reclaim verified | 23, 42 |
 | 2026-12-01 | Goal-0 protocol v1 frozen (doc 37) | 37 |
 | 2026-12-01 | Docs overhaul (index, guides, catalog) at 91370d8 | 00, 40–45 |
-| 2026-12-01 | Goal-0 amendment v1.1 re-frozen (this pass) | 46 |
+| 2026-12-01 | Goal-0 amendment v1.1 re-frozen | 46 |
+| 2026-12-01 | v1.2, doc-48 withdrawal, sequential replacement | 47–50 |
+| 2026-12-01 | Unified roadmap; Gate A audit + closure | 52–54 |
+| 2026-12-01 | Goal-0 fresh science: formation-only | 55–56 |
+| 2026-12-01 | Package reorg into subpackages | 57 |
+| 2026-12-01 | Cyber ecosystem + differentiation/separability/coordination fixtures | 51, 58–66 |
+| 2026-12-01 | Repo hygiene: app-track docs renumbered 61–66, index complete | 00 |
 
 ## Deprecated / Legacy
 

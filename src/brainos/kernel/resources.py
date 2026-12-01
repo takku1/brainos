@@ -1,0 +1,209 @@
+"""Budgets are sunlight: compute allocation under operator-issued caps.
+
+Capacity enters only through operator funding; developmental code can
+spend and hold but never mint. Holds are transactional reservations;
+charges consume them.
+"""
+import time
+
+from .contracts import Refused, quantities, require_owner, uid
+
+KERNEL = "_kernel"
+
+
+class Budgets:
+    def __init__(self, store, clock=time.time, operators=frozenset({"operator"})):
+        self.store = store
+        self.clock = clock
+        self.operators = frozenset(operators) | {KERNEL}
+
+    def create(self, principal, capacity, *, issued_by="operator"):
+        if issued_by not in self.operators:
+            raise Refused("only an operator may issue funding")
+        capacity = quantities(capacity)
+        key = uid()
+        with self.store.transaction():
+            self.store.put("budget", key, {
+                "id": key, "principal": principal, "capacity": capacity,
+                "available": dict(capacity),
+                "spent": {k: 0 for k in capacity}, "issued_by": issued_by})
+            self.store.event("budget-created", budget=key)
+        return key
+
+    def carve(self, source_bid, principal, capacity, *,
+              issued_by="operator"):
+        """Create a child budget funded FROM a parent pool, not minted.
+
+        The capacity is deducted from the parent's available immediately;
+        afterwards the child is independent (own holds/charges/releases).
+        Units must match: every carved key must exist in the parent with
+        sufficient available, so ticks can never fund flops or vice
+        versa. The parent link is recorded for conservation audits.
+        """
+        if issued_by not in self.operators:
+            raise Refused("only an operator may issue funding")
+        capacity = quantities(capacity)
+        key = uid()
+        with self.store.transaction():
+            source = self.store.get("budget", source_bid)
+            require_owner(source, principal)
+            for k, v in capacity.items():
+                if source["available"].get(k, 0) < v:
+                    raise Refused("parent pool cannot cover carve-out")
+                source["available"][k] -= v
+            self.store.put("budget", key, {
+                "id": key, "principal": principal,
+                "capacity": dict(capacity),
+                "available": dict(capacity),
+                "spent": {k: 0 for k in capacity},
+                "issued_by": issued_by, "parent": source_bid})
+            self.store.put("budget", source_bid, source)
+            self.store.event("budget-carved", budget=key,
+                             parent=source_bid)
+        return key
+
+    def audit(self, root_bid):
+        """Conservation check over a pool subtree.
+
+        Every unit of root capacity must be exactly one of: still
+        available at some descendant, reserved in a live holding, or
+        spent. Minted roots (parent None) and carved children unify
+        here: legacy records without a parent link count as roots.
+        Returns a breakdown with a balanced flag; never raises on
+        imbalance, so monitors can report instead of crash.
+        """
+        budgets = {r["id"]: r
+                   for r in self.store.find("budget")}
+        holdings = self.store.find("holding")
+        if root_bid not in budgets:
+            raise Refused("no such budget")
+        subtree = set()
+        stack = [root_bid]
+        while stack:
+            bid = stack.pop()
+            if bid in subtree:
+                continue
+            subtree.add(bid)
+            stack.extend(r["id"] for r in budgets.values()
+                         if r.get("parent") == bid)
+        root = budgets[root_bid]
+        keys = set(root.get("capacity", {}))
+        held = {k: 0 for k in keys}
+        for h in holdings:
+            if h.get("state") == "HELD" and h.get("budget") in subtree:
+                for k, v in h.get("remaining", {}).items():
+                    if k in held:
+                        held[k] += v
+        accounted = {k: 0 for k in keys}
+        for bid in subtree:
+            rec = budgets[bid]
+            for k in keys:
+                accounted[k] += rec.get("available", {}).get(k, 0)
+                accounted[k] += rec.get("spent", {}).get(k, 0)
+        balanced = True
+        detail = {}
+        for k in keys:
+            total = accounted[k] + held[k]
+            ok = total == root.get("capacity", {}).get(k, 0)
+            balanced = balanced and ok
+            detail[k] = {"capacity": root["capacity"][k],
+                         "accounted": accounted[k],
+                         "held": held[k], "ok": ok}
+        return {"balanced": balanced, "detail": detail,
+                "budgets": len(subtree)}
+
+    def fund(self, budget, principal, amount, *, issued_by="operator"):
+        """Operator income into an EXISTING budget (no new record).
+
+        Minting stays operator-only and journaled, but the pool keeps
+        one identity across funding cycles: lifetime spend accumulates
+        on one record instead of stranding history across abandoned
+        budgets (Gate A finding on demo `_fund`). Returns the new
+        available vector.
+        """
+        if issued_by not in self.operators:
+            raise Refused("only an operator may issue funding")
+        amount = quantities(amount)
+        with self.store.transaction():
+            record = self.store.get("budget", budget)
+            require_owner(record, principal)
+            for k, v in amount.items():
+                record["capacity"][k] = record.get("capacity", {}).get(k, 0) + v
+                record["available"][k] = record.get("available", {}).get(k, 0) + v
+            self.store.put("budget", budget, record)
+            self.store.event("budget-funded", budget=budget,
+                             amount=dict(amount))
+            return dict(record["available"])
+
+    def hold(self, budget, principal, amount):
+        amount = quantities(amount)
+        with self.store.transaction():
+            record = self.store.get("budget", budget)
+            require_owner(record, principal)
+            for k, v in amount.items():
+                if record["available"].get(k, 0) < v:
+                    raise Refused("insufficient budget")
+                record["available"][k] -= v
+            hold_id = uid()
+            self.store.put("holding", hold_id, {
+                "id": hold_id, "budget": budget, "remaining": dict(amount),
+                "state": "HELD"})
+            self.store.put("budget", budget, record)
+            self.store.event("budget-held", budget=budget, hold=hold_id)
+            return hold_id
+
+    def charge(self, hold_id, amount):
+        amount = quantities(amount)
+        with self.store.transaction():
+            holding = self.store.get("holding", hold_id)
+            if holding["state"] != "HELD":
+                raise Refused("holding not chargeable")
+            budget = self.store.get("budget", holding["budget"])
+            for k, v in amount.items():
+                if holding["remaining"].get(k, 0) < v:
+                    raise Refused("charge exceeds holding")
+                holding["remaining"][k] -= v
+                budget["spent"][k] = budget.get("spent", {}).get(k, 0) + v
+            if all(v == 0 for v in holding["remaining"].values()):
+                holding["state"] = "SPENT"
+            self.store.put("holding", hold_id, holding)
+            self.store.put("budget", budget["id"], budget)
+            self.store.event("budget-charged", hold=hold_id)
+
+    def release(self, hold_id):
+        """Return unspent held capacity to the budget.
+
+        A refused or abandoned reservation must never strand the
+        available it deducted at hold time. Spent amounts stay spent.
+        """
+        with self.store.transaction():
+            holding = self.store.get("holding", hold_id)
+            if holding["state"] != "HELD":
+                raise Refused("holding not releasable")
+            budget = self.store.get("budget", holding["budget"])
+            for k, v in holding["remaining"].items():
+                budget["available"][k] = budget["available"].get(k, 0) + v
+            holding["remaining"] = {k: 0 for k in holding["remaining"]}
+            holding["state"] = "RELEASED"
+            self.store.put("holding", hold_id, holding)
+            self.store.put("budget", budget["id"], budget)
+            self.store.event("budget-released", hold=hold_id)
+
+    def reclaim(self):
+        """Delete terminal holdings (SPENT or RELEASED).
+
+        Terminal holdings carry zero remaining by construction: charge
+        marks SPENT only when every unit is consumed, release zeroes
+        the remainder before marking RELEASED. Deleting them cannot
+        move funds, so conservation audits are unaffected; the
+        journaled events remain as the spend history. Live HELD
+        reservations are never touched. Returns the count removed.
+        """
+        removed = 0
+        for h in self.store.find("holding"):
+            if h.get("state") in ("SPENT", "RELEASED"):
+                if any(h.get("remaining", {}).values()):
+                    continue
+                self.store.delete("holding", h["id"])
+                removed += 1
+        return removed

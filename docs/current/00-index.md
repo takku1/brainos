@@ -28,9 +28,10 @@ project state; this index is the map of everything else.
   [12 Implementation matrix](12-implementation-matrix.md).
 - **QUAL seeds stay sealed** (903/904 forest; 9001/9002, 9011/9012
   intent; 9021/9022 Goal-0). MEASURE seeds are for analysis only.
-- Numbering is chronological, not topical. Renumbering would break
-  citations, so gaps and the one historical duplicate are explained
-  here, not fixed by renaming frozen files.
+- Numbering is chronological, not topical. Frozen files are never
+  renamed; gaps are explained here. New docs take the next free
+  number (check this index first — two tracks once collided, see
+  Track F).
 
 ## Track A — Forest ecology (slices 1A–1B-C)
 
@@ -80,22 +81,14 @@ project state; this index is the map of everything else.
 | [46](46-goal-zero-amendment-v1.1.md) | **Amendment (frozen v1.1)** | Restores G2>G1+D1 pass bar; arms/mappings/ceilings/scoring specified; n=64 paired |
 | [47](47-goal-zero-amendment-v1.2.md) | **Amendment (frozen v1.2)** | Power on primary denominator (n=80/60); matched-opportunity vs spend; W=2500 conversion; D1 descriptive only; task improvement required |
 | [48](48-evidence-goal0.md) | Evidence (exploratory, withdrawn — doc 49) | Retrospective classifier only; not protocol-compliant |
+| [49](49-goal0-source-audit-correction.md) | Correction | Withdraws doc-48 verdicts; faithful sequential replacement specified |
 | [50](50-goal0-traceability.md) | Traceability | goal0_seq ↔ docs 37+46+47, 10 points; science disabled |
 | [52](52-unified-core-roadmap.md) | **Roadmap (living)** | Baseline, Gate A–H plan, dependency map, cyber→core mapping |
 | [53](53-gate-a-audit.md) | Gate A audit (conditional pass) | Kernel sound; demo division/prune gaps gated; roadmap corrections |
 | [54](54-gate-a-closure-certification.md) | Gate A closure + Goal-0 certification | fail_cost, fund, structure.py, episode permit, Table A, persistence; science blocked |
 | [55](55-goal0-readiness-manifest.md) | Readiness + freeze manifest | Comparator certified, fidelity checklist, fresh seeds 200–279, calibration hashes |
 | [56](56-evidence-goal0-science.md) | Scientific evidence (fresh) | Formation PASS, developmental success NOT passed → formation-only |
-
-> Number 50 is shared with untracked `50-cyber-ecosystem-demo.md`
-> (another track's working file, not renamed by this round); cite
-> this track's file as `50-goal0-traceability` in full.
-> A second collision has since appeared: untracked
-> `52-developmental-regulation-milestone.md` beside tracked
-> `52-unified-core-roadmap.md` (this track). Same rule: cite in
-> full, owner to renumber.
-| [49](49-goal0-source-audit-correction.md) | Correction | Withdraws doc-48 verdicts; faithful sequential replacement specified |
-| [50](50-goal0-traceability.md) | Traceability | goal0_seq implementation ↔ docs 37+46+47, 10 points; scientific execution disabled |
+| [57](57-package-organization.md) | Refactor record | Flat src → kernel/ecology/cognition/app/experiments + compat shims |
 
 > Intent-0/0.1 headline evidence lives in [STATUS](../STATUS.md) and
 > [41 Results catalog](41-results-catalog.md): monolith C wins at
@@ -113,6 +106,27 @@ project state; this index is the map of everything else.
 | [36](36-goal-zero-pressure-test.md) | Review | Explanation format; conditionally ready to freeze |
 | [38](38-relational-learning-track.md) | Research (open) | Information economics of cooperation; textbook glossary |
 | [45](45-research-frontier.md) | Research map | External literature vs BrainOS gaps, ranked follow-ups |
+
+## Track F — Application ecosystem & developmental regulation
+
+The cyber demo is the first application ecosystem, not core
+architecture. Docs 61–66 were numbered 50/52/54–57 while this track
+ran in parallel with Track C; they were renumbered on 2026-12-01 to
+end the collisions (each file's title keeps its old number).
+
+| Doc | Kind | One-line verdict |
+| --- | --- | --- |
+| [51](51-cyber-economics-investigation.md) | Investigation | Preserve live run, fix instrumentation only; populations cost ~3.9× FLOPs for worse outcomes |
+| [61](61-cyber-ecosystem-demo.md) | Design (was 50) | Demo becomes a developmental SOC on the framework; `src/` stays scenario-free |
+| [62](62-developmental-regulation-milestone.md) | Design (was 52) | Goal/intent terminology; developmental controller + common valuation contract |
+| [63](63-core-audit-additions.md) | Audit (was 54) | Core audited vs docs 52/53/62; missing generalized pieces added, demo moved onto core |
+| [64](64-stem-cell-differentiation.md) | Synthesis (was 55) | Resource-constrained demand-driven differentiation as the central hypothesis |
+| [65](65-differentiation-fixture-results.md) | Evidence (was 56) | Bounded negative: population/curriculum/asymmetry give no gain over solo on cyber campaigns |
+| [66](66-separability-fixture-results.md) | Evidence (was 57) | Specialization can pay (SUPPORTED); "only separable+scarce" (REFUTED) |
+| [58](58-operational-intent-autonomous-niches.md) | Design | Purpose > objective > intent > activity; autonomous niche selection |
+| [59](59-consolidation-hypothesis.md) | Implemented trial | Governed consolidation: absorption/fusion/factorization/rejection by held-out evidence |
+| [60](60-coordinated-development-results.md) | Evidence | Coordination SUPPORTED: credible commitments match assigned/oracle; herding 22/24 → 0 |
+| [67](67-endogenous-fission-results.md) | Evidence | Endogenous fission SUPPORTED: cell divides on its own measured interference only where it pays; gate rejects 10/10 false alarms |
 
 ## Track E — Engineering references (new, living)
 

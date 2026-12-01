@@ -18,6 +18,13 @@ Demo seeds start at 1001. QUAL seeds (currently 903, 904 — read live
 from seasons.QUAL_SEEDS) are refused everywhere; qual_set() is never
 called, so no oracle diagnostic leaks into the view.
 
+Telemetry (demo/telemetry.py): per-cycle records in a bounded ring
+buffer, deterministic what's-wrong diagnostics, src-module coverage,
+and an on-demand governed Goal-0 sequential probe (temp store,
+synthetic seeds only). Endpoints: /api/telemetry,
+/api/telemetry/history, /api/telemetry/export?format=jsonl|csv|json,
+/api/diagnostics, /api/coverage, /api/goal0 (?run=1, ?rows=1).
+
 Usage (from repo root):
     py demo/observatory_server.py [--port 8077] [--nets 7]
     # then open http://localhost:8077 in a browser
@@ -41,8 +48,9 @@ import _provenance  # noqa: E402
 _provenance.assert_brainos_origin(
     Path(__file__).resolve().parent.parent / "src")
 
-from brainos.authority import Authority  # noqa: E402
-from brainos.complement import (complementarity_index, error_report,  # noqa: E402
+from brainos.authority import Authority, Scope  # noqa: E402
+from brainos.complement import (complementarity_index,  # noqa: E402
+                                differentiation_index, error_report,
                                 pearson)
 from brainos.controls import ENVS  # noqa: E402
 from brainos.edges import EdgeAdapter  # noqa: E402
@@ -53,6 +61,14 @@ from brainos.seasons import QUAL_SEEDS, Seasons  # noqa: E402
 from brainos.store import Store  # noqa: E402
 
 import intent0_env as ienv  # noqa: E402  (demo-local, side-effect free)
+import telemetry as T  # noqa: E402  (demo-local telemetry overhaul)
+import cyber as CY  # noqa: E402  (demo-only SOC translation)
+from cyber_env import CyberSeasons  # noqa: E402  (demo-only scenario)
+from division import DivisionController  # noqa: E402  (demo-only)
+import tasks as TSK  # noqa: E402  (demo-only task learning)
+from creation import CreationController  # noqa: E402  (demo-only)
+from devops import OPERATIONS as DEVOP_CATALOGUE, DevOps  # noqa: E402
+from population_cap import AdaptiveCap  # noqa: E402  (demo-only)
 
 
 class IntentService:
@@ -74,6 +90,7 @@ class IntentService:
 ENVIRONMENTS = {"seasons": Seasons}
 ENVIRONMENTS.update(ENVS)
 ENVIRONMENTS["intent"] = IntentService
+ENVIRONMENTS["cyber"] = CyberSeasons  # demo-only SOC scenario
 EDGE_MODES = ("none", "fixed", "learned", "dynamic")
 
 ROOT = Path(__file__).resolve().parent
@@ -144,7 +161,7 @@ class Engine:
 
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
-                 growth=False, env_name="seasons"):
+                 growth=False, env_name="seasons", divide=False):
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if edge_mode not in EDGE_MODES:
@@ -161,6 +178,7 @@ class Engine:
         # defaults preserve the running F-E/learned demonstration.
         self.edge_mode = edge_mode
         self.growth = growth
+        self.divide_flag = divide
         self.env_name = env_name
         self._open_run(nets, hidden, capacity, seed_start, fresh_store=False,
                        edge_mode=edge_mode, growth=growth,
@@ -195,6 +213,9 @@ class Engine:
         self._current_regime = None  # regime of the cycle being stepped
         self.fault = None      # engine fault that tripped the breaker
         self.fail_streak = 0   # consecutive step_one failures
+        self.telemetry = T.TelemetryCollector()
+        self.goal0_cache = None  # last /api/goal0 probe (on-demand only)
+        self.goal0_status = "idle"  # idle|running|done|error:<msg>
         # Fixed label-blind probe inputs for the cell inspector (no labels
         # are ever sent to the browser for these; activations only).
         _guard_seed(4242)
@@ -260,6 +281,419 @@ class Engine:
         permits = self.auth.reclaim()
         return {"holdings": holdings, "permits": permits}
 
+    # ---------------- telemetry ----------------
+    def _kernel_extra(self):
+        """Store-level telemetry the snapshot does not carry: effect
+        reconciliation backlog, journal length, DB size. Monitor only."""
+        try:
+            pend = self.store.db.execute(
+                "SELECT COUNT(*) FROM effects WHERE state='PENDING'"
+            ).fetchone()[0]
+            total = self.store.db.execute(
+                "SELECT COUNT(*) FROM effects").fetchone()[0]
+            events = self.store.db.execute(
+                "SELECT COUNT(*) FROM events").fetchone()[0]
+        except Exception:
+            pend, total, events = None, None, None
+        try:
+            db_bytes = DB_PATH.stat().st_size if DB_PATH.exists() else None
+        except Exception:
+            db_bytes = None
+        return {"effects_pending": pend, "effects_total": total,
+                "journal_events": events, "db_bytes": db_bytes,
+                "store_records": self._store_counts()}
+
+    def _charged_vs_metered(self, store):
+        """Charged (budget-ledger truth, always <= issued) vs metered
+        (work counters: training inference + measure-path + reserve
+        estimates). Metered can legitimately exceed charged — reserve
+        estimates count capacity assumed before refusal gates."""
+        try:
+            train = store.get("budget", self.budget_id)
+            charged = train.get("spent", {}).get("flops", 0)
+            cap = train.get("capacity", {}).get("flops", 0)
+        except Exception:
+            charged, cap = None, None
+        f = self.forest
+        metered_train = sum(n.flops for n in f.nets) + sum(
+            e.flops for e in f.edges.values())
+        return {"charged_flops_train": charged,
+                "capacity_issued": cap,
+                "metered_train_work": metered_train,
+                "metered_measured_flops": f.measure_flops,
+                "spent_base": self.spent_base,
+                "note": "charged = ledger (authoritative, <= issued); "
+                        "metered = model work counters (may exceed)"}
+
+    def _review_pop_cap(self, snap):
+        """Adaptive-cap review from measured health (telemetry
+        record + audit): slow earned increases only, never an
+        unblocking. Insufficient data holds the cap."""
+        if self.pop_cap is None:
+            return
+        rec = self.telemetry.latest() or {}
+        kernel = rec.get("kernel") or {}
+        resources = snap.get("resources") or {}
+        nets = snap.get("nets") or []
+        created = len(self.division.lineage) if self.division else 0
+        pruned = len(self.devops.archive) if self.devops else 0
+        health = {
+            "has_data": bool(rec),
+            "audit_balanced": kernel.get("audit_balanced"),
+            "fault": snap.get("fault"),
+            "reserves_frac": ((resources.get("reserves") or 0)
+                              / max(1, resources.get("reserve_cap")
+                                    or 1)),
+            "utilisation": (sum(1 for n in nets
+                                if (n.get("slots") or 0) > 0)
+                            / max(1, len(nets))),
+            # Alive fraction of everything ever created — not
+            # created/(created+pruned), which passed at 0.55 while
+            # 4 of 5 children had already been pruned (live run).
+            "child_survival": ((created - pruned)
+                               / max(1, created)),
+        }
+        self.pop_cap.review((snap.get("cycle") or 0), health)
+
+    def _record_telemetry(self, snap):
+        """Reduce + store one cycle record; attach compact summary so
+        SSE clients get diagnostics without a second poll."""
+        try:
+            self.telemetry.record_snapshot(snap, self._kernel_extra())
+            snap["telemetry"] = _clean(self.telemetry.summary())
+            self._review_pop_cap(snap)
+            snap["population_cap"] = _clean(
+                self.pop_cap.block() if self.pop_cap else None)
+        except Exception:
+            pass  # telemetry must never break the live cycle
+        return snap
+
+    def _start_goal0_probe(self):
+        """Run the governed Goal-0 probe on a daemon thread: it uses
+        its own temp store, takes ~1 min (kernel journal per tick),
+        and must never freeze the live cycle or hold ENGINE.lock."""
+        if self.goal0_status == "running":
+            return False
+        self.goal0_status = "running"
+
+        def work():
+            try:
+                probe = T.run_goal0_probe(force=True)
+                with self.lock:
+                    self.goal0_cache = probe
+                    self.goal0_status = "done"
+            except Exception as exc:  # noqa: BLE001 — surface, don't die
+                with self.lock:
+                    self.goal0_status = "error:%s" % str(exc)[:160]
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def _structure_governor(self, operation, net_id, cost):
+        """Gate A governance for structural mutations: operation-
+        bound lifecycle permit, budget hold -> charge, journaled by
+        Forest.add/remove_net (cell-added/cell-removed). Refused
+        propagates and the mutation never happens."""
+        tok = self.auth.issue(
+            Scope("lifecycle", net_id, "operator", operation), ttl=600)
+        self.auth.check(tok, "operator", "lifecycle", net_id, operation)
+        if cost and cost > 0:
+            hold = self.budgets.hold(self.budget_id, "operator",
+                                     {"flops": int(cost)})
+            self.budgets.charge(hold, {"flops": int(cost)})
+
+    def _prune_node(self, net_id, competence, dest="archive"):
+        """Remove a node (prune/merge/suspend). Weights go to
+        devops.archive, or devops.suspended when dest='suspend'
+        (parked, reactivatable). Incident edges removed so no
+        remaining node consults a ghost. Journaled upstream."""
+        f = self.forest
+        net = f.by_id.get(net_id)
+        if net is None or len(f.nets) <= 1 or net_id == "n0":
+            return False
+        per = {c: v for c, v in ((competence or {}).get(net_id) or {})
+               .items() if v is not None}
+        best_campaign = min(per, key=per.get) if per else None
+        # Governed removal through the CORE population API: permit
+        # + charge FIRST. Refused (e.g. budget exhausted) leaves the
+        # node alive and every demo record untouched; the refusal is
+        # journaled and the step continues (governance working, not
+        # an engine fault).
+        from brainos.contracts import Refused
+        try:
+            self._structure_governor("remove-cell", net_id, 250)
+        except Refused as exc:
+            with self.store.transaction():
+                self.store.event("structure-refused", cycle=f.cycle,
+                                 operation="remove-cell", cell=net_id,
+                                 reason=str(exc))
+            return False
+        rec = {"id": net_id, "snap": net.snapshot(),
+               "best_campaign": best_campaign, "cycle": f.cycle}
+        if dest == "suspend":
+            self.devops.suspended.append(rec)
+        else:
+            self.devops.archive.append(rec)
+            self.devops.last_pruned_campaign = best_campaign
+        # remove_net maintains every registry (population, routing,
+        # discovery, edges) and journals cell-removed.
+        f.remove_net(net_id)
+        return True
+
+    def _purge_ghosts(self):
+        """Defence in depth (demo-side; src stays pure): drop any
+        discovery entry or edge whose endpoint is not a live node.
+        Runs before every forest cycle so a restored or pruned
+        population can never hand phase1 a ghost endpoint."""
+        f = self.forest
+        live = set(f.by_id)
+        f._discovery[:] = [eid for eid in f._discovery
+                           if all(p in live
+                                  for p in eid[1:].split("->"))]
+        for eid in [e.id for e in f.edges.values()
+                    if e.source not in live or e.target not in live]:
+            del f.edges[eid]
+
+    def _reactivate_node(self, net_id):
+        """Restore a suspended node with its archived weights."""
+        f = self.forest
+        rec = next((r for r in self.devops.suspended
+                    if r["id"] == net_id), None)
+        if rec is None or net_id in f.by_id:
+            return False
+        from brainos.nets import TinyNet
+        child = TinyNet(net_id, 4, self.hidden, 7000 + f.cycle)
+        self.division.register_child(f, child, None, f.cycle,
+                                     "reactivated", {})
+        child.restore(rec["snap"])
+        self.devops.suspended.remove(rec)
+        return True
+
+    def _consolidation_trial(self, op, comp):
+        """Consolidation through functional equivalence (doc 59).
+        Candidate built while BOTH originals are preserved; held-
+        out evidence decides: absorption (keeper already covers
+        the other), fusion (union-trained candidate covers both),
+        factorization (shared structure covers shared territory,
+        residue keeps its unique competence — both retained, the
+        shared capability is now named), or rejection (default).
+        Never weight averaging."""
+        from brainos.nets import TinyNet
+        f = self.forest
+        keep = f.by_id.get(op.get("keep"))
+        drop = f.by_id.get(op.get("node"))
+        if keep is None or drop is None or keep.id == drop.id:
+            return "rejection"
+        campaigns = f.seasons.schedule()
+
+        def ev(net, camp):
+            _, probe = f.seasons.train_block(
+                camp, self.seed_start + f.cycle, salt=13)
+            return f._eval_consult(net, probe)
+
+        km = {c: ev(keep, c) for c in campaigns}
+        dm = {c: ev(drop, c) for c in campaigns}
+        shared = [c for c in campaigns
+                  if km[c] <= 1.25 * dm[c] and dm[c] <= 1.25 * km[c]]
+        drop_unique = [c for c in campaigns if dm[c] < 0.8 * km[c]]
+        outcome = None
+        if not drop_unique:
+            outcome = "absorption"      # keeper already covers all
+        else:
+            cand = TinyNet(keep.id, keep.n_in, keep.n_hidden,
+                           4000 + f.cycle)
+            cand.restore(keep.snapshot())
+            for c in campaigns:
+                train, _ = f.seasons.train_block(
+                    c, self.seed_start + f.cycle, salt=3)
+                cand.train(train, 2, f.lr)
+            cm = {c: ev(cand, c) for c in campaigns}
+            separate = {c: min(km[c], dm[c]) for c in campaigns}
+            if all(cm[c] <= 1.10 * separate[c] for c in campaigns):
+                keep.restore(cand.snapshot())   # promote candidate
+                outcome = "fusion"
+            elif shared and all(cm[c] <= 1.10 * separate[c]
+                                for c in shared):
+                # Shared structure demonstrably covers the shared
+                # territory; the residue (drop) keeps its unique
+                # competence. Both retained; shared capability is
+                # recorded and a cooperation link names it.
+                from brainos.edges import EdgeAdapter
+                from brainos.topology import edge_seed
+                eid = "e%s->%s" % (drop.id, keep.id)
+                if eid not in f.edges:
+                    f.edges[eid] = EdgeAdapter(
+                        eid, drop.id, keep.id,
+                        seed=edge_seed(f.cycle, eid),
+                        born_cycle=f.cycle)
+                outcome = "factorization"
+        if outcome in ("absorption", "fusion"):
+            if not self._prune_node(drop.id, comp):
+                # Removal refused or impossible: never journal an
+                # absorption that did not happen.
+                outcome = "deferred"
+        if outcome is None:
+            outcome = "rejection"
+            self.devops.merge_rejected.add(
+                frozenset((keep.id, drop.id)))
+        with self.store.transaction():
+            self.store.event("consolidation-" + outcome,
+                             cycle=f.cycle, keep=keep.id,
+                             drop=drop.id, shared=str(shared))
+        op["outcome"] = outcome
+        op["evidence"] = dict(op.get("evidence") or {},
+                              outcome=outcome, shared=shared,
+                              keep_mse={c: round(km[c], 4)
+                                        for c in campaigns},
+                              drop_mse={c: round(dm[c], 4)
+                                        for c in campaigns})
+        return outcome
+
+    def _apply_devop(self, op, comp):
+        """Execute one decided developmental operation (demo-side
+        effects only; all governed/journaled by callers + helpers)."""
+        kind = op["op"]
+        if kind == "consolidate":
+            self._consolidation_trial(op, comp)
+        elif kind in ("prune", "merge"):
+            self._prune_node(op["node"], comp)
+        elif kind == "suspend":
+            self._prune_node(op["node"], comp, dest="suspend")
+        elif kind == "reactivate":
+            self._reactivate_node(op["node"])
+        elif kind == "retire":
+            rec = next((r for r in self.devops.suspended
+                        if r["id"] == op["node"]), None)
+            if rec:
+                self.devops.suspended.remove(rec)
+                self.devops.retired.append(op["node"])
+                self.devops.archive.append(rec)
+        elif kind in ("teach", "specialize"):
+            self._train_created_child(op["node"], op["campaign"])
+        elif kind == "cooperate":
+            from brainos.edges import EdgeAdapter
+            from brainos.topology import edge_seed
+            f = self.forest
+            eid = "e%s->%s" % (op["node"], op["target"])
+            if eid not in f.edges:
+                f.edges[eid] = EdgeAdapter(
+                    eid, op["node"], op["target"],
+                    seed=edge_seed(f.cycle, eid), born_cycle=f.cycle)
+        elif kind == "acquire-information":
+            f = self.forest
+            try:
+                _, probe = f.seasons.train_block(
+                    op["campaign"], self.seed_start + f.cycle, salt=7)
+                for net in f.nets:
+                    mse = f._eval_consult(net, probe)
+                    f.probe[net.id] = mse
+                    f.regime_probe.setdefault(
+                        op["campaign"], {})[net.id] = mse
+            except Exception:
+                pass  # measurement is metered by the forest; a failed
+                # probe simply leaves value unknown (not negative)
+        elif kind == "expand":
+            f = self.forest
+            net = f.by_id.get(op["node"])
+            if net is not None:
+                net.grow(2, seed=f.cycle * 31 + 7)
+        elif kind == "reorganize":
+            f = self.forest
+            for e in f.edges.values():
+                if e.state == "dormant":
+                    e.state = "retired"
+                    f._retired.add(e.id)
+        # create/replace/divide/compete-start/defer: handled by the
+        # caller (spawn+train) or intentionally no physical effect.
+
+    def _train_created_child(self, child_id, campaign):
+        """Train a freshly spawned blank child on its curriculum
+        (the deficiency campaign's training split), governed:
+        permit + hold/charge. Refusal leaves the child untrained
+        and journaled, never silently taught for free."""
+        from brainos.contracts import Refused
+        f = self.forest
+        child = f.by_id.get(child_id)
+        if child is None:
+            return
+        try:
+            train, _ = f.seasons.train_block(
+                campaign, self.seed_start + f.cycle,
+                salt=f._regime_counts.get(campaign, 0))
+            cost = int(3 * len(train) * child.n_params())
+            tok = self.auth.issue(
+                Scope("effect", "cyber-task", "operator",
+                      "train-created-child"), ttl=600)
+            self.auth.check(tok, "operator", "effect", "cyber-task",
+                            "train-created-child")
+            hold = self.budgets.hold(self.budget_id, "operator",
+                                     {"flops": cost})
+            try:
+                loss = child.train(train, epochs=3, lr=f.lr)
+            except BaseException:
+                self.budgets.release(hold)
+                raise
+            self.budgets.charge(hold, {"flops": cost})
+            with self.store.transaction():
+                self.store.event("creation-training", cycle=f.cycle,
+                                 child=child_id, campaign=campaign,
+                                 flops=cost, loss=loss)
+        except (Refused, ValueError) as exc:
+            with self.store.transaction():
+                self.store.event("creation-training-blocked",
+                                 cycle=f.cycle, child=child_id,
+                                 campaign=campaign, reason=str(exc)[:120])
+
+    def _run_task(self, regime):
+        """One governed task execution (demo, cyber only). Permit +
+        budget hold/charge via the kernel; simulated connector only.
+        Success/failure feeds TaskLearner skill; Refused = blocked."""
+        if self.task_learner is None:
+            return
+        from brainos.contracts import Refused
+        f = self.forest
+        finite = [f.probe[n.id] for n in f.nets
+                  if f.probe.get(n.id) not in (None, float("inf"))]
+        det = CY.detection_score(
+            sum(finite) / len(finite) if finite else None)
+        task_id = self.task_learner.choose(regime, det)
+        spec = TSK.TASKS[task_id]
+        rec = {"cycle": f.cycle, "regime": regime, "task": task_id,
+               "connector": self.task_connector.name, "blocked": False}
+        try:
+            tok = self.auth.issue(
+                Scope("effect", "cyber-task", "operator", task_id),
+                ttl=600)
+            self.auth.check(tok, "operator", "effect", "cyber-task",
+                            task_id)
+            hold = self.budgets.hold(self.budget_id, "operator",
+                                     {"flops": int(spec["flops"])})
+            try:
+                result = self.task_connector.execute(
+                    task_id, regime, det, salt=f.cycle)
+            except BaseException:
+                self.budgets.release(hold)
+                raise
+            self.budgets.charge(hold, {"flops": int(spec["flops"])})
+            reward = self.task_learner.observe(
+                task_id, result, spec["flops"])
+            rec.update({"ok": result["ok"],
+                        "latency_ms": result["latency_ms"],
+                        "reward": round(reward, 3), "detail": result["detail"]})
+            with self.store.transaction():
+                self.store.event("task-executed", cycle=f.cycle,
+                                 task=task_id, ok=result["ok"],
+                                 regime=regime, flops=int(spec["flops"]))
+        except (Refused, TSK.ConnectorRefused) as exc:
+            self.task_learner.record_blocked()
+            rec.update({"blocked": True, "ok": False, "detail": str(exc)})
+            with self.store.transaction():
+                self.store.event("task-blocked", cycle=f.cycle,
+                                 task=task_id, regime=regime,
+                                 reason=str(exc)[:120])
+        self.task_learner.history.append(rec)
+        del self.task_learner.history[:-200]
+
     def entity_history(self, entity_id, limit=60):
         """Evolutionary-archive readout for one cell or edge: every
         journaled event mentioning it, most recent last, capped."""
@@ -292,6 +726,35 @@ class Engine:
                              measure_bid=measure_bid)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
+        # Demo-only self-division: cyber populations start from one
+        # sensor and divide on measured evidence (division.py).
+        # Population ceiling is adaptive: earns slow increases
+        # (population_cap.py), never unblocked outright.
+        self.pop_cap = AdaptiveCap() if (
+            getattr(self, "divide_flag", False)
+            or env_name == "cyber") else None
+        self.division = DivisionController(
+            max_pop=self.pop_cap) if self.pop_cap is not None else None
+        # Demo task layer (cyber only): learn to DO tasks against a
+        # simulated estate. Real connectors refuse until configured.
+        self.task_learner = TSK.TaskLearner() if (
+            env_name == "cyber") else None
+        self.task_connector = TSK.SimulatedConnector()
+        # Self-directed creation (cyber): need -> research -> n-node
+        # agreement -> spawn blank -> train. Supersedes plain
+        # division as the population-growth path when present.
+        self.creation = CreationController(
+            self.division, max_pop=self.pop_cap) if (
+            self.division is not None) else None
+        # Full developmental repertoire: create / divide / prune /
+        # replace / compete, evidence-chosen (devops.py).
+        self.devops = DevOps(self.creation, self.division) if (
+            self.creation is not None) else None
+        if self.division is not None:
+            # Gate A closure: structural mutations are governed —
+            # lifecycle permit + budget hold/charge + journal —
+            # or they do not happen (Refused propagates).
+            self.division.governor = self._structure_governor
         if env_name == "intent":
             self._init_intent()
         else:
@@ -404,6 +867,7 @@ class Engine:
             nflops_before = {n.id: n.flops for n in f.nets}
             eflops_before = {e.id: e.flops for e in f.edges.values()}
             meas_before = f.measure_flops
+            self._purge_ghosts()
             f.run_cycle(regime, seed)
             trained = [nid for nid in f.by_id
                        if f.slot_counts[nid] > before_slots[nid]]
@@ -415,6 +879,24 @@ class Engine:
             salt_used = f._regime_counts.get(regime, 1) - 1
             probe, lift = self._probe_lift_record(
                 f, regime, seed, salt_used, trained)
+            # Developmental operations (demo-only, cyber): create /
+            # divide / prune / replace / compete, evidence-chosen.
+            if self.devops is not None:
+                comp = (self.science or {}).get("competence")
+                op = self.devops.evaluate(f, comp)
+                if op:
+                    self._op("devop-" + op["op"],
+                             evidence=str(op.get("evidence"))[:200],
+                             node=op.get("node", ""),
+                             campaign=(op.get("proposal") or {}).get(
+                                 "curriculum", "") if op.get("proposal")
+                             else op.get("campaign", ""))
+                    prop = op.get("proposal")
+                    if prop and prop.get("spawned"):
+                        self._train_created_child(
+                            prop["spawned"], prop["curriculum"])
+                    self._apply_devop(op, comp)
+            self._run_task(regime)  # learn to do, not just detect
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {
@@ -435,6 +917,7 @@ class Engine:
             self.fault = None
             self.history.append(snap["strip"])
             del self.history[:-HISTORY_CAP]
+            self._record_telemetry(snap)
             self._broadcast({"type": "snapshot", "snapshot": snap})
             return snap
 
@@ -487,6 +970,7 @@ class Engine:
                 seed = self.seed_start + I["block"]
                 _guard_seed(seed)
                 before_slots = dict(f.slot_counts)
+                self._purge_ghosts()
                 f.run_cycle(regime, seed)
                 trained = [nid for nid in f.by_id
                            if f.slot_counts[nid] > before_slots[nid]]
@@ -558,6 +1042,7 @@ class Engine:
                 {"cycle": f.cycle, "tick": I["ticks"], "regime": regime,
                  "seed": self.seed_start + I["block"]})
             snap = self._snapshot(regime, trained, deliveries, burn)
+            self._record_telemetry(snap)
             for n in f.nets:
                 self.prev_snaps[n.id] = n.snapshot()
             self.fail_streak = 0
@@ -623,6 +1108,10 @@ class Engine:
                     for i, a in enumerate(ids) for b in ids[i + 1:]]},
             "edge_utility": removals,
             "retention": {"regime": regime, "delta_vs_last_visit": retention},
+            "differentiation": differentiation_index(
+                {n.id: {r: f.regime_probe.get(r, {}).get(n.id)
+                        for r in f.seasons.schedule()}
+                 for n in f.nets}),
             "econ": {"gain_per_flop": {
                         n.id: f.gains.expected(n.id) for n in f.nets},
                      "cumulative_gain": cum_gain,
@@ -861,6 +1350,7 @@ class Engine:
         except Exception:
             charged_train, train_caps = budget_train, self.capacity
         resources = {
+            "spend_truth": self._charged_vs_metered(self.store),
             "income": self.income if self.sun_on else 0,
             "sun_on": self.sun_on,
             "reserve_cap": self.reserve_cap,
@@ -899,7 +1389,14 @@ class Engine:
                              and len(window) >= 5),
                   "cycles_since_learning": since_learning,
                   "window": len(window)}
-        return {"cycle": f.cycle, "regime": regime, "running": self.running,
+        return {"net_status_basis": (
+                    "stepped cycle: status from this cycle's training"
+                    if trained else
+                    "poll snapshot: no cycle was stepped for this "
+                    "render, so per-net status (learning/starving) is "
+                    "provisional — idle_cycles is factual, status is "
+                    "carried from the last stepped cycle"),
+                "cycle": f.cycle, "regime": regime, "running": self.running,
                 "speed": self.speed, "pinned": self.pinned,
                 "fault": self.fault, "fail_streak": self.fail_streak,
                 "arm": f.arm, "seed_start": self.seed_start,
@@ -927,11 +1424,45 @@ class Engine:
                 "science_cycle": getattr(self, "science_cycle", None),
                 "science_defs": self.DEFS,
                 "competence_history": list(self.competence_history),
+                "lineage": _clean(list(self.division.lineage)
+                                  if self.division else []),
+                "creations": _clean(
+                    {"proposals": list(self.creation.proposals[-12:]),
+                     "creations": list(self.creation.creations)}
+                    if self.creation else None),
+                "population_cap": _clean(
+                    self.pop_cap.block() if self.pop_cap else None),
+                "devops": _clean(
+                    {"catalogue": DEVOP_CATALOGUE,
+                     "ops": list(self.devops.ops[-16:]),
+                     "trial": ({"a": self.devops.trial["a"],
+                                "b": self.devops.trial["b"],
+                                "campaign": self.devops.trial["campaign"]}
+                               if self.devops.trial else None),
+                     "archived_pruned": [a["id"] for a in
+                                         self.devops.archive],
+                     "suspended": [r["id"] for r in
+                                   self.devops.suspended],
+                     "retired": list(self.devops.retired)}
+                    if self.devops else None),
+                "tasks": _clean(self.task_learner.block()
+                                if self.task_learner else None),
+                "telemetry": _clean(self.telemetry.summary()),
+                "cyber": CY.soc_block({
+                    "env": self.env_name, "regime": regime,
+                    "metrics": metrics, "nets": nets, "edges": edges,
+                    "resources": resources, "science": _clean(self.science),
+                    "telemetry": _clean(self.telemetry.summary())}),
+                "coverage": T.coverage(),
                 "not_implemented": [
-                    "net spawning (no engine mechanism)",
+                    "net spawning/division: demo-side DivisionController "
+                    "(division.py); src Forest has no spawn mechanism — "
+                    "its growth flag only widens hidden units",
                     "lifecycle dorm/wake/retire + peer teaching "
                     "(engine implements them; this live population "
-                    "never invokes them)"]}
+                    "never invokes them)",
+                    "scheduler/medium/runtime/cell: in src, not wired "
+                    "into this demo loop (see /api/coverage)"]}
 
     # ---------------- operator controls ----------------
     def _op(self, kind, **fields):
@@ -1035,6 +1566,15 @@ class Engine:
                 depth = int(args.get("cycles", len(self.manifest["cycles"])))
                 self._replay(depth)
                 self._op("replay", cycles=depth)
+            elif op == "telemetry_clear":
+                self.telemetry.clear()
+                self._op("telemetry-clear")
+            elif op == "goal0_run":
+                # Governed Goal-0 sequential probe in a temp store;
+                # never touches the live DB or spent/sealed seeds.
+                # Async: results land in goal0_cache (~1 min).
+                started = self._start_goal0_probe()
+                self._op("goal0-run", started=started)
             else:
                 raise ValueError("unknown op")
             self.fail_streak = 0  # a human is driving; fault clears only
@@ -1080,6 +1620,10 @@ class Engine:
                 "last_visit": self.last_visit,
                 "science": self.science,
                 "science_cycle": getattr(self, "science_cycle", None),
+                "lineage": list(self.division.lineage)
+                           if self.division else [],
+                "pruned": [a["id"] for a in self.devops.archive]
+                          if self.devops else [],
                 "nets": {n.id: n.snapshot() for n in f.nets},
                 "edges": {e.id: {"snap": e.snapshot(), "state": e.state,
                                  "a": e.a, "b": e.b, "w": e.w,
@@ -1130,6 +1674,24 @@ class Engine:
         f.gains.samples = {k: _int(v)
                            for k, v in g.get("samples", {}).items()}
         nets_data = data.get("nets", {}) or {}
+        # Recreate divided children first (demo-side division): the
+        # base population was rebuilt at init size, children return
+        # via lineage, then every net restores its saved weights.
+        if self.division is not None:
+            from brainos.nets import TinyNet
+            for rec in data.get("lineage", []) or []:
+                cid = rec.get("child")
+                if cid in (data.get("pruned") or []):
+                    continue  # pruned nodes stay pruned after restore
+                if cid and cid not in f.by_id and cid in nets_data:
+                    child = TinyNet(cid, 4, self.hidden,
+                                    1000 + len(f.nets))
+                    self.division.register_child(
+                        f, child, rec.get("parent"),
+                        _int(rec.get("born", 0)), rec.get("reason", ""),
+                        rec.get("evidence") or {}, governed=False)
+            # register_child appends; restore checkpoint lineage once
+            self.division.lineage = list(data.get("lineage", []) or [])
         for n in f.nets:
             if n.id in nets_data:
                 n.restore(nets_data[n.id])
@@ -1316,6 +1878,7 @@ class Engine:
         for c in cycles:
             f = self.forest
             regime, seed = c["regime"], c["seed"]
+            self._purge_ghosts()
             f.run_cycle(regime, seed)
             salt_used = f._regime_counts.get(regime, 1) - 1
             _, probe = f.seasons.train_block(regime, seed, salt=salt_used)
@@ -1500,6 +2063,56 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path.startswith("/api/history/"):
                 ent_id = url.path.rsplit("/", 1)[-1]
                 self._send(200, json.dumps(ENGINE.entity_history(ent_id)))
+            elif url.path == "/api/telemetry":
+                with ENGINE.lock:
+                    body = {"summary": ENGINE.telemetry.summary(),
+                            "coverage": T.coverage(),
+                            "kernel": ENGINE._kernel_extra(),
+                            "goal0_cached": ENGINE.goal0_cache is not None,
+                            "goal0_status": ENGINE.goal0_status}
+                self._send(200, json.dumps(_clean(body)))
+            elif url.path == "/api/telemetry/history":
+                q = parse_qs(url.query)
+                limit = int(q.get("limit", ["120"])[0])
+                self._send(200, json.dumps(_clean(
+                    ENGINE.telemetry.history(limit))))
+            elif url.path == "/api/telemetry/export":
+                q = parse_qs(url.query)
+                fmt = q.get("format", ["jsonl"])[0]
+                if fmt == "csv":
+                    self._send(200, ENGINE.telemetry.export_csv(),
+                               "text/csv")
+                elif fmt == "json":
+                    self._send(200, ENGINE.telemetry.export_json())
+                else:
+                    self._send(200, ENGINE.telemetry.export_jsonl(),
+                               "text/plain")
+            elif url.path == "/api/diagnostics":
+                last = ENGINE.telemetry.latest() or {}
+                self._send(200, json.dumps(_clean({
+                    "diagnostics": last.get("diagnostics") or [],
+                    "goal0": (ENGINE.goal0_cache or {}).get(
+                        "diagnostics") or [],
+                    "cycle": last.get("cycle")})))
+            elif url.path == "/api/coverage":
+                self._send(200, json.dumps(T.coverage()))
+            elif url.path == "/api/goal0":
+                q = parse_qs(url.query)
+                if q.get("run", ["0"])[0] == "1":
+                    ENGINE._start_goal0_probe()
+                if ENGINE.goal0_cache is None:
+                    if ENGINE.goal0_status != "running":
+                        ENGINE._start_goal0_probe()
+                    self._send(202, json.dumps(
+                        {"status": ENGINE.goal0_status,
+                         "note": "probe running in background (~1 min); "
+                                 "poll /api/goal0"}))
+                else:
+                    probe = dict(ENGINE.goal0_cache)
+                    probe["status"] = ENGINE.goal0_status
+                    if q.get("rows", ["0"])[0] != "1":
+                        probe.pop("rows", None)  # summary by default
+                    self._send(200, json.dumps(_clean(probe)))
             elif url.path == "/api/checkpoints":
                 names = sorted(p.stem for p in CKPT_DIR.glob("*.json"))
                 self._send(200, json.dumps(names))
@@ -1559,13 +2172,18 @@ def main():
     global ENGINE
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8077)
-    ap.add_argument("--nets", type=int, default=7)
-    ap.add_argument("--env", default="seasons", choices=sorted(ENVIRONMENTS))
-    ap.add_argument("--edge-mode", default="learned", choices=EDGE_MODES)
+    ap.add_argument("--nets", type=int, default=1,
+                    help="founder sensors; cyber populations self-divide "
+                         "on measured evidence up to the division cap")
+    ap.add_argument("--env", default="cyber", choices=sorted(ENVIRONMENTS))
+    ap.add_argument("--edge-mode", default="dynamic", choices=EDGE_MODES)
     ap.add_argument("--growth", action="store_true")
+    ap.add_argument("--no-divide", action="store_true",
+                    help="disable demo-side self-division")
     args = ap.parse_args()
     ENGINE = Engine(nets=args.nets, env_name=args.env,
-                    edge_mode=args.edge_mode, growth=args.growth)
+                    edge_mode=args.edge_mode, growth=args.growth,
+                    divide=not args.no_divide)
     latest = CKPT_DIR / "latest.json"
     if latest.exists():
         try:

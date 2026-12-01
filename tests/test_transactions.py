@@ -152,6 +152,7 @@ class CrashRecoveryTest(unittest.TestCase):
 class LiveAuthorizationTest(unittest.TestCase):
     def test_permit_check_stays_live_under_batching(self):
         s = Store(tmpdb())
+        self.addCleanup(s.close)
         a = Authority(s)
         tok = a.issue(Scope("effect", "svc", "operator", "allocate"))
         a.check(tok, "operator", "effect", "svc", "allocate")
@@ -165,6 +166,7 @@ class LiveAuthorizationTest(unittest.TestCase):
         # who lowers the cap mid-run must see it enforced on the
         # next tick, never served a stale cached value.
         s = Store(tmpdb())
+        self.addCleanup(s.close)
         with s.transaction():
             s.put("intent", "i", {"constraints":
                                   {"resource_capacity": 100.0}})

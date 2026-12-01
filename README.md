@@ -35,10 +35,11 @@ Forest ecology, composition, and peer teaching are measured
 (mostly honest negatives; teaching conditionally positive).
 Intent-0/0.1 showed a simple monolith beating developmental
 machinery per flop, and all development firing alongside — not
-because of — intent. The current frontier is Goal-0: endogenous
-goal formation under the frozen protocol
-([doc 37](docs/current/37-goal-zero-protocol.md) as amended by
-[doc 46](docs/current/46-goal-zero-amendment-v1.1.md)). Details
+because of — intent. Goal-0 (endogenous goal formation, frozen
+protocol [doc 37](docs/current/37-goal-zero-protocol.md) as amended
+by docs 46/47) ran on fresh seeds: formation PASS, developmental
+success not passed ([doc 56](docs/current/56-evidence-goal0-science.md)).
+The cyber ecosystem is the first application track (docs 61–66). Details
 and verdicts: [STATUS](docs/STATUS.md) and the
 [results catalog](docs/current/41-results-catalog.md).
 
@@ -46,12 +47,18 @@ and verdicts: [STATUS](docs/STATUS.md) and the
 
 ```text
 docs/STATUS.md              single source of truth
-docs/current/               active docs (00 index + 01–46, see 00-index.md)
+docs/current/               active docs (00 index + 01–66, see 00-index.md)
 docs/archive/               superseded docs (none yet; policy in 00-index.md)
-src/brainos/                one package: kernel + ecology (see 40-module-map.md)
-demo/                       observatory + Intent-0/0.1 demo code (see 42-demo-observatory-guide.md)
-results/                    evidence artifacts per slice (see 41-results-catalog.md)
-tests/                      21 files, 159 tests: kernel + ecology + slices + demo
+src/brainos/                one package (see 40-module-map.md):
+  kernel/                     trusted substrate: journal, permits, budgets
+  ecology/                    cells, edges, scheduler, valuation, forest
+  cognition/                  governed Goal-0 loop (goal0_seq)
+  app/                        composition root (Runtime)
+  experiments/                batch evidence runners (not live paths)
+  *.py (flat)                 compatibility shims for historical imports
+demo/                       observatory, cyber ecosystem, fixtures (see 42, 61)
+results/                    evidence artifacts, gitignored (see 41-results-catalog.md)
+tests/                      43 files, 268 tests: kernel + ecology + slices + demo
 ```
 
 `Z:\brainos-old` is the preserved 1.x reference archive and is not

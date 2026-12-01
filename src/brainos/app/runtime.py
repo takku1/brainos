@@ -1,0 +1,105 @@
+"""Composition root: one runtime wires kernel + ecology together.
+
+Replaces the old split (Runtime here, taxis runners there, tools
+elsewhere) with a single object: journal, authority, budgets,
+scheduler, lifecycle, and the two-plane medium. Developmental code
+gets permits and holdings; it never touches the store directly.
+"""
+import time
+
+from ..kernel.authority import Authority, Scope
+from ..ecology.lifecycle import Lifecycle
+from ..ecology.medium import Medium
+from ..kernel.resources import Budgets
+from ..ecology.scheduler import Scheduler
+from ..kernel.store import Store
+
+__all__ = ["Runtime", "Scope"]
+
+
+class Runtime:
+    def __init__(self, path, *, clock=time.time,
+                 operators=frozenset({"operator"}), principal="operator",
+                 capacity=None, flops_capacity=None):
+        self.store = Store(path)
+        self.authority = Authority(self.store, clock)
+        self.budgets = Budgets(self.store, clock, operators)
+        self.principal = principal
+        self.clock = clock
+        self.budget_id = self.budgets.create(
+            principal, dict(capacity or {"ticks": 10000}),
+            issued_by="operator" if "operator" in operators else next(iter(operators)))
+        # Optional finite parent pool for developmental flops.
+        # Population budgets carve from here instead of being minted
+        # beside it, so training, communication, evolution, and
+        # inference all draw from one finite pool. Absent by default:
+        # open_forest() then mints standalone (legacy) budgets.
+        self.flops_pool_id = None
+        if flops_capacity is not None:
+            self.flops_pool_id = self.budgets.create(
+                principal, dict(flops_capacity),
+                issued_by="operator" if "operator" in operators
+                else next(iter(operators)))
+        self.scheduler = Scheduler(self.store, self.budgets, self.budget_id,
+                                   principal, clock)
+        self.scheduler.medium = Medium()
+        self.lifecycle = Lifecycle(self.store, self.scheduler, clock,
+                                   authority=self.authority,
+                                   principal=principal)
+
+    def close(self):
+        self.store.close()
+
+    def permit(self, kind, target, operation, ttl=300):
+        return self.authority.issue(
+            Scope(kind=kind, target=target, principal=self.principal,
+                  operation=operation), ttl)
+
+    def recover(self, apply):
+        """Redeliver journaled-but-unacknowledged effects.
+
+        Crash between `journal_effect` and `acknowledge_effect`
+        leaves a PENDING effect; recovery replays `apply(op, body)`
+        for each, then marks it ACKED. This is at-least-once
+        redelivery for bookkeeping: `apply` MUST be idempotent,
+        because an effect whose external action completed before
+        the crash will run again. Exactly-once external execution
+        is NOT established here; non-idempotent external actions
+        are an unsupported recovery case (documented, not solved).
+        Returns the redelivered operation ids.
+        """
+        return self.store.reconcile_effects(apply)
+
+    def open_forest(self, n_nets=8, hidden=6, arm="F0", edge_mode="none",
+                    growth=False, capacity=None, seed=11,
+                    epochs_per_slot=6, lr=0.05, seasons=None):
+        """Integrated population path (E7 groundwork): a Forest that
+        lives inside this runtime's governance instead of a standalone
+        script. Same store (journaled), same authority (operation-bound
+        permits work with runtime-issued tokens), and a SEPARATE
+        training budget so population spend never mingles with the
+        scheduler's tick budget. Capacity is required and explicit:
+        there is no sensible default development allowance.
+        """
+        from ..ecology.forest import Forest
+        from ..kernel.contracts import Refused
+        if capacity is None:
+            raise Refused("population capacity must be declared")
+        if self.flops_pool_id is not None:
+            budget_id = self.budgets.carve(
+                self.flops_pool_id, self.principal, dict(capacity),
+                issued_by="operator"
+                if "operator" in self.budgets.operators
+                else next(iter(self.budgets.operators)))
+        else:
+            budget_id = self.budgets.create(
+                self.principal, dict(capacity),
+                issued_by="operator"
+                if "operator" in self.budgets.operators
+                else next(iter(self.budgets.operators)))
+        return Forest(self.store, self.authority, self.budgets,
+                      budget_id, self.principal, seed=seed,
+                      n_nets=n_nets, hidden=hidden, arm=arm,
+                      epochs_per_slot=epochs_per_slot, lr=lr,
+                      edge_mode=edge_mode, clock=self.clock,
+                      growth=growth, seasons=seasons), budget_id

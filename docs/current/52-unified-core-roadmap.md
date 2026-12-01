@@ -134,13 +134,11 @@ scheduler/lifecycle/teach before new mechanisms. (c) Three
 execution paths (Forest sync vs Scheduler async vs Runtime
 E7) converge on the Runtime path. (d) Parallel harnesses
 (task UCB, cyber translation, economics probes, intent
-variants) share one Forest harness. Docs: two files share
-number 50 (`50-goal0-traceability.md` tracked,
-`50-cyber-ecosystem-demo.md` untracked, plus untracked
-`51-cyber-economics-investigation.md`). This round does not
-rename or modify the untracked track: cite as
-`50-goal0-traceability` vs `50-cyber-ecosystem-demo
-(untracked)`; owner to renumber the cyber track (52+ free).
+variants) share one Forest harness. Docs: the number-50
+collision (`50-goal0-traceability` vs the cyber track's demo doc)
+was resolved by renumbering the cyber/application track's
+colliding docs to 61–66 ([61 Cyber ecosystem demo](61-cyber-ecosystem-demo.md));
+this track's numbers are unchanged.
 
 ## 8. Ruling
 

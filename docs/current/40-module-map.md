@@ -1,20 +1,24 @@
 # Module Map — `src/brainos` and `demo/`
 
-One package, stdlib only, Python ≥3.12. Kernel (governance) and
-ecology (learning) are deliberately separate layers: ecology code
+One package, stdlib only, Python ≥3.12. Organized into
+subpackages (doc 57): `kernel/`, `ecology/`, `cognition/`,
+`app/`, `experiments/`. Links below point at canonical
+locations; flat names remain as compatibility shims with
+identical module identity. Kernel (governance) and ecology
+(learning) are deliberately separate layers: ecology code
 may never bypass kernel accounting.
 
 ## Kernel (trusted; never learned, never self-modified)
 
 | Module | Role | Key symbols |
 | --- | --- | --- |
-| [contracts.py](../../src/brainos/contracts.py) | Errors, canonical encoding, ids, resource vectors | `Refused`, `encode`, `digest`, `uid` |
-| [store.py](../../src/brainos/store.py) | Durable records + hash-linked journal + effect reconciliation | `Store` |
-| [authority.py](../../src/brainos/authority.py) | Operation-bound permits + epoch control; never executes payloads | `Scope`, `Authority` |
-| [resources.py](../../src/brainos/resources.py) | Budgets as sunlight: holds, charges, releases under caps | `Budgets` |
-| [runtime.py](../../src/brainos/runtime.py) | Composition root: wires kernel + ecology, `open_forest` | `Runtime` |
-| [scheduler.py](../../src/brainos/scheduler.py) | Async scheduler: many clocks, one budget, no blocking | `Scheduler` |
-| [medium.py](../../src/brainos/medium.py) | Two planes, one object: semantic streams vs regulatory gain | `Medium` |
+| [contracts.py](../../src/brainos/kernel/contracts.py) | Errors, canonical encoding, ids, resource vectors | `Refused`, `encode`, `digest`, `uid` |
+| [store.py](../../src/brainos/kernel/store.py) | Durable records + hash-linked journal + effect reconciliation | `Store` |
+| [authority.py](../../src/brainos/kernel/authority.py) | Operation-bound permits + epoch control; never executes payloads | `Scope`, `Authority` |
+| [resources.py](../../src/brainos/kernel/resources.py) | Budgets as sunlight: holds, charges, releases under caps | `Budgets` |
+| [runtime.py](../../src/brainos/app/runtime.py) | Composition root: wires kernel + ecology, `open_forest` | `Runtime` |
+| [scheduler.py](../../src/brainos/ecology/scheduler.py) | Async scheduler: many clocks, one budget, no blocking | `Scheduler` |
+| [medium.py](../../src/brainos/ecology/medium.py) | Two planes, one object: semantic streams vs regulatory gain | `Medium` |
 
 Invariant: reserve-before-compute everywhere; rollback keeps
 expenditure; journal events are never deleted. See docs 08/09.
@@ -23,31 +27,31 @@ expenditure; journal events are never deleted. See docs 08/09.
 
 | Module | Role | Key symbols |
 | --- | --- | --- |
-| [cell.py](../../src/brainos/cell.py) | Single execution primitive: persistent state, native period | `Cell` |
-| [nets.py](../../src/brainos/nets.py) | Trainable micronets that discover specialization | `TinyNet`, `mask_pull` |
-| [forest.py](../../src/brainos/forest.py) | Population + learned consultation (1B, repaired in 1B-R) | `Forest`, `run_arm` |
-| [edges.py](../../src/brainos/edges.py) | Learned edges: consultation without imitation (a·z+b, receiver w) | `EdgeAdapter`, `FIXED_GRAPH` |
-| [gating.py](../../src/brainos/gating.py) | Promotion gate: must beat no-edge and shuffled baselines by margin | `gate_decision`, `gate_verdict` |
-| [lifecycle.py](../../src/brainos/lifecycle.py) | Contribution-aware development, not survival-of-fittest | `Lifecycle` |
-| [topology.py](../../src/brainos/topology.py) | Stable edge identity; dynamic discovery bounds (E2) | `edge_seed` |
-| [development.py](../../src/brainos/development.py) | Unified `spending()` interface for all developmental mutations | `spending` |
-| [valuation.py](../../src/brainos/valuation.py) | Folded-in economics (pure helpers, no state) | `marginal_gain`, `voi_net`, `GainPerCost`, `ThompsonSunlight` |
-| [complement.py](../../src/brainos/complement.py) | Measurement apparatus: routing/compositional/developmental indices | `complementarity_index`, `compositional_index`, `developmental_index` |
-| [seasons.py](../../src/brainos/seasons.py) | Seasonal environment: stationary, shifts, recurrences | `Seasons`, `g1`, `g2` |
-| [controls.py](../../src/brainos/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
+| [cell.py](../../src/brainos/ecology/cell.py) | Single execution primitive: persistent state, native period | `Cell` |
+| [nets.py](../../src/brainos/ecology/nets.py) | Trainable micronets that discover specialization | `TinyNet`, `mask_pull` |
+| [forest.py](../../src/brainos/ecology/forest.py) | Population + learned consultation (1B, repaired in 1B-R) | `Forest`, `run_arm` |
+| [edges.py](../../src/brainos/ecology/edges.py) | Learned edges: consultation without imitation (a·z+b, receiver w) | `EdgeAdapter`, `FIXED_GRAPH` |
+| [gating.py](../../src/brainos/ecology/gating.py) | Promotion gate: must beat no-edge and shuffled baselines by margin | `gate_decision`, `gate_verdict` |
+| [lifecycle.py](../../src/brainos/ecology/lifecycle.py) | Contribution-aware development, not survival-of-fittest | `Lifecycle` |
+| [topology.py](../../src/brainos/ecology/topology.py) | Stable edge identity; dynamic discovery bounds (E2) | `edge_seed` |
+| [development.py](../../src/brainos/kernel/development.py) | Unified `spending()` interface for all developmental mutations | `spending` |
+| [valuation.py](../../src/brainos/ecology/valuation.py) | Folded-in economics (pure helpers, no state) | `marginal_gain`, `voi_net`, `GainPerCost`, `ThompsonSunlight` |
+| [complement.py](../../src/brainos/ecology/complement.py) | Measurement apparatus: routing/compositional/developmental indices | `complementarity_index`, `compositional_index`, `developmental_index`, `task_affinity`, `lookahead_affinity` |
+| [seasons.py](../../src/brainos/ecology/seasons.py) | Seasonal environment: stationary, shifts, recurrences | `Seasons`, `g1`, `g2` |
+| [controls.py](../../src/brainos/ecology/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
 
 ## Experiment runners (thin; each cites its prereg)
 
 | Runner | Protocol | Output |
 | --- | --- | --- |
-| [exp1a.py](../../src/brainos/exp1a.py) | Doc 04 (1A) | `results/forest-1a/` |
-| [exp1b.py](../../src/brainos/exp1b.py) | Doc 06 (1B) | `results/forest-1b/` |
-| [exp1br.py](../../src/brainos/exp1br.py) | Doc 08 (1B-R) | `results/forest-1br/` |
-| [exp1bc.py](../../src/brainos/exp1bc.py) | Doc 11 (1B-C) | `results/forest-1bc/` |
-| [exp1e.py](../../src/brainos/exp1e.py) | Doc 16 (E3) | `results/forest-1e3/` |
-| [exp1f.py](../../src/brainos/exp1f.py) | Doc 18 (E4) | `results/forest-1f/` |
-| [goal0.py](../../src/brainos/goal0.py) | Docs 37+46+47 (Goal-0) | Episode causes, G0/G1/G2/D1/Random arms, calibration artifact |
-| [exp_goal0.py](../../src/brainos/exp_goal0.py) | Docs 37+46+47 | `results/goal0/` (generated, gitignored) |
+| [exp1a.py](../../src/brainos/experiments/exp1a.py) | Doc 04 (1A) | `results/forest-1a/` |
+| [exp1b.py](../../src/brainos/experiments/exp1b.py) | Doc 06 (1B) | `results/forest-1b/` |
+| [exp1br.py](../../src/brainos/experiments/exp1br.py) | Doc 08 (1B-R) | `results/forest-1br/` |
+| [exp1bc.py](../../src/brainos/experiments/exp1bc.py) | Doc 11 (1B-C) | `results/forest-1bc/` |
+| [exp1e.py](../../src/brainos/experiments/exp1e.py) | Doc 16 (E3) | `results/forest-1e3/` |
+| [exp1f.py](../../src/brainos/experiments/exp1f.py) | Doc 18 (E4) | `results/forest-1f/` |
+| [goal0.py](../../src/brainos/experiments/goal0.py) | Docs 37+46+47 (Goal-0) | Episode causes, G0/G1/G2/D1/Random arms, calibration artifact |
+| [exp_goal0.py](../../src/brainos/experiments/exp_goal0.py) | Docs 37+46+47 | `results/goal0/` (generated, gitignored) |
 
 Runners must refuse QUAL seeds for training. That refusal is part
 of the protocol, not a courtesy — do not weaken it.

@@ -1,3 +1,4 @@
+# Python / tooling
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -5,12 +6,19 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# Runtime state (live stores, checkpoints, locks)
 .brainos/
 live/
+demo/.observatory/
+demo/.observatory-backup-*/
+
+# Evidence artifacts are regenerable and can be large (intent01 ~100MB).
+# Exception: the small frozen forest-era reports (1A–1F, dynamic) are
+# force-tracked because docs 05–19 cite them; see doc 41.
 results/
+
+# Model payloads are external assets, never tracked
 src/models/
 *.npz
 *.safetensors
-
-demo/.observatory/
-demo/.observatory-backup-*/
