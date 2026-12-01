@@ -76,7 +76,8 @@ project state; this index is the map of everything else.
 | [28](28-analytical-foundations.md) | Derivations | Break-even p<0.667; coverage & Pareto results |
 | [29](29-correctness-objective-pass.md) | Pressure test | Availability-only objective is degenerate (max-alloc = 0.997–1.0) |
 | [30](30-m1-execution.md) | Engineering | Op-count audit; decision machinery priced honestly |
-| [37](37-goal-zero-protocol.md) | **Protocol (frozen)** | Goal-0 v1: G0–G2 arms, 48 episodes, seeds 9021/9022 |
+| [37](37-goal-zero-protocol.md) | **Protocol (frozen v1)** | Goal-0 v1: G0–G2 arms, 48 episodes, seeds 9021/9022 |
+| [46](46-goal-zero-amendment-v1.1.md) | **Amendment (frozen v1.1)** | Restores G2>G1+D1 pass bar; arms/mappings/ceilings/scoring specified; n=64 paired |
 
 > Intent-0/0.1 headline evidence lives in [STATUS](../STATUS.md) and
 > [41 Results catalog](41-results-catalog.md): monolith C wins at

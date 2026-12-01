@@ -4,6 +4,28 @@ One vocabulary for code, docs, and the observatory. When a term
 here conflicts with a frozen doc, the frozen doc wins in its own
 scope and this file gets a note.
 
+## Primitives, mechanisms, emergence (research principle)
+
+Every claim in this project belongs to exactly one category.
+Mislabeling upward is the error this section exists to prevent.
+
+| Category | Definition | BrainOS examples | Evidence required |
+| --- | --- | --- | --- |
+| Implemented primitives | Built, deterministic building blocks | Activation functions, message passing, budget holds, journal records | Unit tests |
+| Adaptive mechanisms | Primitives whose parameters/state change with experience under a stated rule | Synaptic plasticity, gating, exploration policies, relationship valuation, scheduler regulation | Mechanism tests + priced cost |
+| Emergent phenomena | System-level organization not directly implemented, arising from mechanisms interacting | Specialization, cooperation, organizational hierarchy, reusable capability composition | Matched-control experiment at matched spend |
+
+Rules: implementing dynamic edges is implemented communication,
+not emergent cooperation. Writing goal records is an implemented
+artifact, not an emergent motivational hierarchy. A phenomenon
+may be claimed only when a preregistered comparison shows it
+arising without being directly coded, against a control that
+lacks the producing mechanism. Candidate enabling families
+(activation, plasticity, exploration, valuation, regulation)
+are recorded in [01 Architecture](01-architecture.md); none is
+prescribed, and none is implemented without experimental
+justification.
+
 ## Core nouns
 
 | Term | Meaning |

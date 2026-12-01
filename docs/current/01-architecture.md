@@ -1,5 +1,41 @@
 # ADNE Architecture (single design)
 
+ADNE is the current architectural approach within the BrainOS
+research program (resource-bounded developmental intelligence —
+see README). It is not the program's definition: if the ecology
+framing fails its gates, the research question survives it.
+
+## Conceptual map (not a software hierarchy)
+
+```text
+Authorized purpose            why the organism operates
+Motivation & goal formation   what needs to be accomplished
+Developmental selection       what should change, and is it worth it
+  learning · reasoning* · planning* · communication
+  plasticity · exploration        (* candidate, not implemented)
+Potentially emergent          specialization · cooperation ·
+organization                  hierarchy · reusable capabilities
+Trusted substrate             authority · budgets · journal ·
+                              execution · conservation
+```
+
+Layers describe conceptual roles, not mandatory modules. Nothing
+may claim a higher layer's name from a lower layer's mechanism
+(see "Primitives, mechanisms, emergence" in
+[43-glossary-conventions.md](43-glossary-conventions.md)).
+
+## Candidate enabling mechanism families
+
+Recorded as candidates, none prescribed: activation functions,
+plasticity (synaptic / homeostatic), exploration policies,
+valuation, and regulation (scheduling, oscillatory fields).
+A family enters the architecture only via a preregistered
+experiment showing it earns its cost (docs 12, 45). Implementing
+a member of a family demonstrates a mechanism, never an emergent
+phenomenon: dynamic edges are implemented communication, not
+emergent cooperation; goal records are implemented artifacts,
+not an emergent motivational hierarchy.
+
 ## Primitive: developmental cell
 
 ```text

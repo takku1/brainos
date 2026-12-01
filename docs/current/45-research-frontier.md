@@ -47,15 +47,22 @@ auction-based routing (Mixture of Bidders,
 [arXiv:2512.10969](https://arxiv.org/pdf/2512.10969)) prices expert
 selection explicitly but inherits router forgetting.
 
-BrainOS position: this is B3/B4 with better marketing. BrainOS
-already prices routing (`GainPerCost`, doc 09), already knows
-imposed views create the diversity (B3) and equalization erases
-it (B4), and already rejects success-breeds-success allocation
-(Matthew effect, doc 38 §monopoly). The transferable idea is
-**confidence-weighted complementary specialization as an imposed
-starting condition that must then survive equalization** — i.e. a
-B5-style test — not a new router. Auction pricing maps onto the
-existing hold/charge budget machinery if ever tested.
+Relation to BrainOS: similar in aim (complementary experts,
+less forgetting), different in mechanism. The MoE work routes by
+learned gating or auction over fixed experts; BrainOS prices
+per-cell marginal productivity (`GainPerCost`, doc 09) over
+cells that learn, connect, and retire. Both lines agree that
+diversity must be maintained against a homogenizing pressure;
+they differ on where diversity comes from — imposed views
+(B3, erased by equalization in B4) in current BrainOS evidence,
+versus confidence-weighted posterior separation in the MoE work.
+Experimental implication: **confidence-weighted complementary
+specialization as an imposed starting condition that must then
+survive equalization** is a testable B5-style follow-up, distinct
+from adopting a new router. Auction pricing is comparable to,
+not a replacement for, the existing hold/charge budget
+machinery; a head-to-head would need a shared task and matched
+spend.
 
 ## Frontier 3 — Relational learning & information economics
 
@@ -81,7 +88,7 @@ changes the project's verdict; the others change its vocabulary.
 
 | # | Follow-up | Decides | Blocked on |
 | --- | --- | --- | --- |
-| 1 | Run Goal-0 v1 (doc 37) | Whether explicit diagnosis beats rules/random | Implementation only |
+| 1 | Run Goal-0 v1.1 (docs 37+46) | Whether explicit diagnosis beats rules, chance, and direct action | Implementation only |
 | 2 | Masked-view representation exchange (E3 follow-up) | Whether composition pays when solo views are insufficient | Consult-view harness semantics |
 | 3 | `V(m\|s,g)` selector prototype vs local triggers | Whether development can become intent-directed | Goal-0 outcome (formation vs resolution split) |
 | 4 | B5 test: imposed specialization that survives equalization | Whether diversity can be bootstrapped, not just imposed | Nothing; MEASURE-only design |

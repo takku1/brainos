@@ -72,7 +72,7 @@ excluded from the runtime by decision, not deferred by schedule.
 
 | ID | Deliverable | Depends on | Status |
 | -- | ----------- | ---------- | ------ |
-| G0 | Goal-0 v1 frozen protocol (48 episodes, G0/G1/G2/random/oracle arms, seals 9021/9022) | docs 35, 36 | **frozen** (doc 37); implementation not started |
+| G0 | Goal-0 v1 frozen protocol, as amended v1.1 (64 paired episodes, G0/G1/G2/D1/random/oracle arms, calibration artifact, seals 9021/9022) | docs 35, 36 | **frozen v1.1** (docs 37+46); implementation not started |
 | G1 | Masked-view representation exchange (E3 follow-up) | E3 | specified; consult-view harness semantics open |
 | G2 | `V(m\|s,g)` intent-value selector vs local triggers | G0 outcome | design target only (docs 22, 34, 45) |
 

@@ -1,10 +1,28 @@
-# BrainOS 2.0 — Asynchronous Developmental Neural Ecology (ADNE)
+# BrainOS 2.0 — resource-bounded developmental intelligence
 
-A continuously operating ecology of adaptive computation, not a
-task-at-a-time executor. One integrated tree: trusted kernel +
-developmental cells + trainable connections + contribution-aware
-lifecycle. The old economics track (Taxis) is folded in as
-`valuation.py` — a helper, not a second system.
+BrainOS is an experimental architecture for resource-bounded
+developmental intelligence. Its central research question is
+whether a minimal computational organism can progressively
+acquire, revise, combine, and organize its capabilities in
+response to environmental information and authorized purposes.
+
+Rather than prescribing a fixed cognitive architecture, BrainOS
+investigates the mechanisms through which useful cognitive
+organization can develop: learning, communication, specialization,
+goal formation, and structural plasticity. All developmental
+activity operates within a governed substrate that enforces
+authority, resource conservation, provenance, and evidence-based
+evaluation.
+
+Complexity is not an objective. Additional capabilities and
+organization must demonstrate their value against simpler
+alternatives. Emergent intelligence is the research hypothesis,
+not an assumed property of the implementation.
+
+ADNE (Asynchronous Developmental Neural Ecology) is the current
+architectural approach — one package (`src/brainos`) holding the
+trusted kernel and the ecology — not the definition of the whole
+research program.
 
 Start with [STATUS](docs/STATUS.md), then the
 [documentation index](docs/current/00-index.md),
@@ -18,16 +36,17 @@ Forest ecology, composition, and peer teaching are measured
 Intent-0/0.1 showed a simple monolith beating developmental
 machinery per flop, and all development firing alongside — not
 because of — intent. The current frontier is Goal-0: endogenous
-goal formation, now a frozen protocol
-([doc 37](docs/current/37-goal-zero-protocol.md)). Details and
-verdicts: [STATUS](docs/STATUS.md) and the
+goal formation under the frozen protocol
+([doc 37](docs/current/37-goal-zero-protocol.md) as amended by
+[doc 46](docs/current/46-goal-zero-amendment-v1.1.md)). Details
+and verdicts: [STATUS](docs/STATUS.md) and the
 [results catalog](docs/current/41-results-catalog.md).
 
 ## Layout
 
 ```text
 docs/STATUS.md              single source of truth
-docs/current/               active docs (00 index + 01–45, see 00-index.md)
+docs/current/               active docs (00 index + 01–46, see 00-index.md)
 docs/archive/               superseded docs (none yet; policy in 00-index.md)
 src/brainos/                one package: kernel + ecology (see 40-module-map.md)
 demo/                       observatory + Intent-0/0.1 demo code (see 42-demo-observatory-guide.md)
