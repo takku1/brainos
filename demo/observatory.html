@@ -532,7 +532,7 @@ function renderHealth(){
     </svg><p class="note">Trajectory (last ${hist.length}c): dashed grey = income · teal = train · amber = comm · lavender = reserve %.</p>`;
   }
   el.innerHTML=`<h2>ORGANISM SELF-RECOGNITION vs EXTERNAL DIAGNOSTICS ${tag("LIVE","ok")}</h2>
-  <p class="note">Window: ${h.window} cycles (${h.cycles?h.cycles[0]+"–"+h.cycles[1]:"–"}). External telemetry vs BrainOS's own internal Regulator (doc 77).</p>
+  <p class="note">Window: ${h.window} cycles (${h.cycles&&h.cycles.length===2?h.cycles[0]+"–"+h.cycles[1]:"no cycles recorded yet"}). External telemetry vs BrainOS's own internal Regulator (doc 77).</p>
   <div style="display:flex;gap:10px;align-items:center;margin:6px 0;font-size:12px;flex-wrap:wrap">
     <label><input id="hAutoReg" type="checkbox" ${reg.auto_regulate?"checked":""}> Organism auto-regulation active</label>
     <span>effective comm share: <b>${reg.effective_comm_share==null?"unlimited":pct(reg.effective_comm_share)}</b>${reg.organism_comm_share!=null?" (organism throttled to "+pct(reg.organism_comm_share)+")":""}</span>
