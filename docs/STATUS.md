@@ -29,8 +29,21 @@ all actions permit- and budget-gated, effects reconciled, held-out
 phase trains nothing. First evidence (seed 7, matched 8M caps):
 train availabilities A .843 B .821 C .879 D .800 E .850; held-out
 A .847 B .810 C .869 D .784 E .835. E beats D on both phases but
-spends ~3x D; no arm near the .99 target. Engineering gates pass;
-scientific verdict open pending matched-spend D-vs-E control.
+spends ~3x D; no arm near the .99 target. Engineering gates pass.
+Intent-0.1 DONE (doc 22, results/intent01/): trigger audit says all
+development is schedule/local-gain driven, never intent-driven.
+Frontier (C/D/E, ceilings 0.1-8M, seeds 7/11, fresh seals 9011/12,
+blocked ticks count as unserved): C wins everywhere at 88k spend
+(~0.87 held-out); D plateaus ~0.80 at 1.4M; E reaches 0.80-0.84
+only at 4M+ (~47x C). Ablation @8M: gap carried by growth
+(E-growth .862/.810 vs D .790/.806); edges neutral-to-negative,
+teaching exactly D. Growth mostly loses to its train-only control;
+teach mostly skipped-unaffordable. Diagnosis: lag-1 tracking fails
+at regime shifts (B), tiny nets underfit (D RMSE ~14-49 units),
+abstain never fires (cells overconfident). Taught trials followed
+by +0.056 mean next-block intent delta (n=3, exploratory).
+Verdict: development alongside intent, currently not worth its
+compute; the V(m|s,g) selector is the P2 design target.
 
 ## Architecture Summary
 
