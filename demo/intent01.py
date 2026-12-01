@@ -73,6 +73,7 @@ class Arm01:
         self.ledger = env.Ledger()
         self.served = 0.0
         self.demanded = 0.0
+        self.attempted = 0.0
         self.latencies = []
         self.alloc_cost = 0.0
         self.blocked = 0
@@ -140,6 +141,8 @@ class Arm01:
         p95 = lat[max(0, int(len(lat) * 0.95) - 1)] if lat else None
         rep = {"arm": self.name, "ceiling": self.ceiling,
                "availability": self.served / max(1e-9, self.demanded),
+               "availability_full": self.served / max(
+                   1e-9, self.attempted),
                "p95_latency_ms": p95,
                "alloc_cost": self.alloc_cost,
                "spend_demo": self.ledger.report(),
@@ -232,6 +235,8 @@ def run01(arms, schedule, seed, phase, train=True):
                     p.learn(regime, seed)
         for tick in range(env.TICKS_PER_REGIME):
             x, demand = next(stream)
+            for arm in arms.values():
+                arm.attempted += demand
             for name, arm in arms.items():
                 # One tick = one commit. Every refusal inside is
                 # caught below, so the scope always commits the same
