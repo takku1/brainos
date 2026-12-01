@@ -59,3 +59,10 @@ Raw: `results/development1-fixture/report.json`. Reproduce:
    low-value pressures shrink it without losing accuracy.
 3. Calibrate operation benefit from realized trial outcomes so the
    loop stops retrying splits that keep failing.
+
+## Addendum (doc 89)
+
+P2 here compared arms with unequal training (loop arms keep the
+trained continuation of rejected trials). Repeated compute-matched in
+doc 89: the conclusion holds (8/8), with a smaller effect (0.229 vs
+0.355 instead of vs 0.393).

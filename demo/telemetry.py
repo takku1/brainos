@@ -356,9 +356,15 @@ def record_from_snapshot(snap, kernel=None):
                     "mean_sq": _f((science.get("correlations") or {})
                                   .get("mean_sq"))},
         "science_cycle": snap.get("science_cycle"),
+        # Stale only when science has fallen behind its own cadence:
+        # it runs every `science_every` cycles by design (doc 76), so
+        # a gap shorter than that is the schedule, not staleness.
         "science_stale": (snap.get("science_cycle") is not None
                           and snap.get("cycle") is not None
-                          and snap["science_cycle"] != snap["cycle"]),
+                          and snap["cycle"] - snap["science_cycle"]
+                          >= max(1, (((snap.get("health") or {})
+                                      .get("spend") or {})
+                                     .get("science_every") or 1)) + 1),
         "frozen": bool((snap.get("freeze") or {}).get("frozen")),
         "cycles_since_learning": (snap.get("freeze") or {}).get(
             "cycles_since_learning"),

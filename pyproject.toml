@@ -9,6 +9,10 @@ description = "Asynchronous developmental neural ecology: trusted kernel plus ad
 requires-python = ">=3.12"
 dependencies = []
 
+[project.optional-dependencies]
+# Track G only (doc 88). CUDA build: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+spiral = ["torch", "torchvision", "numpy", "scipy", "sympy"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

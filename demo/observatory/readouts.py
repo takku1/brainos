@@ -595,7 +595,12 @@ class ReadoutsMixin:
         out["functional_health"] = [
             {"key": "unmet_objectives", "label": "Persistent unmet objectives",
              "status": ("warn" if stuck_n or "intent_below_target" in last_diag_codes else "ok"),
-             "evidence": ("%d stuck campaign(s)" % stuck_n if stuck_n
+             "evidence": ("%d stuck campaign(s): %s (error > 0.2, not improving)" % (
+                 stuck_n, ", ".join("%s %.3f" % (g["regime"], g["late"])
+                                    for g in learning
+                                    if g.get("late") is not None and g["late"] > 0.2
+                                    and (g.get("change") is None or g["change"] > -0.05)))
+                          if stuck_n
                           else ("intent below target" if "intent_below_target" in last_diag_codes else "within target"))},
             {"key": "declining_competence", "label": "Declining competence (same regime)",
              "status": "warn" if "mse_regressing" in last_diag_codes else "ok",
@@ -619,13 +624,21 @@ class ReadoutsMixin:
              "evidence": "%.0f%% cell-cycles learning · %d starving" % ((out["activity"]["learning_fraction"] or 0) * 100, starving_n)},
             {"key": "competence_loss", "label": "Loss of acquired competence (retention)",
              "status": ("not_measured" if not ret_vals else ("warn" if ret_loss else "ok")),
-             "evidence": "%d cell(s) regressed vs last visit" % len(ret_loss) if ret_vals else "first visit (no prior baseline)"},
+             "evidence": ("%d cell(s) regressed vs last visit (worst %+.3f MSE, threshold -0.02)"
+                          % (len(ret_loss), min(ret_loss)) if ret_loss else
+                          "%d cell(s) regressed vs last visit" % len(ret_loss))
+             if ret_vals else "first visit (no prior baseline)"},
             {"key": "capability_concentration", "label": "Concentration of critical capabilities",
              "status": ("not_measured" if conc is None else ("warn" if conc > 0.5 else "ok")),
              "evidence": "HHI %.3f" % conc if conc is not None else "not measured"},
             {"key": "stale_knowledge", "label": "Stale / unmeasured knowledge",
              "status": ("warn" if unmeasured_cells > 0 or "science_stale" in last_diag_codes else "ok"),
-             "evidence": "%d unmeasured cell(s) · science cycle %s" % (unmeasured_cells, self.science_cycle)},
+             "evidence": "%d unmeasured cell(s) · science %s cycle(s) old (cadence %d)%s" % (
+                 unmeasured_cells,
+                 (self.forest.cycle - self.science_cycle)
+                 if self.science_cycle is not None else "–",
+                 self.science_every,
+                 " · BEHIND CADENCE" if "science_stale" in last_diag_codes else "")},
         ]
         # --- Compact metabolism & reserve history for HEALTH chart ---
         out["history"] = [

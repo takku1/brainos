@@ -147,6 +147,19 @@ end the collisions (each file's title keeps its old number).
 | [85](85-evidence-critical-inheritance.md) | Evidence | Paradox appears without plasticity (8/8, 1.3×); check catches broken copies 8/8 but not capped ones (2.5×); cost 2.0× |
 | [86](86-evidence-development1.md) | Evidence | General loop SUPPORTED: −26% error vs monolith (8/8), beats random proposals (6/8), AMI 0.33 vs 0.02; full catalogue = fission here; stalls on 2/8 seeds |
 
+## Track G — Adaptive spiral recurrent primitive (PyTorch, optional)
+
+Separate research line: is a learned norm-preserving rotation plus radial and
+excitation feedback a useful recurrent primitive? Code in `src/spiral/`
+(optional `spiral` extra; the kernel never imports it). Origin scripts:
+`tests/*model_test.py`, `tests/learned_primitive_test.py` (reference oracle).
+
+| Doc | Kind | One-line verdict |
+| --- | --- | --- |
+| [87](87-prereg-development2.md) | Prereg (frozen) | Development-2: sequential acceptance, homogeneous negative control, consolidation; compute-matched baselines; seeds 880–887 |
+| [88](88-spiral-primitive-design.md) | Design + plan | Guarantees C1–C6/D1–D6 proved and tested; U1 (gradients), U2 (absorbing zero), U8 (bf16 ρ) open or handled |
+| [89](89-evidence-development2.md) | Evidence | Organization pays at equal compute (8/8, 0.229 vs 0.355); no harm in homogeneous world (7/8); sequential acceptance NOT adopted (worse); consolidation NOT supported (2/8); doc 86 confound measured |
+
 ## Track E — Engineering references (new, living)
 
 | Doc | Kind |

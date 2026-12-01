@@ -200,10 +200,15 @@ class Budgets:
         reservations are never touched. Returns the count removed.
         """
         removed = 0
-        for h in self.store.find("holding"):
-            if h.get("state") in ("SPENT", "RELEASED"):
-                if any(h.get("remaining", {}).values()):
-                    continue
-                self.store.delete("holding", h["id"])
-                removed += 1
+        # One transaction for the whole sweep: Store.delete joins it
+        # (re-entrant), so the sweep is all-or-nothing and commits once
+        # instead of once per record (observed live: ~10^5 holdings
+        # deleted one commit at a time held the engine for minutes).
+        with self.store.transaction():
+            for h in self.store.find("holding"):
+                if h.get("state") in ("SPENT", "RELEASED"):
+                    if any(h.get("remaining", {}).values()):
+                        continue
+                    self.store.delete("holding", h["id"])
+                    removed += 1
         return removed

@@ -86,8 +86,9 @@ class Authority:
         """
         now = self.clock()
         removed = 0
-        for p in self.store.find("permit"):
-            if p.get("revoked") or p.get("expires", 0) <= now:
-                self.store.delete("permit", p["id"])
-                removed += 1
+        with self.store.transaction():   # one commit for the sweep
+            for p in self.store.find("permit"):
+                if p.get("revoked") or p.get("expires", 0) <= now:
+                    self.store.delete("permit", p["id"])
+                    removed += 1
         return removed
