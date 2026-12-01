@@ -23,7 +23,7 @@ __all__ = ["pearson", "mean_offdiag", "error_report",
            "complementarity_index", "routing_index",
            "compositional_index", "developmental_index",
            "differentiation_index", "task_affinity",
-           "lookahead_affinity"]
+           "lookahead_affinity", "adjusted_mutual_info"]
 
 
 def pearson(a, b):
@@ -225,3 +225,48 @@ def developmental_index(baseline_mse, taught_mse, oracle_mse):
     if gap <= 0:
         return 0.0
     return (baseline_mse - taught_mse) / gap
+
+
+def adjusted_mutual_info(labels_a, labels_b):
+    """Adjusted mutual information between two partitions of the
+    same items (Vinh, Epps & Bailey 2010; max normalization, exact
+    hypergeometric expectation). 1.0: identical partitions up to
+    relabeling; ~0: no more agreement than chance; can be < 0.
+
+    Used to ask whether an EMERGENT organization (which cell ended
+    up responsible for which phenomenon) tracks a reference map
+    (e.g. an environment's latent mechanisms) better than chance.
+    labels_a / labels_b: {item: label} over the same items."""
+    items = sorted(labels_a)
+    if sorted(labels_b) != items:
+        raise ValueError("partitions must cover the same items")
+    n = len(items)
+    ca, cb, nij = {}, {}, {}
+    for it in items:
+        a, b = labels_a[it], labels_b[it]
+        ca[a] = ca.get(a, 0) + 1
+        cb[b] = cb.get(b, 0) + 1
+        nij[(a, b)] = nij.get((a, b), 0) + 1
+    if n == 0:
+        return 0.0
+
+    def ent(counts):
+        return -math.fsum((c / n) * math.log(c / n)
+                          for c in counts.values() if c)
+    ha, hb = ent(ca), ent(cb)
+    mi = math.fsum((c / n) * math.log(c * n / (ca[a] * cb[b]))
+                   for (a, b), c in nij.items())
+    lg = math.lgamma
+    emi = 0.0
+    for ai in ca.values():
+        for bj in cb.values():
+            for k in range(max(1, ai + bj - n), min(ai, bj) + 1):
+                logp = (lg(ai + 1) + lg(bj + 1) + lg(n - ai + 1)
+                        + lg(n - bj + 1) - lg(n + 1) - lg(k + 1)
+                        - lg(ai - k + 1) - lg(bj - k + 1)
+                        - lg(n - ai - bj + k + 1))
+                emi += (k / n) * math.log(k * n / (ai * bj))                     * math.exp(logp)
+    denom = max(ha, hb) - emi
+    if abs(denom) < 1e-12:
+        return 1.0 if abs(mi - emi) < 1e-12 else 0.0
+    return (mi - emi) / denom
