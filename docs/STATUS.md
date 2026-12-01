@@ -44,6 +44,7 @@ abstain never fires (cells overconfident). Taught trials followed
 by +0.056 mean next-block intent delta (n=3, exploratory).
 Verdict: development alongside intent, currently not worth its
 compute; the V(m|s,g) selector is the P2 design target.
+Analytical round (doc 28): break-even/myopic-gate/coverage derivations with numeric checks, Pareto comparison, M0 preservation rules; protocol still unfrozen.
 Observatory round (doc 23 records the minimal-origin hypothesis,
 review only): stale "not implemented" text corrected to
 engine-capable-but-unwired vs truly absent (net spawning); Intent-0
