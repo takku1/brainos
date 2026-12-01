@@ -120,7 +120,20 @@ class PersistenceMixin:
         edges_data = data.get("edges", {}) or {}
         for eid, ed in edges_data.items():
             if eid not in f.edges:
-                continue
+                # Dynamic/learned edges do not exist in a freshly built
+                # forest: recreate them, or every restart silently drops
+                # the learned topology and nodes rediscover it from
+                # scratch. Edges to nets that no longer exist stay gone.
+                snap = ed.get("snap", {}) or {}
+                src, tgt = ed.get("source"), ed.get("target")
+                if src not in f.by_id or tgt not in f.by_id:
+                    continue
+                f.edges[eid] = EdgeAdapter(
+                    eid, src, tgt, seed=edge_seed(f.cycle, eid),
+                    fixed=(self.edge_mode == "fixed"),
+                    born_cycle=_int(snap.get("born_cycle", 0)),
+                    joint=bool(snap.get("joint", False)),
+                    n_in=_int(snap.get("n_in", 4)))
             e = f.edges[eid]
             e.restore(ed.get("snap", {}) or {})
             e.state = ed.get("state", "dormant")
@@ -130,6 +143,10 @@ class PersistenceMixin:
                                        _int(ed.get("sends")))
             e.flops = _int(ed.get("flops"))
             e.evidence = ed.get("evidence", {}) or {}
+        # Retired ids are never re-proposed (forest invariant); the set
+        # is not saved separately, so rebuild it from restored states.
+        f._retired |= {eid for eid, e in f.edges.items()
+                       if e.state == "retired"}
         f.rho = {k: _num(v) for k, v in data["rho"].items()}
         f.last_trained = {k: _int(v, -10)
                           for k, v in data["last_trained"].items()}
