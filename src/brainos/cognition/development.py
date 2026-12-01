@@ -53,7 +53,7 @@ class DevelopmentLoop:
                  interference_below=0.0, redundancy_rel=0.05,
                  low_value_rel=0.02, saturation_gain=0.01,
                  persist=2, max_cells=8, margin=0.05,
-                 retrain=None, hidden=8):
+                 retrain=None, hidden=8, enabled=None):
         self.org = org
         # evaluate(org, keys=None) -> loss over `keys` (None = all).
         # Trials are judged on the AFFECTED responsibilities (doc 67/75):
@@ -69,6 +69,9 @@ class DevelopmentLoop:
         self.margin = margin
         self.retrain = retrain            # org -> None, trains after op
         self.hidden = hidden
+        # Optional subset of PRESSURES to act on (ablation arms); None =
+        # all. Measurement is unchanged: only the response is restricted.
+        self.enabled = None if enabled is None else frozenset(enabled)
         self.streak = {}
         self.last_err = {}
         self.log = []
@@ -198,6 +201,8 @@ class DevelopmentLoop:
         change kept per window. Returns the log entry."""
         org = self.org
         pressures = self.measure(window)
+        if self.enabled is not None:
+            pressures = [r for r in pressures if r[0] in self.enabled]
         seen = set()
         for p, target, _ in pressures:
             seen.add((p, str(target)))
