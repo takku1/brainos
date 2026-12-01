@@ -72,6 +72,7 @@ a{color:var(--teal)}
 <div class="stat"><b id="mMsg">–</b><small>MSGS / CYCLE</small></div>
 </header>
 <div id="freeze" style="display:none;background:#3a2a10;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
+<div id="fault" style="display:none;background:#3a1010;border:1px solid #e05c5c;color:#ff9c9c;border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="views">
 <button data-v="forest" class="on">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button>
 </div>
@@ -146,6 +147,10 @@ const F=s.freeze,fb=$("freeze");
 if(F&&F.frozen){fb.style.display="block";
 fb.textContent=`⚠ DEVELOPMENTALLY FROZEN — ${F.cycles_since_learning} cycles since any net trained, while ${fmt(s.metrics.deliveries)} messages/cycle still flow. The population is executing, not developing. Raise sunlight income or cut load.`;}
 else fb.style.display="none";
+const fl=s.fault,fb2=$("fault");
+if(fl){fb2.style.display="block";
+fb2.textContent=`⚠ ENGINE FAULT @ cycle ${fl.cycle} — ${fl.message} — auto-paused after ${fl.streak} consecutive failures. Manual Step (fresh salt) or Resume may recover; the banner clears only on a successful cycle.`;}
+else fb2.style.display="none";
 if(R){const b=R.burn,L=R.lifetime_metered;
 $("rFlow").innerHTML=`income <b>${fmt(R.income)}</b> → reserves <b>${fmt(R.reserves)}</b> / ${fmt(R.reserve_cap)} · burn: train <b>${fmt(b.cell_train)}</b> + edge <b>${fmt(b.edge_total)}</b> + measured <b>${fmt(b.measured)}</b> · lifetime charged <b>${fmt(R.lifetime_charged_train)}</b> / issued ${fmt(R.lifetime_capacity_issued)} · metered (train ${fmt(L.cell_train)} + edge ${fmt(L.edge_total)} + meas ${fmt(L.measured)}) · ${R.reservations} holds`;
 if(document.activeElement!==$("bIncome"))$("bIncome").value=s.sun? s.sun.income:R.income;

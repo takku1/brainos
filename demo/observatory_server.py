@@ -106,6 +106,8 @@ class Engine:
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
         self.lift = {}         # net_id -> consultation lift, last cycle
+        self.fault = None      # engine fault that tripped the breaker
+        self.fail_streak = 0   # consecutive step_one failures
         # Fixed label-blind probe inputs for the cell inspector (no labels
         # are ever sent to the browser for these; activations only).
         _guard_seed(4242)
@@ -234,6 +236,8 @@ class Engine:
             snap = self._snapshot(regime, trained, deliveries, burn)
             for n in f.nets:
                 self.prev_snaps[n.id] = n.snapshot()
+            self.fail_streak = 0
+            self.fault = None
             self.history.append(snap["strip"])
             del self.history[:-HISTORY_CAP]
             self._broadcast({"type": "snapshot", "snapshot": snap})
@@ -485,6 +489,7 @@ class Engine:
                   "window": len(window)}
         return {"cycle": f.cycle, "regime": regime, "running": self.running,
                 "speed": self.speed, "pinned": self.pinned,
+                "fault": self.fault, "fail_streak": self.fail_streak,
                 "arm": f.arm, "seed_start": self.seed_start,
                 "nets": nets, "edges": edges, "metrics": metrics,
                 "resources": resources, "freeze": freeze,
@@ -563,6 +568,8 @@ class Engine:
                 self.prev_snaps = {}
                 self.net_status = {}
                 self.lift = {}
+                self.fault = None
+                self.fail_streak = 0
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
                 self._op("fresh", seed_start=seed)
@@ -580,7 +587,8 @@ class Engine:
                 self._op("replay", cycles=depth)
             else:
                 raise ValueError("unknown op")
-            f = self.forest
+            self.fail_streak = 0  # a human is driving; fault clears only
+            f = self.forest       # on a successful cycle, never by fiat
             regime = self.pinned or f.seasons.schedule()[f.cycle % 6]
             snap = self._snapshot(regime, [], {})
             snap["history"] = list(self.history)
@@ -912,12 +920,32 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def run_loop(engine):
+    # Crash-loop breaker: a faulting engine must halt loudly, not spin.
+    # Five consecutive step failures auto-pause the run, journal one
+    # operator-auto-pause event, and surface the fault in the UI.
+    # A manual Step (fresh salt, journaled) or any operator control can
+    # resume from there; a successful cycle clears everything.
     while True:
         if engine.running:
             try:
                 engine.step_one()
-            except Exception as exc:  # noqa: BLE001 — keep observing
+            except Exception as exc:  # noqa: BLE001 — breaker below
                 print("step failed:", exc, file=sys.stderr)
+                engine.fail_streak += 1
+                if engine.fail_streak == 5:
+                    engine.fault = {"message": str(exc)[:200],
+                                    "cycle": engine.forest.cycle,
+                                    "streak": engine.fail_streak}
+                    try:
+                        engine.control("pause", {})
+                    finally:
+                        try:
+                            engine._op("auto-pause",
+                                       reason=engine.fault["message"])
+                        except Exception:
+                            pass
+                        print("breaker tripped @ cycle %d: %s"
+                              % (engine.forest.cycle, exc), file=sys.stderr)
         time.sleep(max(0.05, engine.tick / max(0.1, engine.speed)))
 
 
