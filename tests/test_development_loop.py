@@ -92,3 +92,48 @@ class LoopTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SequentialTest(unittest.TestCase):
+    def test_trial_accept_override(self):
+        o, ev, train = make([["up"]])
+        r = o.trial(lambda org: org.clone("c0"), ev,
+                    accept=lambda b, a: True)
+        self.assertTrue(r["accepted"])
+        self.assertIn("c1", o.cells)
+        r = o.trial(lambda org: org.clone("c0"), ev,
+                    accept=lambda b, a: False)
+        self.assertFalse(r["accepted"])
+        self.assertNotIn("c2", o.cells)
+
+    def test_sequential_accepts_consistent_small_gains(self):
+        o, ev, train = make([["up", "down"]])
+        loop = DevelopmentLoop(o, ev, persist=1, margin=0.99,  # bar unreachable
+                               seq_k=2, seq_min=0.0001,
+                               retrain=lambda org: train(org, 3))
+        kept = []
+        for w in range(6):
+            train(o)
+            e = loop.step(w)
+            if e["kept"]:
+                kept.append(e["kept"][0])
+        self.assertTrue({"bud", "split"} & set(kept))
+
+    def test_without_sequential_the_bar_blocks(self):
+        o, ev, train = make([["up", "down"]])
+        loop = DevelopmentLoop(o, ev, persist=1, margin=0.99,
+                               retrain=lambda org: train(org, 3))
+        for w in range(4):
+            train(o)
+            loop.step(w)
+        self.assertEqual(len(o.cells), 1)
+
+    def test_backoff_stops_retrying_null_changes(self):
+        o, ev, train = make([["up", "down"]])
+        loop = DevelopmentLoop(o, ev, persist=1, margin=0.99,
+                               seq_k=50, seq_min=0.99, backoff_k=2,
+                               retrain=lambda org: train(org, 2))
+        for w in range(5):
+            train(o)
+            e = loop.step(w)
+        self.assertTrue(any("backed off" in str(t[2]) for t in e["tried"]))
