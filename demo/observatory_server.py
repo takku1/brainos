@@ -394,13 +394,11 @@ class Engine:
         bound lifecycle permit, budget hold -> charge, journaled by
         Forest.add/remove_net (cell-added/cell-removed). Refused
         propagates and the mutation never happens."""
-        tok = self.auth.issue(
-            Scope("lifecycle", net_id, "operator", operation), ttl=600)
-        self.auth.check(tok, "operator", "lifecycle", net_id, operation)
-        if cost and cost > 0:
-            hold = self.budgets.hold(self.budget_id, "operator",
-                                     {"flops": int(cost)})
-            self.budgets.charge(hold, {"flops": int(cost)})
+        from brainos.kernel.governance import governed
+        governed(self.store, self.budgets, self.auth, "operator",
+                 self.budget_id, kind="lifecycle", target=net_id,
+                 operation=operation, cap=int(cost or 0),
+                 do=lambda: None)
 
     def _prune_node(self, net_id, competence, dest="archive"):
         """Remove a node (prune/merge/suspend). Weights go to
@@ -620,24 +618,16 @@ class Engine:
             train, _ = f.seasons.train_block(
                 campaign, self.seed_start + f.cycle,
                 salt=f._regime_counts.get(campaign, 0))
+            from brainos.kernel.governance import governed
             cost = int(3 * len(train) * child.n_params())
-            tok = self.auth.issue(
-                Scope("effect", "cyber-task", "operator",
-                      "train-created-child"), ttl=600)
-            self.auth.check(tok, "operator", "effect", "cyber-task",
-                            "train-created-child")
-            hold = self.budgets.hold(self.budget_id, "operator",
-                                     {"flops": cost})
-            try:
-                loss = child.train(train, epochs=3, lr=f.lr)
-            except BaseException:
-                self.budgets.release(hold)
-                raise
-            self.budgets.charge(hold, {"flops": cost})
-            with self.store.transaction():
-                self.store.event("creation-training", cycle=f.cycle,
-                                 child=child_id, campaign=campaign,
-                                 flops=cost, loss=loss)
+            governed(self.store, self.budgets, self.auth, "operator",
+                     self.budget_id, kind="effect", target="cyber-task",
+                     operation="train-created-child", cap=cost,
+                     do=lambda: child.train(train, epochs=3, lr=f.lr),
+                     journal=lambda loss, a: (
+                         "creation-training",
+                         {"cycle": f.cycle, "child": child_id,
+                          "campaign": campaign, "loss": loss}))
         except (Refused, ValueError) as exc:
             with self.store.transaction():
                 self.store.event("creation-training-blocked",
@@ -661,29 +651,22 @@ class Engine:
         rec = {"cycle": f.cycle, "regime": regime, "task": task_id,
                "connector": self.task_connector.name, "blocked": False}
         try:
-            tok = self.auth.issue(
-                Scope("effect", "cyber-task", "operator", task_id),
-                ttl=600)
-            self.auth.check(tok, "operator", "effect", "cyber-task",
-                            task_id)
-            hold = self.budgets.hold(self.budget_id, "operator",
-                                     {"flops": int(spec["flops"])})
-            try:
-                result = self.task_connector.execute(
-                    task_id, regime, det, salt=f.cycle)
-            except BaseException:
-                self.budgets.release(hold)
-                raise
-            self.budgets.charge(hold, {"flops": int(spec["flops"])})
+            from brainos.kernel.governance import governed
+            result = governed(
+                self.store, self.budgets, self.auth, "operator",
+                self.budget_id, kind="effect", target="cyber-task",
+                operation=task_id, cap=int(spec["flops"]),
+                do=lambda: self.task_connector.execute(
+                    task_id, regime, det, salt=f.cycle),
+                journal=lambda r, a: (
+                    "task-executed",
+                    {"cycle": f.cycle, "task": task_id, "ok": r["ok"],
+                     "regime": regime}))
             reward = self.task_learner.observe(
                 task_id, result, spec["flops"])
             rec.update({"ok": result["ok"],
                         "latency_ms": result["latency_ms"],
                         "reward": round(reward, 3), "detail": result["detail"]})
-            with self.store.transaction():
-                self.store.event("task-executed", cycle=f.cycle,
-                                 task=task_id, ok=result["ok"],
-                                 regime=regime, flops=int(spec["flops"]))
         except (Refused, TSK.ConnectorRefused) as exc:
             self.task_learner.record_blocked()
             rec.update({"blocked": True, "ok": False, "detail": str(exc)})

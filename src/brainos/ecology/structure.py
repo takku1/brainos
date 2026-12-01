@@ -14,20 +14,13 @@ journal writes. If creation compute cannot yet be estimated,
 callers must say so explicitly instead of hiding it in this
 number.
 """
-from ..kernel.authority import Scope
 from ..kernel.contracts import Refused
+from ..kernel.governance import governed
 
 __all__ = ["spawn_cell", "retire_cell", "SPAWN_OP", "RETIRE_OP"]
 
 SPAWN_OP = "spawn-cell"
 RETIRE_OP = "retire-cell"
-
-
-def _permit(authority, principal, cell_id, operation):
-    tok = authority.issue(
-        Scope("lifecycle", cell_id, principal, operation), ttl=600)
-    authority.check(tok, principal, "lifecycle", cell_id, operation)
-    return tok
 
 
 def spawn_cell(store, budgets, authority, principal, budget_id,
@@ -42,16 +35,12 @@ def spawn_cell(store, budgets, authority, principal, budget_id,
     store transaction; in-memory appends roll back if the
     transaction fails. Returns the lineage record.
     """
-    _permit(authority, principal, child.id, SPAWN_OP)
-    if child.id in forest.by_id:
-        raise Refused("cell id already registered")
-    cost = int(cost)
-    hold = None
-    if cost > 0:
-        hold = budgets.hold(budget_id, principal, {"flops": cost})
     rec = {"child": child.id, "parent": parent_id, "born": born_cycle,
            "reason": reason, "evidence": evidence or {}}
-    try:
+
+    def register():
+        if child.id in forest.by_id:
+            raise Refused("cell id already registered")
         with store.transaction():
             store.put("lineage", child.id, dict(rec))
             store.event("cell-spawned", cell=child.id,
@@ -68,18 +57,14 @@ def spawn_cell(store, budgets, authority, principal, budget_id,
             del forest.by_id[child.id]
             forest.nets.remove(child)
             raise
-    except BaseException:
-        if hold is not None:
-            try:
-                budgets.release(hold)
-            except Refused:
-                pass
-        raise
-    if hold is not None:
-        budgets.charge(hold, {"flops": cost})
-        with store.transaction():
-            store.event("spent", what="cell-spawn", flops=cost)
-    return rec
+        return rec
+
+    cost = int(cost)
+    return governed(store, budgets, authority, principal, budget_id,
+                    kind="lifecycle", target=child.id,
+                    operation=SPAWN_OP, cap=cost, do=register,
+                    journal=("spent", {"what": "cell-spawn"})
+                    if cost > 0 else None)
 
 
 def retire_cell(store, budgets, authority, principal, budget_id,
@@ -91,18 +76,13 @@ def retire_cell(store, budgets, authority, principal, budget_id,
     first; only then do registry entries move. Returns the
     archived record.
     """
-    _permit(authority, principal, cell_id, RETIRE_OP)
-    cell = forest.by_id.get(cell_id)
-    if cell is None:
-        raise Refused("no such registered cell")
-    snap = cell.snapshot() if hasattr(cell, "snapshot") else None
-    edges = [e.snapshot() for e in forest.edges.values()
-             if e.source == cell_id or e.target == cell_id]
-    cost = int(cost)
-    hold = None
-    if cost > 0:
-        hold = budgets.hold(budget_id, principal, {"flops": cost})
-    try:
+    def retire():
+        cell = forest.by_id.get(cell_id)
+        if cell is None:
+            raise Refused("no such registered cell")
+        snap = cell.snapshot() if hasattr(cell, "snapshot") else None
+        edges = [e.snapshot() for e in forest.edges.values()
+                 if e.source == cell_id or e.target == cell_id]
         with store.transaction():
             store.put("archive", cell_id, {"id": cell_id,
                                            "snapshot": snap,
@@ -118,16 +98,12 @@ def retire_cell(store, budgets, authority, principal, budget_id,
         for table in (forest.rho, forest.last_trained, forest.probe,
                       forest.slot_counts):
             table.pop(cell_id, None)
-    except BaseException:
-        if hold is not None:
-            try:
-                budgets.release(hold)
-            except Refused:
-                pass
-        raise
-    if hold is not None:
-        budgets.charge(hold, {"flops": cost})
-        with store.transaction():
-            store.event("spent", what="cell-retire", flops=cost)
-    return {"id": cell_id, "reason": reason,
-            "edges_removed": len(edges)}
+        return {"id": cell_id, "reason": reason,
+                "edges_removed": len(edges)}
+
+    cost = int(cost)
+    return governed(store, budgets, authority, principal, budget_id,
+                    kind="lifecycle", target=cell_id,
+                    operation=RETIRE_OP, cap=cost, do=retire,
+                    journal=("spent", {"what": "cell-retire"})
+                    if cost > 0 else None)

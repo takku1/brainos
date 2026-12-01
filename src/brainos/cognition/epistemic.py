@@ -41,8 +41,8 @@ governed the same way; WHEN to apply them is caller policy.
 """
 import math
 
-from ..kernel.authority import Scope
 from ..kernel.contracts import Refused
+from ..kernel.governance import governed
 
 __all__ = ["KnowledgeBase", "ResearchService", "DIRECTIONS"]
 
@@ -190,33 +190,25 @@ class ResearchService:
 
     # ---------------- governance ----------------
     def _governed(self, operation, target, cap, do):
-        tok = self.authority.issue(
-            Scope("effect", target, self.principal, operation), ttl=600)
-        self.authority.check(tok, self.principal, "effect", target,
-                             operation)
-        hold = self.budgets.hold(self.budget_id, self.principal,
-                                 {"flops": int(cap)})
+        """Kernel governed boundary; do() -> (result, actual_cost).
+        A failed investigation charges its cap (attempted work is
+        expenditure) and is journaled as research-failed."""
         try:
-            result, actual = do()
+            out = governed(
+                self.store, self.budgets, self.authority, self.principal,
+                self.budget_id, kind="effect", target=target,
+                operation=operation, cap=cap, do=do,
+                cost=lambda r: r[1], fail_cost=cap,
+                journal=lambda r, a: ("research-op",
+                                      {"operation": operation,
+                                       "target": target}))
+        except Refused:
+            raise
         except BaseException:
-            try:
-                self.budgets.charge(hold, {"flops": int(cap)})
-            except Refused:
-                try:
-                    self.budgets.release(hold)
-                except Refused:
-                    pass
             self.store.event("research-failed", operation=operation,
                              target=target, flops=int(cap))
             raise
-        actual = max(0, min(int(cap), int(actual)))
-        if actual > 0:
-            self.budgets.charge(hold, {"flops": actual})
-        if actual < cap:
-            self.budgets.release(hold)
-        self.store.event("research-op", operation=operation,
-                         target=target, flops=actual)
-        return result, actual
+        return out[0], max(0, min(int(cap), int(out[1])))
 
     # ---------------- valuation ----------------
     def value(self, domain, expected_gain, waiters=1):
