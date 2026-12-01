@@ -136,6 +136,7 @@ end the collisions (each file's title keeps its old number).
 | [74](74-prereg-cyber1a-emergence.md) | Prereg (frozen) | Cyber-1a emergence: MONO/MONO-L/HUMAN/RANDOM/LATENT/DEV, seeds 800–807 |
 | [75](75-evidence-cyber1a-emergence.md) | Evidence | Emergent organization SUPPORTED: from one cell, AMI 0.67 vs latent mechanisms, −41% error vs monolith (8/8); ties the human-assigned map at 1.46× compute |
 | [76](76-live-run-review.md) | Review | Live cyber run: messages 48.5% vs training 7.4% of compute, budget exhausted, hard campaigns flat, near-clones; comm cap + HEALTH tab + tab audit |
+| [77](77-disagreement-regulation.md) | Implemented (core) | Disagreement as developmental pressure: six measured diagnoses, cheapest-first responses, growth only if G>0 + persistent + affordable; first piece of doc 71 A1 |
 
 ## Track E — Engineering references (new, living)
 

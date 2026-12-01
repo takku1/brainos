@@ -71,6 +71,9 @@ research service already does per domain).
 - First deliverable: `cognition/development.py` (name provisional)
   selector + estimators for three existing classes (train,
   research, fission), replacing nothing yet.
+- Progress: `cognition/regulation.py` (doc 77) implements the
+  selection core with disagreement diagnosis as the first pressure
+  source; estimators and live wiring remain.
 - Experiment Development-0: deficiencies of known type (knowledge
   gap, competence gap, interference, none) in a fixture; arms:
   selector, fixed-priority rules (current devops), random choice,

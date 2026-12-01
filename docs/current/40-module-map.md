@@ -18,6 +18,7 @@ may never bypass kernel accounting.
 | [resources.py](../../src/brainos/kernel/resources.py) | Budgets as sunlight: holds, charges, releases under caps | `Budgets` |
 | [runtime.py](../../src/brainos/app/runtime.py) | Composition root: wires kernel + ecology, `open_forest` | `Runtime` |
 | [epistemic.py](../../src/brainos/cognition/epistemic.py) | Research as a service: knowledge substrate (epochs), VOI-gated governed investigation, learning-progress intensity, change detection (doc 70) | `KnowledgeBase`, `ResearchService` |
+| [regulation.py](../../src/brainos/cognition/regulation.py) | Developmental regulation v0: disagreement diagnosis, candidate proposals, growth-gated selection, coherent action with dissent (doc 77) | `diagnose`, `Regulator`, `coherent_action`, `growth_value` |
 | [scheduler.py](../../src/brainos/ecology/scheduler.py) | Async scheduler: many clocks, one budget, no blocking | `Scheduler` |
 | [medium.py](../../src/brainos/ecology/medium.py) | Two planes, one object: semantic streams vs regulatory gain | `Medium` |
 
