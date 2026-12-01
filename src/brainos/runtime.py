@@ -43,3 +43,29 @@ class Runtime:
         return self.authority.issue(
             Scope(kind=kind, target=target, principal=self.principal,
                   operation=operation), ttl)
+
+    def open_forest(self, n_nets=8, hidden=6, arm="F0", edge_mode="none",
+                    growth=False, capacity=None, seed=11,
+                    epochs_per_slot=6, lr=0.05, seasons=None):
+        """Integrated population path (E7 groundwork): a Forest that
+        lives inside this runtime's governance instead of a standalone
+        script. Same store (journaled), same authority (operation-bound
+        permits work with runtime-issued tokens), and a SEPARATE
+        training budget so population spend never mingles with the
+        scheduler's tick budget. Capacity is required and explicit:
+        there is no sensible default development allowance.
+        """
+        from .forest import Forest
+        if capacity is None:
+            from .contracts import Refused
+            raise Refused("population capacity must be declared")
+        budget_id = self.budgets.create(
+            self.principal, dict(capacity),
+            issued_by="operator" if "operator" in self.budgets.operators
+            else next(iter(self.budgets.operators)))
+        return Forest(self.store, self.authority, self.budgets,
+                      budget_id, self.principal, seed=seed,
+                      n_nets=n_nets, hidden=hidden, arm=arm,
+                      epochs_per_slot=epochs_per_slot, lr=lr,
+                      edge_mode=edge_mode, clock=self.clock,
+                      growth=growth, seasons=seasons), budget_id

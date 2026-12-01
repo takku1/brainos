@@ -30,7 +30,6 @@ Arm behavior: C/F0 ignore edges; C-E/F-E learn them; F-R uses fixed
 random projections (interface w still learns); F-P has no edges but
 wider nets as the capacity control.
 """
-import hashlib
 import math
 import re
 import time
@@ -38,84 +37,16 @@ import time
 from .authority import Scope
 from .contracts import Refused
 from .edges import EdgeAdapter, FIXED_GRAPH
+from .gating import (PROMOTE_MARGIN_ABS, PROMOTE_MARGIN_REL, _diverged,
+                     _safe_mse, gate_decision)
 from .nets import TinyNet
 from .seasons import Seasons
+from .topology import (DISCOVERY_PER_CYCLE, RETIRE_STREAK, edge_seed)
 from .valuation import GainPerCost
 
 __all__ = ["Forest", "run_arm", "edge_seed", "gate_decision",
            "PROMOTE_MARGIN_REL", "PROMOTE_MARGIN_ABS",
            "DISCOVERY_PER_CYCLE", "RETIRE_STREAK"]
-
-# Dynamic discovery bounds (E2): at most this many new pairs proposed
-# per cycle; a candidate retired after this many consecutive dormant
-# verdicts. Discovery has no separate budget: each candidate pays the
-# same reserve-then-charge price as any other edge candidate.
-DISCOVERY_PER_CYCLE = 4
-RETIRE_STREAK = 3
-
-# Promotion margins (declared resource/evidence price of a new edge):
-# the candidate must beat the no-edge baseline AND the shuffled
-# control by at least 1% relative and 1e-9 absolute MSE.
-PROMOTE_MARGIN_REL = 0.01
-PROMOTE_MARGIN_ABS = 1e-9
-
-
-def _safe_mse(f_vals, targets):
-    """Mean squared error that cannot raise on overflow.
-
-    Squared residuals beyond float range yield +inf, which the gate
-    treats as automatic rejection on the divergent path (see
-    _diverged). The journal only ever carries finite values.
-    """
-    tot = 0.0
-    n = len(targets)
-    try:
-        for f, t in zip(f_vals, targets):
-            d = f - t
-            tot += d * d
-    except OverflowError:
-        return float("inf")
-    return tot / max(1, n)
-
-
-def edge_seed(seed, edge_id):
-    """Stable edge-init derivation across interpreter processes.
-
-    The old code used the salted builtin hash() over (seed, edge_id),
-    so the same seed initialized different edges under different
-    PYTHONHASHSEED values. This derivation is stable by construction.
-    """
-    return int(hashlib.sha256(("%s:%s" % (seed, edge_id)).encode())
-               .hexdigest(), 16) % (2 ** 31)
-
-
-def _diverged(*vals):
-    """True when any present measurement is non-finite.
-
-    None means 'no control' (e.g. a missing stale probe) -- unknown,
-    not divergence. inf/nan mean the candidate fit blew up: reject it,
-    roll it back, and journal a finite verdict, never the raw values.
-    """
-    return any(v is not None and not math.isfinite(v) for v in vals)
-
-
-def gate_decision(base, true, shuf, stale=None):
-    """1B-R promotion gate: beat doing nothing AND beat noise.
-
-    base: held-probe loss with no message. true: with the candidate
-    message. shuf: with a shuffled (content-destroyed) message.
-    stale (optional): with a previous-block message; reported, and
-    when present the candidate must beat it too.
-    """
-    if not (true + PROMOTE_MARGIN_ABS < base):
-        return False
-    if (base - true) / max(base, 1e-12) < PROMOTE_MARGIN_REL:
-        return False
-    if not (true + PROMOTE_MARGIN_ABS < shuf):
-        return False
-    if stale is not None and not (true + PROMOTE_MARGIN_ABS < stale):
-        return False
-    return True
 
 
 class Forest:

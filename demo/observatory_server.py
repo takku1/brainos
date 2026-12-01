@@ -109,7 +109,8 @@ class Engine:
     """Owns one Forest and steps it forever. All mutation under self.lock."""
 
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
-                 seed_start=DEMO_SEED_START):
+                 seed_start=DEMO_SEED_START, edge_mode="learned",
+                 growth=False):
         WORK.mkdir(parents=True, exist_ok=True)
         CKPT_DIR.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
@@ -118,7 +119,12 @@ class Engine:
         self.hidden = hidden
         self.capacity = capacity
         self.seed_start = seed_start
-        self._open_run(nets, hidden, capacity, seed_start, fresh_store=False)
+        # Experimental topology/growth modes ride the same engine:
+        # defaults preserve the running F-E/learned demonstration.
+        self.edge_mode = edge_mode
+        self.growth = growth
+        self._open_run(nets, hidden, capacity, seed_start, fresh_store=False,
+                       edge_mode=edge_mode, growth=growth)
         self.running = True
         self.speed = 1.0       # cycles per tick multiplier
         self.tick = 1.0        # seconds per cycle at 1x
@@ -156,10 +162,11 @@ class Engine:
 
     def _init_record(self):
         return {"nets": self.nets_n, "hidden": self.hidden,
-                "capacity": self.capacity, "seed_start": self.seed_start}
+                "capacity": self.capacity, "seed_start": self.seed_start,
+                "edge_mode": self.edge_mode, "growth": self.growth}
 
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
-                  measure_bid=None):
+                  measure_bid=None, edge_mode="learned", growth=False):
         if fresh_store and DB_PATH.exists():
             DB_PATH.unlink()
             lock = DB_PATH.with_suffix(".db.lock")
@@ -174,7 +181,8 @@ class Engine:
         self.forest = Forest(self.store, self.auth, self.budgets,
                              self.budget_id, "operator", seed=seed_start,
                              n_nets=nets, hidden=hidden, arm="F-E",
-                             edge_mode="learned", measure_bid=measure_bid)
+                             edge_mode=edge_mode, growth=growth,
+                             measure_bid=measure_bid)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
 
@@ -623,7 +631,9 @@ class Engine:
                 self.seed_start = seed
                 n, h, cap = self.nets_n, self.hidden, self.capacity
                 self.store.close()
-                self._open_run(n, h, cap, seed, fresh_store=False)
+                self._open_run(n, h, cap, seed, fresh_store=False,
+                               edge_mode=self.edge_mode,
+                               growth=self.growth)
                 self.history = []
                 self.competence_history = []
                 self.gov_counts = {}
@@ -719,10 +729,13 @@ class Engine:
         self.nets_n, self.hidden = init["nets"], init["hidden"]
         self.capacity = data["capacity"]
         self.seed_start = init["seed_start"]
+        self.edge_mode = init.get("edge_mode", "learned")
+        self.growth = init.get("growth", False)
         self.store.close()
         self._open_run(self.nets_n, self.hidden, self.capacity,
                        self.seed_start, fresh_store=False,
-                       measure_bid=data.get("measure_bid"))
+                       measure_bid=data.get("measure_bid"),
+                       edge_mode=self.edge_mode, growth=self.growth)
         f = self.forest
         f.measure_flops = _int(data.get("measure_flops", 0))
         f.regime_probe = {
@@ -885,7 +898,9 @@ class Engine:
         init = self.manifest["init"]
         self.store.close()
         self._open_run(init["nets"], init["hidden"], init["capacity"],
-                       init["seed_start"], fresh_store=False)
+                       init["seed_start"], fresh_store=False,
+                       edge_mode=init.get("edge_mode", "learned"),
+                       growth=init.get("growth", False))
         self.history = []
         self.competence_history = []
         self.gov_counts = {}
