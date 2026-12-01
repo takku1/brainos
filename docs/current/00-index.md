@@ -129,6 +129,7 @@ end the collisions (each file's title keeps its old number).
 | [67](67-endogenous-fission-results.md) | Evidence | Endogenous fission SUPPORTED: cell divides on its own measured interference only where it pays; gate rejects 10/10 false alarms |
 | [68](68-prereg-cumulative-development.md) | Prereg (frozen) | Cumulative development: ratchet vs Rogers' paradox; arms R/W/T/V/Rnd, seeds 720–727 |
 | [69](69-evidence-cumulative-development.md) | Evidence | Ratchet SUPPORTED on cost (0.20×, 24/24); Rogers' paradox REFUTED here; critical parallel probe mispriced |
+| [70](70-epistemic-development.md) | Implemented + evidence | Research as a service (core `cognition/epistemic`): retention 13k vs 90k spend at equal error; change detection rescues stale intel; VOI gate untested here |
 
 ## Track E — Engineering references (new, living)
 

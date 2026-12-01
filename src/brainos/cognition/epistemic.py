@@ -1,0 +1,459 @@
+"""Demand-driven epistemic development: research as a service.
+
+Knowledge acquisition is an organizational function, not a cell
+class. Some component acquires information other components cannot
+cheaply obtain; validated results become institutional knowledge;
+research intensity is regulated by what it is still worth. Domain-
+free: the caller supplies `investigate` (how knowledge is obtained
+in its world) and reports outcomes back. Nothing here knows any
+scenario.
+
+Two separate things, never conflated:
+- KnowledgeBase  (substrate): validated, deduplicated entries with
+  provenance, use/utility ledger, and per-domain EPOCHS. Changing a
+  domain's epoch invalidates its entries without deleting history.
+- ResearchService (capability): request queue, retrieval first,
+  coalescing of duplicate questions, value-of-information gating,
+  governed investigation, learning-progress-regulated intensity,
+  change detection, and bottleneck diagnosis.
+
+Science carried in (working mechanisms, not claims of equivalence):
+- Value of information / rational metareasoning (Russell & Wefald
+  1991; Lieder & Griffiths 2017): research a question only when
+      V(q) = c_d * E[dU(q)] * waiters - C_research(d) - C_maint
+  is positive, where c_d is the domain's learned calibration of
+  requesters' gain estimates (realized / expected). Gains must be in
+  the same units as costs (callers convert, like Goal-0's W).
+- Learning-progress-driven intensity (Oudeyer, Kaplan & Hafner
+  2007; Gottlieb et al. 2013): intensity rises with unmet demand
+  (retrieval misses) and recent learning progress, and decays as the
+  substrate answers more and progress flattens. Graduation is an
+  outcome, never a schedule; a detected change sends it back.
+- Queueing (utilization rho = lambda / mu): sustained rho > 1 over
+  UNIQUE questions is a legitimate division signal; rho > 1 driven by
+  duplicates is a consolidation signal instead.
+
+Governance: every retrieval and investigation runs permit -> hold
+-> execute -> charge (actual) -> release remainder -> journal. A
+failed investigation charges its cap: attempted work is
+expenditure. Structural responses (adding/removing researchers) are
+governed the same way; WHEN to apply them is caller policy.
+"""
+import math
+
+from ..kernel.authority import Scope
+from ..kernel.contracts import Refused
+
+__all__ = ["KnowledgeBase", "ResearchService", "DIRECTIONS"]
+
+DIRECTIONS = ("reactive", "strategic", "exploratory")
+_PRIORITY = {"reactive": 0, "strategic": 0, "exploratory": 1}
+
+
+class KnowledgeBase:
+    """Validated knowledge substrate persisted in the kernel store.
+
+    Entry: {key, domain, payload, source, cycle, epoch, confidence,
+    corroborations, uses, utility, status}. An entry answers only
+    while status == 'valid' and its epoch equals the domain epoch.
+    """
+
+    KIND = "knowledge"
+    EPOCH_KIND = "knowledge-epoch"
+
+    def __init__(self, store, maintenance_per_cycle=1.0):
+        self.store = store
+        self.maintenance_per_cycle = float(maintenance_per_cycle)
+        self._entries = {r["key"]: r for r in store.find(self.KIND)}
+        self._epochs = {r["domain"]: r["epoch"]
+                        for r in store.find(self.EPOCH_KIND)}
+
+    def epoch(self, domain):
+        return self._epochs.get(domain, 0)
+
+    def lookup(self, key):
+        e = self._entries.get(key)
+        if e is None or e["status"] != "valid":
+            return None
+        if e["epoch"] != self.epoch(e["domain"]):
+            return None
+        return e
+
+    def consolidate(self, key, domain, payload, source, cycle,
+                    confidence=1.0):
+        """Retain a validated result. A valid entry for the same key
+        at the same epoch is corroborated, not duplicated."""
+        cur = self.lookup(key)
+        with self.store.transaction():
+            if cur is not None:
+                cur["corroborations"] += 1
+                cur["confidence"] = max(cur["confidence"], confidence)
+                rec = cur
+                kind = "knowledge-corroborated"
+            else:
+                old = self._entries.get(key)
+                rec = {"key": key, "domain": domain, "payload": payload,
+                       "source": source, "cycle": cycle,
+                       "epoch": self.epoch(domain),
+                       "confidence": float(confidence),
+                       "corroborations": 1,
+                       "uses": old["uses"] if old else 0,
+                       "utility": old["utility"] if old else 0.0,
+                       "status": "valid"}
+                kind = "knowledge-consolidated"
+            self.store.put(self.KIND, key, rec)
+            self.store.event(kind, key=key, domain=domain,
+                             source=source, cycle=cycle,
+                             epoch=rec["epoch"])
+        self._entries[key] = rec
+        return rec
+
+    def record_use(self, key, utility):
+        e = self._entries.get(key)
+        if e is None:
+            return
+        e["uses"] += 1
+        e["utility"] += float(utility)
+        with self.store.transaction():
+            self.store.put(self.KIND, key, e)
+
+    def invalidate_domain(self, domain, reason, cycle):
+        """Environmental change: bump the epoch so every entry of the
+        domain stops answering. History (entries, journal) stays."""
+        ep = self.epoch(domain) + 1
+        with self.store.transaction():
+            self.store.put(self.EPOCH_KIND, domain,
+                           {"domain": domain, "epoch": ep})
+            self.store.event("knowledge-invalidated", domain=domain,
+                             epoch=ep, reason=reason, cycle=cycle)
+        self._epochs[domain] = ep
+        return ep
+
+    def valid_entries(self):
+        return [k for k in self._entries if self.lookup(k) is not None]
+
+    def maintenance_cost(self):
+        return len(self.valid_entries()) * self.maintenance_per_cycle
+
+
+class ResearchService:
+    """Research capability serving the organism's questions.
+
+    investigate(key, domain) -> (payload, actual_cost). Must perform
+    the real acquisition; actual_cost <= cost_cap.
+    verify(key, domain, payload) -> confidence in [0, 1] or None to
+    reject (optional; default accepts with confidence 1).
+    """
+
+    def __init__(self, store, budgets, authority, principal, budget_id,
+                 kb, investigate, *, verify=None, capacity=2,
+                 cost_cap=1000, cost_prior=None, retrieval_cost=5,
+                 maintenance_horizon=10, intensity_floor=0.25,
+                 ewma=0.3, surprise_factor=1.5, surprise_margin=0.02,
+                 surprise_k=3, voi_gate=True, regulate=True,
+                 detect_change=True, researchers=("r0",)):
+        self.store, self.budgets, self.authority = store, budgets, authority
+        self.principal, self.budget_id, self.kb = principal, budget_id, kb
+        self.investigate, self.verify = investigate, verify
+        self.capacity = int(capacity)
+        self.cost_cap = int(cost_cap)
+        self.cost_prior = float(cost_prior if cost_prior is not None
+                                else cost_cap)
+        self.retrieval_cost = int(retrieval_cost)
+        self.maintenance_horizon = maintenance_horizon
+        self.floor = intensity_floor
+        self.ewma = ewma
+        self.surprise_factor = surprise_factor
+        self.surprise_margin = surprise_margin
+        self.surprise_k = surprise_k
+        self.voi_gate, self.regulate = voi_gate, regulate
+        self.detect_change = detect_change
+        self.researchers = list(researchers)
+        self.queue = {}            # key -> pending question
+        self.intensity = 1.0
+        self.calibration = {}      # domain -> realized/expected EWMA
+        self.est_cost = {}         # domain -> investigation cost EWMA
+        self.lam = 0.0             # unique-miss arrival EWMA
+        self.lam_all = 0.0         # all-request arrival EWMA
+        self.mu = 0.0              # completion EWMA
+        self._cycle_req = self._cycle_miss = self._cycle_dup = 0
+        self._cycle_unique = 0
+        self.hits = self.misses = self.dups = self.declined = 0
+        self.completed = 0
+        self.latency = []
+        self.subscribers = {}      # domain -> set(requesters)
+        self._err = {}             # domain -> {"base", "series", "above"}
+        self.lp = {}               # domain -> recent learning progress
+        self._lp_max = 1e-9
+        self.invalidations = []
+        self.history = []
+
+    # ---------------- governance ----------------
+    def _governed(self, operation, target, cap, do):
+        tok = self.authority.issue(
+            Scope("effect", target, self.principal, operation), ttl=600)
+        self.authority.check(tok, self.principal, "effect", target,
+                             operation)
+        hold = self.budgets.hold(self.budget_id, self.principal,
+                                 {"flops": int(cap)})
+        try:
+            result, actual = do()
+        except BaseException:
+            try:
+                self.budgets.charge(hold, {"flops": int(cap)})
+            except Refused:
+                try:
+                    self.budgets.release(hold)
+                except Refused:
+                    pass
+            self.store.event("research-failed", operation=operation,
+                             target=target, flops=int(cap))
+            raise
+        actual = max(0, min(int(cap), int(actual)))
+        if actual > 0:
+            self.budgets.charge(hold, {"flops": actual})
+        if actual < cap:
+            self.budgets.release(hold)
+        self.store.event("research-op", operation=operation,
+                         target=target, flops=actual)
+        return result, actual
+
+    # ---------------- valuation ----------------
+    def value(self, domain, expected_gain, waiters=1):
+        """V(q) = c_d * E[dU] * waiters - C_research - C_maintenance."""
+        c = self.calibration.get(domain, 1.0)
+        cost = self.est_cost.get(domain, self.cost_prior)
+        maint = self.kb.maintenance_per_cycle * self.maintenance_horizon
+        return c * float(expected_gain) * waiters - cost - maint
+
+    # ---------------- requests ----------------
+    def request(self, requester, key, domain, expected_gain, cycle,
+                direction="reactive"):
+        """Ask a question. Returns a ticket: answered (payload from
+        the substrate, governed retrieval), queued, coalesced (joined
+        an identical pending question), or declined (not currently
+        worth its opportunity cost)."""
+        if direction not in DIRECTIONS:
+            raise Refused("unknown research direction")
+        self._cycle_req += 1
+        self.subscribers.setdefault(domain, set()).add(requester)
+        entry = self.kb.lookup(key)
+        if entry is not None:
+            self._governed("retrieve", key, self.retrieval_cost,
+                           lambda: (None, self.retrieval_cost))
+            self.hits += 1
+            return {"status": "answered", "key": key,
+                    "payload": entry["payload"], "epoch": entry["epoch"]}
+        self.misses += 1
+        self._cycle_miss += 1
+        if key in self.queue:
+            q = self.queue[key]
+            if requester not in q["waiters"]:
+                q["waiters"].append(requester)
+                q["gain"] += float(expected_gain)
+            self.dups += 1
+            self._cycle_dup += 1
+            return {"status": "coalesced", "key": key}
+        v = self.value(domain, expected_gain)
+        if self.voi_gate and v <= 0:
+            self.declined += 1
+            self.store.event("research-declined", key=key, domain=domain,
+                             value=round(v, 3), cycle=cycle)
+            return {"status": "declined", "key": key, "value": v}
+        self._cycle_unique += 1
+        self.queue[key] = {"key": key, "domain": domain,
+                           "waiters": [requester],
+                           "gain": float(expected_gain), "asked": cycle,
+                           "direction": direction}
+        return {"status": "queued", "key": key, "value": v}
+
+    def _effective_capacity(self):
+        total = self.capacity * len(self.researchers)
+        if not self.regulate:
+            return total
+        return max(1, int(math.ceil(self.intensity * total)))
+
+    def step(self, cycle):
+        """Serve the queue up to regulated capacity: highest value
+        first, exploratory only from leftover capacity. Returns
+        {delivered: [(requester, key, payload)], notifications:
+        [(subscriber, domain, kind)], served, capacity}."""
+        cap = self._effective_capacity()
+        order = sorted(self.queue.values(), key=lambda q: (
+            _PRIORITY[q["direction"]],
+            -self.value(q["domain"], q["gain"] / len(q["waiters"]),
+                        len(q["waiters"])),
+            q["asked"], q["key"]))
+        delivered, notes, served = [], [], 0
+        for q in order:
+            if served >= cap:
+                break
+            key, dom = q["key"], q["domain"]
+
+            def do(key=key, dom=dom):
+                return self.investigate(key, dom)
+            try:
+                payload, actual = self._governed("investigate", key,
+                                                 self.cost_cap, do)
+            except Refused:
+                break  # unfunded: nothing else can run this cycle
+            served += 1
+            del self.queue[key]
+            prev = self.est_cost.get(dom, self.cost_prior)
+            self.est_cost[dom] = (1 - self.ewma) * prev + self.ewma * actual
+            conf = 1.0 if self.verify is None else self.verify(key, dom,
+                                                               payload)
+            if conf is None:
+                self.store.event("research-rejected", key=key,
+                                 domain=dom, cycle=cycle)
+                continue
+            self.kb.consolidate(key, dom, payload,
+                                source=self.researchers[0], cycle=cycle,
+                                confidence=conf)
+            self.completed += 1
+            self.latency.append(cycle - q["asked"])
+            for w in q["waiters"]:
+                delivered.append((w, key, payload))
+            for s in sorted(self.subscribers.get(dom, ())):
+                if s not in q["waiters"]:
+                    notes.append((s, dom, "knowledge-updated"))
+        self._close_cycle(cycle, served, cap)
+        return {"delivered": delivered, "notifications": notes,
+                "served": served, "capacity": cap}
+
+    # ---------------- outcomes ----------------
+    def feedback(self, domain, key, expected_gain, realized_gain):
+        """Consumer reports what the knowledge actually delivered.
+        Calibrates future valuation of this domain's questions."""
+        self.kb.record_use(key, realized_gain)
+        if expected_gain > 0:
+            ratio = max(0.0, float(realized_gain)) / float(expected_gain)
+            prev = self.calibration.get(domain, 1.0)
+            self.calibration[domain] = ((1 - self.ewma) * prev
+                                        + self.ewma * min(ratio, 3.0))
+
+    def observe_outcome(self, domain, error, cycle):
+        """Consumers APPLYING the domain's current knowledge report
+        their operational error (callers must not report outcomes of
+        consumers that never used it: their error says nothing about
+        the knowledge). Feeds
+        learning progress (intensity) and change detection: error
+        rising well above the post-knowledge baseline while the
+        substrate still claims the domain is a contradiction ->
+        invalidate the domain (back to school)."""
+        st = self._err.setdefault(domain, {"base": None, "series": [],
+                                           "above": 0})
+        st["series"].append(float(error))
+        s = st["series"]
+        if len(s) >= 4:
+            old = sum(s[-4:-2]) / 2
+            new = sum(s[-2:]) / 2
+            self.lp[domain] = max(0.0, (old - new) / old) if old > 0 else 0.0
+            self._lp_max = max(self._lp_max, self.lp[domain])
+        claimed = any(self.kb._entries[k]["domain"] == domain
+                      for k in self.kb.valid_entries())
+        if not claimed:
+            st["base"], st["above"] = None, 0
+            return False
+        if st["base"] is None:
+            st["base"] = float(error)
+            return False
+        thresh = st["base"] * self.surprise_factor + self.surprise_margin
+        if error > thresh:
+            st["above"] += 1
+        else:
+            # Baseline tracks normal outcomes only (EWMA), so a
+            # genuine shift cannot drag its own reference upward.
+            st["above"] = 0
+            st["base"] = (1 - self.ewma) * st["base"] + self.ewma * error
+        if self.detect_change and st["above"] >= self.surprise_k:
+            self.kb.invalidate_domain(domain, "contradicted-by-outcomes",
+                                      cycle)
+            self.invalidations.append((cycle, domain))
+            # The domain's gain calibration and cost estimate were
+            # learned in the world that just changed: reset them to
+            # priors, or stale-era disappointment would veto the very
+            # re-research the change demands.
+            self.calibration.pop(domain, None)
+            self.est_cost.pop(domain, None)
+            st["base"], st["above"] = None, 0
+            return True
+        return False
+
+    # ---------------- regulation + diagnosis ----------------
+    def _close_cycle(self, cycle, served, cap):
+        a = self.ewma
+        self.lam = (1 - a) * self.lam + a * self._cycle_unique
+        self.lam_all = (1 - a) * self.lam_all + a * self._cycle_req
+        self.mu = (1 - a) * self.mu + a * served
+        miss_frac = (self._cycle_miss / self._cycle_req
+                     if self._cycle_req else 0.0)
+        lp_norm = (sum(self.lp.values()) / len(self.lp) / self._lp_max
+                   if self.lp else 0.0)
+        backlog = min(1.0, len(self.queue) / max(1, cap))
+        drive = max(miss_frac, lp_norm, backlog)
+        target = self.floor + (1 - self.floor) * drive
+        self.intensity = (1 - a) * self.intensity + a * target
+        self.history.append({
+            "cycle": cycle, "intensity": round(self.intensity, 4),
+            "miss_frac": round(miss_frac, 4), "lp": round(lp_norm, 4),
+            "queue": len(self.queue), "served": served,
+            "researchers": len(self.researchers),
+            "cap_total": self.capacity * len(self.researchers),
+            "rho": round(self.utilization(), 4),
+            "dup_frac": round(self._cycle_dup / self._cycle_miss, 4)
+            if self._cycle_miss else 0.0,
+            "kb_valid": len(self.kb.valid_entries())})
+        self._cycle_req = self._cycle_miss = self._cycle_dup = 0
+        self._cycle_unique = 0
+
+    def utilization(self):
+        """rho over UNIQUE questions vs full (unregulated) capacity."""
+        return self.lam / max(1, self.capacity * len(self.researchers))
+
+    def pressure(self, window=3):
+        """Diagnosis, not action. divide: unique demand exceeds full
+        capacity for `window` cycles (persistent unique backlog, or
+        rho > 1 with few duplicates); consolidate:
+        overload driven by duplicates; reduce: idle and flat; reactivate:
+        a recent invalidation; else steady."""
+        h = self.history[-window:]
+        if len(h) < window:
+            return {"recommendation": "steady", "rho": self.utilization()}
+        rho_hi = all(x["rho"] > 1.0 for x in h)
+        # Persistent backlog of UNIQUE pending questions beyond full
+        # capacity: latency is accumulating (L grows when rho > 1).
+        backlog_hi = all(x["queue"] > x["cap_total"] for x in h)
+        dup = sum(x["dup_frac"] for x in h) / window
+        recent_inval = any(c >= h[0]["cycle"] for c, _ in self.invalidations)
+        if recent_inval:
+            rec = "reactivate"
+        elif backlog_hi or (rho_hi and dup < 0.3):
+            rec = "divide"
+        elif rho_hi:
+            rec = "consolidate"
+        elif (all(x["rho"] < 0.25 for x in h) and all(x["lp"] < 0.1
+                                                      for x in h)
+              and len(self.researchers) > 1):
+            rec = "reduce"
+        else:
+            rec = "steady"
+        return {"recommendation": rec, "rho": self.utilization(),
+                "dup_frac": dup, "intensity": self.intensity,
+                "hit_rate": self.hits / max(1, self.hits + self.misses)}
+
+    def add_researcher(self, rid, cost, cycle):
+        """Governed division of the research capability."""
+        if rid in self.researchers:
+            raise Refused("researcher already exists")
+        self._governed("spawn-researcher", rid, cost, lambda: (None, cost))
+        self.researchers.append(rid)
+        self.store.event("researcher-added", researcher=rid, cycle=cycle)
+
+    def remove_researcher(self, rid, cost, cycle):
+        """Governed retirement; the last researcher always remains."""
+        if rid not in self.researchers or len(self.researchers) <= 1:
+            raise Refused("cannot retire the last researcher")
+        self._governed("retire-researcher", rid, cost, lambda: (None, cost))
+        self.researchers.remove(rid)
+        self.store.event("researcher-retired", researcher=rid, cycle=cycle)
