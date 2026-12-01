@@ -49,6 +49,27 @@ class OpenForestTest(unittest.TestCase):
         finally:
             rt.close()
 
+    def test_population_carves_from_shared_pool(self):
+        rt = Runtime(tmpdb("r4.db"), capacity={"ticks": 100000},
+                     flops_capacity={"flops": 1000000})
+        try:
+            self.assertIsNotNone(rt.flops_pool_id)
+            f, bid = rt.open_forest(n_nets=4, hidden=4, arm="F0",
+                                    capacity={"flops": 300000})
+            self.assertEqual(
+                f.store.get("budget", bid).get("parent"),
+                rt.flops_pool_id)
+            f.run_cycle("stationary", 11)
+            rep = rt.budgets.audit(rt.flops_pool_id)
+            self.assertTrue(rep["balanced"], rep)
+            spent = f.store.get("budget", bid)["spent"]["flops"]
+            self.assertGreater(spent, 0)
+            pool = f.store.get("budget", rt.flops_pool_id)
+            self.assertEqual(pool["available"]["flops"],
+                             1000000 - 300000)
+        finally:
+            rt.close()
+
     def test_growth_and_dynamic_modes_available(self):
         rt = Runtime(tmpdb("r3.db"), capacity={"ticks": 100000})
         try:

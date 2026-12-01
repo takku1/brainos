@@ -7,8 +7,10 @@ snapshot over SSE and sends operator interventions back over REST.
 
 Everything displayed traces to real engine state: journaled store events,
 measured edge deliveries, metered flops, held-probe MSE. Mechanisms the
-engine does not implement yet (spawning, growth, retirement of nets, peer
-teaching) are reported as absent, never simulated.
+engine does not implement yet (spawning and retirement of nets,
+peer teaching, net lifecycle dormancy) are reported as absent, never
+simulated. Structural growth and dynamic discovery exist behind
+flags: enable them on a fresh population.
 
 Demo seeds start at 1001. QUAL seeds (currently 903, 904 — read live
 from seasons.QUAL_SEEDS) are refused everywhere; qual_set() is never
@@ -35,12 +37,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from brainos.authority import Authority  # noqa: E402
 from brainos.complement import (complementarity_index, error_report,  # noqa: E402
                                 pearson)
+from brainos.controls import ENVS  # noqa: E402
 from brainos.edges import EdgeAdapter  # noqa: E402
 from brainos.nets import TinyNet  # noqa: E402
 from brainos.forest import Forest, edge_seed  # noqa: E402
 from brainos.resources import Budgets  # noqa: E402
-from brainos.seasons import QUAL_SEEDS, REGIMES, SCHEDULE  # noqa: E402
+from brainos.seasons import QUAL_SEEDS, Seasons  # noqa: E402
 from brainos.store import Store  # noqa: E402
+
+ENVIRONMENTS = {"seasons": Seasons}
+ENVIRONMENTS.update(ENVS)
+EDGE_MODES = ("none", "fixed", "learned", "dynamic")
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / ".observatory"
@@ -110,7 +117,11 @@ class Engine:
 
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
-                 growth=False):
+                 growth=False, env_name="seasons"):
+        if env_name not in ENVIRONMENTS:
+            raise ValueError("unknown environment")
+        if edge_mode not in EDGE_MODES:
+            raise ValueError("unknown edge mode")
         WORK.mkdir(parents=True, exist_ok=True)
         CKPT_DIR.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
@@ -123,8 +134,10 @@ class Engine:
         # defaults preserve the running F-E/learned demonstration.
         self.edge_mode = edge_mode
         self.growth = growth
+        self.env_name = env_name
         self._open_run(nets, hidden, capacity, seed_start, fresh_store=False,
-                       edge_mode=edge_mode, growth=growth)
+                       edge_mode=edge_mode, growth=growth,
+                       env_name=env_name)
         self.running = True
         self.speed = 1.0       # cycles per tick multiplier
         self.tick = 1.0        # seconds per cycle at 1x
@@ -163,10 +176,22 @@ class Engine:
     def _init_record(self):
         return {"nets": self.nets_n, "hidden": self.hidden,
                 "capacity": self.capacity, "seed_start": self.seed_start,
-                "edge_mode": self.edge_mode, "growth": self.growth}
+                "edge_mode": self.edge_mode, "growth": self.growth,
+                "env": self.env_name}
+
+    def _regime(self, f=None):
+        """Current demand regime, following the environment's own
+        schedule at any length (Seasons has six seasons, control
+        environments run a single main regime)."""
+        f = f or self.forest
+        sched = f.seasons.schedule()
+        return self.pinned or sched[f.cycle % len(sched)]
 
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
-                  measure_bid=None, edge_mode="learned", growth=False):
+                  measure_bid=None, edge_mode="learned", growth=False,
+                  env_name="seasons"):
+        if env_name not in ENVIRONMENTS:
+            raise ValueError("unknown environment")
         if fresh_store and DB_PATH.exists():
             DB_PATH.unlink()
             lock = DB_PATH.with_suffix(".db.lock")
@@ -178,10 +203,12 @@ class Engine:
         self.budgets = Budgets(self.store)
         self.budget_id = self.budgets.create("operator", {"flops": capacity})
         self.spent_base = 0
+        self.env_name = env_name
         self.forest = Forest(self.store, self.auth, self.budgets,
                              self.budget_id, "operator", seed=seed_start,
                              n_nets=nets, hidden=hidden, arm="F-E",
                              edge_mode=edge_mode, growth=growth,
+                             seasons=ENVIRONMENTS[env_name](),
                              measure_bid=measure_bid)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
@@ -229,7 +256,7 @@ class Engine:
         with self.lock:
             f = self.forest
             self._sunlight()
-            regime = self.pinned or f.seasons.schedule()[f.cycle % 6]
+            regime = self._regime(f)
             self._current_regime = regime
             seed = self.seed_start + f.cycle
             _guard_seed(seed)
@@ -333,7 +360,7 @@ class Engine:
         return {
             "competence": {n.id: {
                 r: _finite_or_none(f.regime_probe.get(r, {}).get(n.id))
-                for r in SCHEDULE} for n in f.nets},
+                for r in f.seasons.schedule()} for n in f.nets},
             "collective": {"deploy": deploy, "deploy_ctx": deploy_ctx,
                             "best_solo": best_solo,
                             "oracle_bound_diagnostic": oracle,
@@ -439,6 +466,8 @@ class Engine:
             d = deliveries.get(e.id, 0)
             out_delta[e.source] = out_delta.get(e.source, 0) + d
             in_delta[e.target] = in_delta.get(e.target, 0) + d
+        disc = {"queue": len(getattr(f, "_discovery", [])),
+                "retired": len(getattr(f, "_retired", set()))}
         nets = []
         for n in f.nets:
             idle = f.cycle - 1 - f.last_trained[n.id]
@@ -455,6 +484,7 @@ class Engine:
             self.net_status[n.id] = st
             nets.append({
                 "id": n.id, "params": n.n_params(), "flops": n.flops,
+                "hidden": n.n_hidden,
                 "experience": n.experience, "gains": n.gains(),
                 "mse": _finite_or_none(f.probe[n.id]),
                 "rho": _finite_or_none(f.rho[n.id]),
@@ -480,6 +510,7 @@ class Engine:
                 "flops": e.flops, "evidence": e.evidence,
                 "contrib": abs(e.w) if e.state == "active" else 0.0,
                 "divs": self.div_tally.get(e.id, 0),
+                "streak": getattr(e, "dormant_streak", 0),
             })
         promoted = sum(1 for r in events if r.get("kind") == "promoted")
         rejected = sum(1 for r in events if r.get("kind") == "held")
@@ -559,6 +590,12 @@ class Engine:
                 "speed": self.speed, "pinned": self.pinned,
                 "fault": self.fault, "fail_streak": self.fail_streak,
                 "arm": f.arm, "seed_start": self.seed_start,
+                "env": self.env_name, "schedule": f.seasons.schedule(),
+                "config": {"env": self.env_name,
+                           "edge_mode": self.edge_mode,
+                           "growth": self.growth,
+                           "nets": self.nets_n, "hidden": self.hidden},
+                "discovery": disc,
                 "nets": nets, "edges": edges, "metrics": metrics,
                 "resources": resources, "freeze": freeze,
                 "sun": {"on": self.sun_on, "income": self.income,
@@ -576,8 +613,9 @@ class Engine:
                 "science_cycle": getattr(self, "science_cycle", None),
                 "science_defs": self.DEFS,
                 "competence_history": list(self.competence_history),
-                "not_implemented": ["net spawning/growth/retirement",
-                                    "peer teaching", "net dormancy/wake"]}
+                "not_implemented": ["net spawning/retirement",
+                                    "peer teaching",
+                                    "net dormancy/wake as lifecycle"]}
 
     # ---------------- operator controls ----------------
     def _op(self, kind, **fields):
@@ -604,8 +642,9 @@ class Engine:
                 self._op("speed", v=self.speed)
             elif op == "pin":
                 name = args.get("regime")
-                if name is not None and name not in REGIMES:
-                    raise ValueError("unknown regime")
+                sched = self.forest.seasons.schedule()
+                if name is not None and name not in sched:
+                    raise ValueError("unknown regime for current environment")
                 self.pinned = name
                 self._op("pin", regime=name)
             elif op == "topup":
@@ -629,11 +668,21 @@ class Engine:
                 seed = int(args.get("seed_start", self.seed_start + 1000))
                 _guard_seed(seed)
                 self.seed_start = seed
+                edge_mode = str(args.get("edge_mode", self.edge_mode))
+                if edge_mode not in EDGE_MODES:
+                    raise ValueError("unknown edge mode")
+                growth = bool(args.get("growth", self.growth))
+                env_name = str(args.get("env", self.env_name))
+                if env_name not in ENVIRONMENTS:
+                    raise ValueError("unknown environment")
+                self.edge_mode, self.growth = edge_mode, growth
                 n, h, cap = self.nets_n, self.hidden, self.capacity
                 self.store.close()
                 self._open_run(n, h, cap, seed, fresh_store=False,
-                               edge_mode=self.edge_mode,
-                               growth=self.growth)
+                               edge_mode=edge_mode, growth=growth,
+                               env_name=env_name)
+                if self.pinned not in self.forest.seasons.schedule():
+                    self.pinned = None
                 self.history = []
                 self.competence_history = []
                 self.gov_counts = {}
@@ -652,7 +701,8 @@ class Engine:
                 self.div_waste = 0
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
-                self._op("fresh", seed_start=seed)
+                self._op("fresh", seed_start=seed, edge_mode=edge_mode,
+                         growth=growth, env=env_name)
             elif op == "save":
                 name = str(args.get("name", "manual"))
                 self._save_checkpoint(name)
@@ -669,7 +719,7 @@ class Engine:
                 raise ValueError("unknown op")
             self.fail_streak = 0  # a human is driving; fault clears only
             f = self.forest       # on a successful cycle, never by fiat
-            regime = self.pinned or f.seasons.schedule()[f.cycle % 6]
+            regime = self._regime(f)
             snap = self._snapshot(regime, [], {})
             snap["history"] = list(self.history)
             snap["competence_history"] = list(self.competence_history)
@@ -731,11 +781,15 @@ class Engine:
         self.seed_start = init["seed_start"]
         self.edge_mode = init.get("edge_mode", "learned")
         self.growth = init.get("growth", False)
+        env_name = init.get("env", "seasons")
+        if env_name not in ENVIRONMENTS:
+            env_name = "seasons"
         self.store.close()
         self._open_run(self.nets_n, self.hidden, self.capacity,
                        self.seed_start, fresh_store=False,
                        measure_bid=data.get("measure_bid"),
-                       edge_mode=self.edge_mode, growth=self.growth)
+                       edge_mode=self.edge_mode, growth=self.growth,
+                       env_name=env_name)
         f = self.forest
         f.measure_flops = _int(data.get("measure_flops", 0))
         f.regime_probe = {
@@ -900,7 +954,8 @@ class Engine:
         self._open_run(init["nets"], init["hidden"], init["capacity"],
                        init["seed_start"], fresh_store=False,
                        edge_mode=init.get("edge_mode", "learned"),
-                       growth=init.get("growth", False))
+                       growth=init.get("growth", False),
+                       env_name=init.get("env", "seasons"))
         self.history = []
         self.competence_history = []
         self.gov_counts = {}
@@ -1034,8 +1089,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/snapshot":
                 with ENGINE.lock:
                     f = ENGINE.forest
-                    regime = (ENGINE.pinned or
-                              f.seasons.schedule()[f.cycle % 6])
+                    regime = ENGINE._regime(f)
                     snap = ENGINE._snapshot(regime, [], {})
                     snap["history"] = list(ENGINE.history)
                 self._send(200, json.dumps(snap))
@@ -1066,8 +1120,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     with ENGINE.lock:
                         f = ENGINE.forest
-                        regime = (ENGINE.pinned or
-                                  f.seasons.schedule()[f.cycle % 6])
+                        regime = ENGINE._regime(f)
                         first = ENGINE._snapshot(regime, [], {})
                         first["history"] = list(ENGINE.history)
                     self.wfile.write(
@@ -1151,8 +1204,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8077)
     ap.add_argument("--nets", type=int, default=7)
+    ap.add_argument("--env", default="seasons", choices=sorted(ENVIRONMENTS))
+    ap.add_argument("--edge-mode", default="learned", choices=EDGE_MODES)
+    ap.add_argument("--growth", action="store_true")
     args = ap.parse_args()
-    ENGINE = Engine(nets=args.nets)
+    ENGINE = Engine(nets=args.nets, env_name=args.env,
+                    edge_mode=args.edge_mode, growth=args.growth)
     latest = CKPT_DIR / "latest.json"
     if latest.exists():
         try:

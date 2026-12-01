@@ -32,7 +32,7 @@ observatory shows what it does; governance keeps it bounded.
 
 | ID | Deliverable | Depends on | Status |
 | -- | ----------- | ---------- | ------ |
-| E0 | Unified cell/edge/resource/lifecycle state + contracts | — | specified; gateway helpers extracted to gating.py/topology.py with Forest re-exports; Runtime.open_forest integrated population path |
+| E0 | Unified cell/edge/resource/lifecycle state + contracts | — | gateway helpers in gating.py/topology.py with re-exports; Runtime.open_forest integrated path; parent-pool carve + audit (shared finite pool); unified spending() op interface for all developmental mutations |
 | E1 | Transactional birth, dormancy, wake, retirement | E0 | dormancy/wake/retire integrated + tested; birth specified |
 | E2 | Dynamic discovery, formation, redirect, prune, reactivate | E1 | integrated + tested (dynamic edge_mode: capped proposals, streak retirement, reactivation; FIXED_GRAPH retained as baseline) |
 | E3 | General learned composition / representation exchange | E2, 1B-C | specified |

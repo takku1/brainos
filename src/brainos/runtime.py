@@ -20,7 +20,7 @@ __all__ = ["Runtime", "Scope"]
 class Runtime:
     def __init__(self, path, *, clock=time.time,
                  operators=frozenset({"operator"}), principal="operator",
-                 capacity=None):
+                 capacity=None, flops_capacity=None):
         self.store = Store(path)
         self.authority = Authority(self.store, clock)
         self.budgets = Budgets(self.store, clock, operators)
@@ -29,6 +29,17 @@ class Runtime:
         self.budget_id = self.budgets.create(
             principal, dict(capacity or {"ticks": 10000}),
             issued_by="operator" if "operator" in operators else next(iter(operators)))
+        # Optional finite parent pool for developmental flops.
+        # Population budgets carve from here instead of being minted
+        # beside it, so training, communication, evolution, and
+        # inference all draw from one finite pool. Absent by default:
+        # open_forest() then mints standalone (legacy) budgets.
+        self.flops_pool_id = None
+        if flops_capacity is not None:
+            self.flops_pool_id = self.budgets.create(
+                principal, dict(flops_capacity),
+                issued_by="operator" if "operator" in operators
+                else next(iter(operators)))
         self.scheduler = Scheduler(self.store, self.budgets, self.budget_id,
                                    principal, clock)
         self.scheduler.medium = Medium()
@@ -56,13 +67,21 @@ class Runtime:
         there is no sensible default development allowance.
         """
         from .forest import Forest
+        from .contracts import Refused
         if capacity is None:
-            from .contracts import Refused
             raise Refused("population capacity must be declared")
-        budget_id = self.budgets.create(
-            self.principal, dict(capacity),
-            issued_by="operator" if "operator" in self.budgets.operators
-            else next(iter(self.budgets.operators)))
+        if self.flops_pool_id is not None:
+            budget_id = self.budgets.carve(
+                self.flops_pool_id, self.principal, dict(capacity),
+                issued_by="operator"
+                if "operator" in self.budgets.operators
+                else next(iter(self.budgets.operators)))
+        else:
+            budget_id = self.budgets.create(
+                self.principal, dict(capacity),
+                issued_by="operator"
+                if "operator" in self.budgets.operators
+                else next(iter(self.budgets.operators)))
         return Forest(self.store, self.authority, self.budgets,
                       budget_id, self.principal, seed=seed,
                       n_nets=n_nets, hidden=hidden, arm=arm,

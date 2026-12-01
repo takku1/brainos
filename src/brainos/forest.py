@@ -36,6 +36,7 @@ import time
 
 from .authority import Scope
 from .contracts import Refused
+from .development import spending
 from .edges import EdgeAdapter, FIXED_GRAPH
 from .gating import (PROMOTE_MARGIN_ABS, PROMOTE_MARGIN_REL, _diverged,
                      _safe_mse, gate_decision)
@@ -131,15 +132,10 @@ class Forest:
             return
         hold = self.budgets.hold(self.budget_id, self.principal,
                                  {"flops": int(flops)})
-        try:
-            self.budgets.charge(hold, {"flops": int(flops)})
-        except Refused:
-            try:
-                self.budgets.release(hold)
-            except Refused:
-                pass
-            raise
-        self._journal("spent", what=what, flops=int(flops))
+        with spending(self.budgets, hold, {"flops": int(flops)},
+                      lambda: self._journal("spent", what=what,
+                                            flops=int(flops))):
+            pass
 
     def _measure_spend(self, flops, what):
         """Meter evaluation-only consumption on the declared measurement
@@ -148,16 +144,11 @@ class Forest:
             return
         hold = self.budgets.hold(self.measure_bid, self.principal,
                                  {"flops": int(flops)})
-        try:
-            self.budgets.charge(hold, {"flops": int(flops)})
-        except Refused:
-            try:
-                self.budgets.release(hold)
-            except Refused:
-                pass
-            raise
+        with spending(self.budgets, hold, {"flops": int(flops)},
+                      lambda: self._journal("measured", what=what,
+                                            flops=int(flops))):
+            pass
         self.measure_flops += int(flops)
-        self._journal("measured", what=what, flops=int(flops))
 
     def _contrib(self, net, xs, stripped=frozenset(), meter="train"):
         """SUM w*m over active in-edges. Sender inference is metered
@@ -292,56 +283,50 @@ class Forest:
                 self._journal("edge-skipped-budget", edge=e.id)
                 continue
             try:
-                f_tr = [tgt.predict(x) for x in xs]
-                z_tr = [src.predict(x) for x in xs]
-                e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05)
-                f_pr = [tgt.predict(x) for x in pxs]
-                z_pr = [src.predict(x) for x in pxs]
-                base = _safe_mse(f_pr, pts)
-                true = e.consult_loss(f_pr, z_pr, pts)
-                shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
-                stale = None
-                if e.id in self._stale and self._stale[e.id]:
-                    old = self._stale[e.id][-1]
-                    if len(old) == len(pts):
-                        stale = e.consult_loss(f_pr, old, pts)
-                e.evidence = {"true": true, "shuffled": shuf,
-                              "baseline": base, "stale": stale}
-                if _diverged(base, true, shuf, stale):
-                    # The interface fit blew up: non-finite held-probe
-                    # evidence. Roll the candidate back, keep it dormant,
-                    # and journal a finite divergent verdict -- never the
-                    # raw inf/nan, never a promotion on unmeasurable
-                    # evidence. The reserved work really ran, so the
-                    # finally below still charges it; the cycle advances
-                    # instead of crash-looping on the same data.
-                    self._to_dormant(e, snap)
-                    # Evidence itself diverged: replace it with a finite
-                    # marker so no later journal snapshot can carry
-                    # non-finite values into the strict-JSON store.
-                    e.evidence = {"diverged": True}
-                    self._journal("edge-divergent", edge=e.id,
-                                  reason="non-finite-held-probe-loss",
-                                  flops=int(reserved))
-                    continue
-            finally:
-                # Completed work is charged even when the candidate is
-                # rejected; the reservation is atomic (charge-or-release).
-                # Every successful charge is journaled, so the ledger
-                # always reconciles against journaled causes.
-                try:
-                    self.budgets.charge(hold, {"flops": int(reserved)})
-                    self._journal("spent", what="edge-candidate",
-                                  flops=int(reserved))
-                except Refused:
-                    try:
-                        self.budgets.release(hold)
-                    except Refused:
-                        pass
-                    self._to_dormant(e, snap)
-                    self._journal("edge-skipped-budget", edge=e.id,
-                                  reason="charge-refused")
-                    continue
+                with spending(self.budgets, hold,
+                              {"flops": int(reserved)},
+                              lambda: self._journal(
+                                  "spent", what="edge-candidate",
+                                  flops=int(reserved))):
+                    f_tr = [tgt.predict(x) for x in xs]
+                    z_tr = [src.predict(x) for x in xs]
+                    e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05)
+                    f_pr = [tgt.predict(x) for x in pxs]
+                    z_pr = [src.predict(x) for x in pxs]
+                    base = _safe_mse(f_pr, pts)
+                    true = e.consult_loss(f_pr, z_pr, pts)
+                    shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
+                    stale = None
+                    if e.id in self._stale and self._stale[e.id]:
+                        old = self._stale[e.id][-1]
+                        if len(old) == len(pts):
+                            stale = e.consult_loss(f_pr, old, pts)
+                    e.evidence = {"true": true, "shuffled": shuf,
+                                  "baseline": base, "stale": stale}
+                    if _diverged(base, true, shuf, stale):
+                        # The interface fit blew up: non-finite
+                        # held-probe evidence. Roll the candidate back,
+                        # keep it dormant, and journal a finite
+                        # divergent verdict -- never the raw inf/nan,
+                        # never a promotion on unmeasurable evidence.
+                        # Exiting the block still charges: the reserved
+                        # work really ran, and the cycle advances
+                        # instead of crash-looping on the same data.
+                        self._to_dormant(e, snap)
+                        # Evidence itself diverged: replace it with a
+                        # finite marker so no later journal snapshot can
+                        # carry non-finite values into the strict-JSON
+                        # store.
+                        e.evidence = {"diverged": True}
+                        self._journal("edge-divergent", edge=e.id,
+                                      reason="non-finite-held-probe-loss",
+                                      flops=int(reserved))
+                        continue
+            except Refused:
+                self._to_dormant(e, snap)
+                self._journal("edge-skipped-budget", edge=e.id,
+                              reason="charge-refused")
+                continue
             self._stale.setdefault(e.id, []).append(z_pr)
             self._stale[e.id] = self._stale[e.id][-2:]
             if self.edge_mode == "fixed":
@@ -378,47 +363,44 @@ class Forest:
                           reason="revalidate-unfunded")
             return
         try:
-            f_pr = [tgt.predict(x) for x in pxs]
-            z_pr = [src.predict(x) for x in pxs]
-            base = _safe_mse(f_pr, pts)
-            true = e.consult_loss(f_pr, z_pr, pts)
-            shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
-            stale = None
-            if e.id in self._stale and self._stale[e.id]:
-                old = self._stale[e.id][-1]
-                if len(old) == len(pts):
-                    stale = e.consult_loss(f_pr, old, pts)
-            e.evidence = {"true": true, "shuffled": shuf,
-                          "baseline": base, "stale": stale}
-            if _diverged(base, true, shuf, stale):
-                # Revalidation hit non-finite evidence: end the license
-                # to consult (same demote path as a failed gate) and say
-                # so with a finite verdict. No training happened, so
-                # there is nothing to roll back.
-                tok = self._permit(e.id, "demote-edge")
-                self.authority.check(tok, self.principal, "lifecycle", e.id,
-                                     "demote-edge")
-                self._to_dormant(e)
-                e.evidence = {"diverged": True}
-                self._journal("edge-divergent", edge=e.id,
-                              reason="non-finite-revalidation-loss",
-                              flops=int(reserved))
-                return
-            self._stale.setdefault(e.id, []).append(z_pr)
-            self._stale[e.id] = self._stale[e.id][-2:]
-        finally:
-            try:
-                self.budgets.charge(hold, {"flops": int(reserved)})
-                self._journal("spent", what="edge-revalidate",
-                              flops=int(reserved))
-            except Refused:
-                try:
-                    self.budgets.release(hold)
-                except Refused:
-                    pass
-                self._journal("edge-skipped-budget", edge=e.id,
-                              reason="charge-refused")
-                return
+            with spending(self.budgets, hold, {"flops": int(reserved)},
+                           lambda: self._journal(
+                               "spent", what="edge-revalidate",
+                               flops=int(reserved))):
+                f_pr = [tgt.predict(x) for x in pxs]
+                z_pr = [src.predict(x) for x in pxs]
+                base = _safe_mse(f_pr, pts)
+                true = e.consult_loss(f_pr, z_pr, pts)
+                shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
+                stale = None
+                if e.id in self._stale and self._stale[e.id]:
+                    old = self._stale[e.id][-1]
+                    if len(old) == len(pts):
+                        stale = e.consult_loss(f_pr, old, pts)
+                e.evidence = {"true": true, "shuffled": shuf,
+                              "baseline": base, "stale": stale}
+                if _diverged(base, true, shuf, stale):
+                    # Revalidation hit non-finite evidence: end the
+                    # license to consult (same demote path as a failed
+                    # gate) and say so with a finite verdict. No
+                    # training happened, so there is nothing to roll
+                    # back. The return still charges: the probe work
+                    # really ran.
+                    tok = self._permit(e.id, "demote-edge")
+                    self.authority.check(tok, self.principal,
+                                         "lifecycle", e.id, "demote-edge")
+                    self._to_dormant(e)
+                    e.evidence = {"diverged": True}
+                    self._journal("edge-divergent", edge=e.id,
+                                  reason="non-finite-revalidation-loss",
+                                  flops=int(reserved))
+                    return
+                self._stale.setdefault(e.id, []).append(z_pr)
+                self._stale[e.id] = self._stale[e.id][-2:]
+        except Refused:
+            self._journal("edge-skipped-budget", edge=e.id,
+                          reason="charge-refused")
+            return
         if self.edge_mode == "fixed" or gate_decision(base, true, shuf,
                                                       stale):
             self._to_active(e)
@@ -459,21 +441,16 @@ class Forest:
             self._journal("slot-skipped-budget", net=net.id)
             return 0.0, False, False
         try:
-            net.train(resid, self.epochs, self.lr)
-        finally:
-            try:
-                self.budgets.charge(hold, cost)
-                self._journal("spent", what="cell-train",
-                              flops=int(cost["flops"]))
-            except Refused:
-                try:
-                    self.budgets.release(hold)
-                except Refused:
-                    pass
-                net.restore(snap)
-                self._journal("slot-skipped-budget", net=net.id,
-                              reason="charge-refused")
-                return 0.0, False, False
+            with spending(self.budgets, hold, cost,
+                           lambda: self._journal(
+                               "spent", what="cell-train",
+                               flops=int(cost["flops"]))):
+                net.train(resid, self.epochs, self.lr)
+        except Refused:
+            net.restore(snap)
+            self._journal("slot-skipped-budget", net=net.id,
+                          reason="charge-refused")
+            return 0.0, False, False
         after = self._eval_consult(net, probe)
         if (not isinstance(before, float) or not isinstance(after, float)
                 or not math.isfinite(before) or not math.isfinite(after)):
@@ -579,25 +556,22 @@ class Forest:
                 continue
             snap0 = net.snapshot()
             before = self._eval_consult(net, probe)
-            # Candidate A: grow, then train the expanded net.
-            net.grow(self.growth_units,
-                     seed=edge_seed(self.cycle, net.id))
-            net.train(train, 2, self.lr)
-            after_grow = self._eval_consult(net, probe)
-            snap_grown = net.snapshot()
-            # Candidate B: equal-compute train-only control.
-            net.restore(snap0)
-            net.train(train, ctrl_epochs, self.lr)
-            after_ctrl = self._eval_consult(net, probe)
             try:
-                self.budgets.charge(hold, price)
-                self._journal("spent", what="cell-growth",
-                              flops=int(price["flops"]))
+                with spending(self.budgets, hold, price,
+                               lambda: self._journal(
+                                   "spent", what="cell-growth",
+                                   flops=int(price["flops"]))):
+                    # Candidate A: grow, then train the expanded net.
+                    net.grow(self.growth_units,
+                             seed=edge_seed(self.cycle, net.id))
+                    net.train(train, 2, self.lr)
+                    after_grow = self._eval_consult(net, probe)
+                    snap_grown = net.snapshot()
+                    # Candidate B: equal-compute train-only control.
+                    net.restore(snap0)
+                    net.train(train, ctrl_epochs, self.lr)
+                    after_ctrl = self._eval_consult(net, probe)
             except Refused:
-                try:
-                    self.budgets.release(hold)
-                except Refused:
-                    pass
                 net.restore(snap0)
                 self._journal("growth-skipped-budget", net=net.id,
                               reason="charge-refused")

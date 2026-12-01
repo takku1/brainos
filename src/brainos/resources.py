@@ -30,6 +30,88 @@ class Budgets:
             self.store.event("budget-created", budget=key)
         return key
 
+    def carve(self, source_bid, principal, capacity, *,
+              issued_by="operator"):
+        """Create a child budget funded FROM a parent pool, not minted.
+
+        The capacity is deducted from the parent's available immediately;
+        afterwards the child is independent (own holds/charges/releases).
+        Units must match: every carved key must exist in the parent with
+        sufficient available, so ticks can never fund flops or vice
+        versa. The parent link is recorded for conservation audits.
+        """
+        if issued_by not in self.operators:
+            raise Refused("only an operator may issue funding")
+        capacity = quantities(capacity)
+        key = uid()
+        with self.store.transaction():
+            source = self.store.get("budget", source_bid)
+            require_owner(source, principal)
+            for k, v in capacity.items():
+                if source["available"].get(k, 0) < v:
+                    raise Refused("parent pool cannot cover carve-out")
+                source["available"][k] -= v
+            self.store.put("budget", key, {
+                "id": key, "principal": principal,
+                "capacity": dict(capacity),
+                "available": dict(capacity),
+                "spent": {k: 0 for k in capacity},
+                "issued_by": issued_by, "parent": source_bid})
+            self.store.put("budget", source_bid, source)
+            self.store.event("budget-carved", budget=key,
+                             parent=source_bid)
+        return key
+
+    def audit(self, root_bid):
+        """Conservation check over a pool subtree.
+
+        Every unit of root capacity must be exactly one of: still
+        available at some descendant, reserved in a live holding, or
+        spent. Minted roots (parent None) and carved children unify
+        here: legacy records without a parent link count as roots.
+        Returns a breakdown with a balanced flag; never raises on
+        imbalance, so monitors can report instead of crash.
+        """
+        budgets = {r["id"]: r
+                   for r in self.store.find("budget")}
+        holdings = self.store.find("holding")
+        if root_bid not in budgets:
+            raise Refused("no such budget")
+        subtree = set()
+        stack = [root_bid]
+        while stack:
+            bid = stack.pop()
+            if bid in subtree:
+                continue
+            subtree.add(bid)
+            stack.extend(r["id"] for r in budgets.values()
+                         if r.get("parent") == bid)
+        root = budgets[root_bid]
+        keys = set(root.get("capacity", {}))
+        held = {k: 0 for k in keys}
+        for h in holdings:
+            if h.get("state") == "HELD" and h.get("budget") in subtree:
+                for k, v in h.get("remaining", {}).items():
+                    if k in held:
+                        held[k] += v
+        accounted = {k: 0 for k in keys}
+        for bid in subtree:
+            rec = budgets[bid]
+            for k in keys:
+                accounted[k] += rec.get("available", {}).get(k, 0)
+                accounted[k] += rec.get("spent", {}).get(k, 0)
+        balanced = True
+        detail = {}
+        for k in keys:
+            total = accounted[k] + held[k]
+            ok = total == root.get("capacity", {}).get(k, 0)
+            balanced = balanced and ok
+            detail[k] = {"capacity": root["capacity"][k],
+                         "accounted": accounted[k],
+                         "held": held[k], "ok": ok}
+        return {"balanced": balanced, "detail": detail,
+                "budgets": len(subtree)}
+
     def hold(self, budget, principal, amount):
         amount = quantities(amount)
         with self.store.transaction():

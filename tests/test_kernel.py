@@ -74,6 +74,60 @@ class BudgetTest(unittest.TestCase):
             b.create("cell-x", {"ticks": 9}, issued_by="cell-x")
         s.close()
 
+    def test_carve_funds_child_from_pool(self):
+        s = Store(tmpdb())
+        b = Budgets(s)
+        pool = b.create("operator", {"flops": 1000})
+        child = b.carve(pool, "operator", {"flops": 300})
+        self.assertEqual(s.get("budget", pool)["available"]["flops"], 700)
+        h = b.hold(child, "operator", {"flops": 100})
+        b.charge(h, {"flops": 100})
+        rec = s.get("budget", child)
+        self.assertEqual(rec["available"]["flops"], 200)
+        self.assertEqual(rec["spent"]["flops"], 100)
+        self.assertEqual(rec["parent"], pool)
+        s.close()
+
+    def test_carve_refuses_overdraft_and_cross_unit(self):
+        s = Store(tmpdb())
+        b = Budgets(s)
+        pool = b.create("operator", {"flops": 100})
+        with self.assertRaises(Refused):
+            b.carve(pool, "operator", {"flops": 101})
+        with self.assertRaises(Refused):
+            b.carve(pool, "operator", {"ticks": 10})
+        with self.assertRaises(Refused):
+            b.carve(pool, "intruder", {"flops": 10})
+        s.close()
+
+    def test_audit_balances_nested_pool_with_live_hold(self):
+        s = Store(tmpdb())
+        b = Budgets(s)
+        pool = b.create("operator", {"flops": 1000})
+        mid = b.carve(pool, "operator", {"flops": 600})
+        leaf = b.carve(mid, "operator", {"flops": 200})
+        h1 = b.hold(leaf, "operator", {"flops": 50})
+        b.charge(h1, {"flops": 50})       # leaf: avail 150 spent 50
+        h2 = b.hold(mid, "operator", {"flops": 100})  # live hold: 100
+        rep = b.audit(pool)
+        self.assertTrue(rep["balanced"], rep)
+        self.assertEqual(rep["budgets"], 3)
+        self.assertEqual(rep["detail"]["flops"]["held"], 100)
+        self.assertEqual(rep["detail"]["flops"]["accounted"], 900)
+        b.release(h2)
+        self.assertTrue(b.audit(pool)["balanced"])
+        s.close()
+
+    def test_audit_legacy_minted_root_balances(self):
+        s = Store(tmpdb())
+        b = Budgets(s)
+        bid = b.create("operator", {"ticks": 4})
+        h = b.hold(bid, "operator", {"ticks": 3})
+        b.charge(h, {"ticks": 2})
+        rep = b.audit(bid)  # holding keeps 1, available 1, spent 2
+        self.assertTrue(rep["balanced"], rep)
+        s.close()
+
 
 if __name__ == "__main__":
     unittest.main()
