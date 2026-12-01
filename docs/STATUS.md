@@ -12,10 +12,13 @@ Slice-1B-C checkpoint COMPLETE with recorded protocol deviations
 Routing complementarity contradicted as a general property: all five
 control envs FAIL the four-gate rule, asymmetry B1/B2/B5/B6 stay
 redundant, B3 imposed masking creates directional diversity that B4
-equalization erases. Engineering track: transactional lifecycle,
-ledger==journal reconciliation, three complementarity indices,
-evidence-gated growth (experimental flag). Next: E2 dynamic wiring,
-then separately-preregistered composition experiments.
+equalization erases. Slice E3 checkpoint COMPLETE (QUAL sealed):
+compositional bilinear interfaces are unit-verified but show no
+deployable advantage under full views — product F-C 0.117 vs F0
+0.121, overlap F-C 0.086 vs F-E 0.080; all four E3 gates FAIL. The
+binding constraint is who sees what, not the combination operator.
+Next: masked-view representation exchange (registered follow-up),
+then E4 peer teaching.
 
 ## Architecture Summary
 
@@ -64,4 +67,4 @@ and governance instruments over the validation probe.
 
 ## Last Updated
 
-2026-12-01
+2026-12-02

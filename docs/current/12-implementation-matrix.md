@@ -61,6 +61,7 @@ never implies support.
 | X3 | Contextual inheritance without homogenization | E4 | specified, guardrail defined |
 | X4 | Adaptive curriculum from competence gaps | E8 | specified |
 | X5 | Policy search (restricted representation, offline only) | meta | specified, excluded from runtime |
+| X7 | Compositional consult (bilinear J, unit-verified) | E3 | implemented + experimentally tested: no deployable advantage under full-view controls (doc 17); masked-view exchange is the open follow-up |
 | X6 | Developmental lifecycle (incubating→candidate→established→dormant→archived) | E1/E2 | specified; measurement substrate journaled (verdict+age+spend per candidate, doc 15); states not yet implemented |
 
 See `14-evolutionary-development-synthesis.md` for the

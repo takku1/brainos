@@ -79,7 +79,8 @@ def main():
             j = out["%s/F-C" % env_name][r]["deploy_global"]
             out["%s/F-C" % env_name][r]["compositional_index"] = \
                 compositional_index(solo, j, oracle)
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    here = os.path.abspath(__file__)  # .../src/brainos/exp1e.py
+    root = os.path.dirname(os.path.dirname(os.path.dirname(here)))
     outdir = os.path.join(root, "results", "forest-1e3")
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "report.json"), "w") as fh:
