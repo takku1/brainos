@@ -81,7 +81,8 @@ and governance instruments over the validation probe.
   synchronous=FULL kept. Failure-semantics gate green (8 tests),
   full suite green, Intent-0 evidence bit-identical, harness
   16.86s -> 2.69s (chili fits, report + notes in TEMP i01checks).
-  Frozen for the Intent-0.1 frontier: see commit layer below.
+  Frozen for the Intent-0.1 frontier at 9b2b564 (linkage fix
+  included; no frontier evidence existed before it).
 - Three costs, kept separate: cognitive (flops — the scientific
   budget, unchanged by this work), governance (authorization,
   accounting, journaling, persistence — reduced by batching),
