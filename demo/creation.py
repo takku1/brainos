@@ -32,6 +32,7 @@ import hashlib
 import math
 
 from brainos.ecology.nets import TinyNet
+from brainos.kernel.contracts import Refused
 
 NEED_MEDIAN_MSE = 0.15   # median node above this = pop-level deficiency
 VOTE_OWN_MSE = 0.25      # a node agrees only if ITS OWN deficiency
@@ -124,6 +125,7 @@ class CreationController:
                     "curriculum": need["campaign"],
                     "spawned": None}
         if agreed >= quorum:
+            prev_hw = getattr(self.registry, "_id_highwater", 0)
             child_id = self.registry._next_id(forest)
             child = TinyNet(child_id, 4, forest.nets[0].n_hidden,
                             _seed("creation", need["campaign"],
@@ -137,27 +139,32 @@ class CreationController:
             sponsor = min(
                 forest.nets,
                 key=lambda n: (need["evidence"].get(n.id) or 1e9))
-            rec = self.registry.register_child(
-                forest, child, None, forest.cycle,
-                reason="created-for-need:" + need["campaign"],
-                evidence={"need": need["kind"],
-                          "best_mse": need["best_mse"],
-                          "sponsor": sponsor.id,
-                          "agreed": agreed, "quorum": quorum})
-            if getattr(forest, "edge_mode", None) != "dynamic":
-                from brainos.ecology.edges import EdgeAdapter
-                from brainos.ecology.topology import edge_seed
-                for src, tgt in ((sponsor.id, child_id),
-                                 (child_id, sponsor.id)):
-                    eid = "e%s->%s" % (src, tgt)
-                    if eid not in forest.edges:
-                        forest.edges[eid] = EdgeAdapter(
-                            eid, src, tgt,
-                            seed=edge_seed(forest.cycle, eid),
-                            born_cycle=forest.cycle)
-            proposal["spawned"] = child_id
-            proposal["sponsor"] = sponsor.id
-            proposal["lineage"] = rec
-            self.creations.append(proposal)
+            try:
+                rec = self.registry.register_child(
+                    forest, child, None, forest.cycle,
+                    reason="created-for-need:" + need["campaign"],
+                    evidence={"need": need["kind"],
+                              "best_mse": need["best_mse"],
+                              "sponsor": sponsor.id,
+                              "agreed": agreed, "quorum": quorum})
+            except Refused as exc:
+                self.registry._id_highwater = prev_hw
+                proposal["refused"] = str(exc)
+            else:
+                if getattr(forest, "edge_mode", None) != "dynamic":
+                    from brainos.ecology.edges import EdgeAdapter
+                    from brainos.ecology.topology import edge_seed
+                    for src, tgt in ((sponsor.id, child_id),
+                                     (child_id, sponsor.id)):
+                        eid = "e%s->%s" % (src, tgt)
+                        if eid not in forest.edges:
+                            forest.edges[eid] = EdgeAdapter(
+                                eid, src, tgt,
+                                seed=edge_seed(forest.cycle, eid),
+                                born_cycle=forest.cycle)
+                proposal["spawned"] = child_id
+                proposal["sponsor"] = sponsor.id
+                proposal["lineage"] = rec
+                self.creations.append(proposal)
         self.proposals.append(proposal)
         return proposal

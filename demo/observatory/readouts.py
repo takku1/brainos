@@ -6,6 +6,8 @@ monolith; behaviour unchanged). Uses engine state through self.
 from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
+from .runtime_bridge import runtime_summary
+from .science_registry import hypothesis_registry
 
 
 class ReadoutsMixin:
@@ -170,6 +172,20 @@ class ReadoutsMixin:
                 "retired": len(getattr(f, "_retired", set()))}
         intent = self.intent
         ticks = intent["ticks"] if intent else 0
+        rt = (runtime_summary(self.runtime)
+              if getattr(self, "runtime", None) is not None else None)
+        rt_cells = (rt or {}).get("cells") or {}
+        lin_by_child = {
+            r.get("child"): r
+            for r in (list(self.division.lineage) if self.division else [])
+        }
+        eu_map = (self.science or {}).get("edge_utility") or {}
+        unavailable_list = [
+            "held-probe & inference ground-truth labels",
+            "other cells' internal weights & activations",
+            "outputs from non-linked cells",
+            "QUAL-sealed evaluation seeds",
+        ]
         nets = []
         for n in f.nets:
             idle = f.cycle - 1 - f.last_trained[n.id]
@@ -184,6 +200,7 @@ class ReadoutsMixin:
             else:
                 st = "idle"
             self.net_status[n.id] = st
+            lrec = lin_by_child.get(n.id)
             nets.append({
                 "id": n.id, "params": n.n_params(), "flops": n.flops,
                 "hidden": n.n_hidden,
@@ -202,6 +219,9 @@ class ReadoutsMixin:
                 "lift": self.lift.get(n.id, 0.0),
                 "parent": getattr(n, "parent", None),
                 "born": getattr(n, "born_cycle", None),
+                "lineage_reason": lrec.get("reason") if lrec else None,
+                "cell_runtime": rt_cells.get(n.id),
+                "unavailable": unavailable_list,
                 "selects": (intent["selects"].get(n.id, 0)
                             if intent else 0),
                 "intent_contrib": (
@@ -213,12 +233,18 @@ class ReadoutsMixin:
             })
         edges = []
         for e in f.edges.values():
+            eu_e = eu_map.get(e.id) or {}
+            delta_v = _finite_or_none(eu_e.get("delta"))
+            dpm = (delta_v / (e.flops / 1e6)
+                   if delta_v is not None and e.flops else None)
             edges.append({
                 "id": e.id, "source": e.source, "target": e.target,
                 "state": e.state, "w": e.w, "a": e.a, "b": e.b,
                 "sends": e.sends, "delta": deliveries.get(e.id, 0),
                 "flops": e.flops, "evidence": e.evidence,
                 "contrib": self._edge_contrib(e),
+                "removal_delta": delta_v,
+                "delta_per_mflop": _finite_or_none(dpm),
                 "divs": self.div_tally.get(e.id, 0),
                 "streak": getattr(e, "dormant_streak", 0),
                 "born": getattr(e, "born_cycle", 0),
@@ -315,6 +341,12 @@ class ReadoutsMixin:
                              and len(window) >= 5),
                   "cycles_since_learning": since_learning,
                   "window": len(window)}
+        tasks_block = _clean(self.task_learner.block()
+                             if self.task_learner else None)
+        tel_summary = _clean(self.telemetry.summary())
+        health_block = _clean(self._health(nets, resources))
+        intent_view = _clean(self._intent_view(
+            regime, nets, intent_block, health_block, tasks_block))
         return {"net_status_basis": (
                     "stepped cycle: status from this cycle's training"
                     if trained else
@@ -323,6 +355,8 @@ class ReadoutsMixin:
                     "provisional — idle_cycles is factual, status is "
                     "carried from the last stepped cycle"),
                 "cycle": f.cycle, "regime": regime, "running": self.running,
+                "elapsed_s": round(
+                    time.time() - getattr(self, "started_at", time.time()), 1),
                 "speed": self.speed, "pinned": self.pinned,
                 "fault": self.fault, "fail_streak": self.fail_streak,
                 "arm": f.arm, "seed_start": self.seed_start,
@@ -332,9 +366,11 @@ class ReadoutsMixin:
                            "growth": self.growth,
                            "nets": self.nets_n, "hidden": self.hidden},
                 "discovery": disc,
+                "runtime": _clean(rt),
                 "nets": nets, "edges": edges, "metrics": metrics,
                 "resources": resources, "freeze": freeze,
                 "intent": intent_block,
+                "intent_view": intent_view,
                 "sun": {"on": self.sun_on, "income": self.income,
                         "cap": self.reserve_cap},
                 "stability": {
@@ -349,6 +385,12 @@ class ReadoutsMixin:
                 "science": _clean(self.science),
                 "science_cycle": getattr(self, "science_cycle", None),
                 "science_defs": self.DEFS,
+                "science_registry": hypothesis_registry(),
+                "goal0_status": getattr(self, "goal0_status", "idle"),
+                "goal0_summary": (
+                    _clean({k: v for k, v in self.goal0_cache.items()
+                            if k != "rows"})
+                    if getattr(self, "goal0_cache", None) else None),
                 "competence_history": list(self.competence_history),
                 "lineage": _clean(list(self.division.lineage)
                                   if self.division else []),
@@ -371,27 +413,24 @@ class ReadoutsMixin:
                                    self.devops.suspended],
                      "retired": list(self.devops.retired)}
                     if self.devops else None),
-                "tasks": _clean(self.task_learner.block()
-                                if self.task_learner else None),
-                "telemetry": _clean(self.telemetry.summary()),
+                "tasks": tasks_block,
+                "capabilities": _clean(self._capabilities_view(
+                    nets, rt, tasks_block)),
+                "telemetry": tel_summary,
                 "cyber": CY.soc_block({
                     "env": self.env_name, "regime": regime,
                     "metrics": metrics, "nets": nets, "edges": edges,
                     "resources": resources, "science": _clean(self.science),
-                    "telemetry": _clean(self.telemetry.summary())}),
-                "health": _clean(self._health(nets)),
+                    "telemetry": tel_summary, "tasks": tasks_block}),
+                "health": health_block,
                 "coverage": T.coverage(),
                 "not_implemented": [
-                    "net spawning/division: demo-side DivisionController "
-                    "(division.py); src Forest has no spawn mechanism — "
-                    "its growth flag only widens hidden units",
-                    "lifecycle dorm/wake/retire + peer teaching "
-                    "(engine implements them; this live population "
-                    "never invokes them)",
-                    "scheduler/medium/runtime/cell: in src, not wired "
-                    "into this demo loop (see /api/coverage)"]}
+                    "net spawning/division: demo-side Creation/DivisionController "
+                    "(core Forest has no spawn mechanism — growth only widens hidden units)",
+                    "cognition.epistemic / cognition.reliability / cognition.development / "
+                    "ecology.organization: tested in fixtures, not yet driving live Forest"]}
 
-    def _health(self, nets, window=120):
+    def _health(self, nets, resources=None, window=120):
         """What the run is telling us, from committed measurements only.
 
         Read-only diagnosis over the telemetry ring (last `window`
@@ -486,6 +525,125 @@ class ReadoutsMixin:
             "operator-devop-compete-kept-both", "operator-devop-prune",
             "structure-refused")}
         out["findings"] = self._findings(out)
+        # --- Metabolism: separate charged ledger vs metered work ---
+        truth = (resources or {}).get("spend_truth") or {}
+        out["metabolism"] = {
+            "charged": {
+                "training_budget_flops": truth.get("charged_flops_train"),
+                "capacity_issued": truth.get("capacity_issued"),
+                "reservations_this_cycle": (resources or {}).get("reservations"),
+                "audit_balanced": ((resources or {}).get("audit") or {}).get("balanced"),
+            },
+            "metered": {
+                "cell_train_total": (resources or {}).get("lifetime_metered", {}).get("cell_train"),
+                "edge_total": (resources or {}).get("lifetime_metered", {}).get("edge_total"),
+                "measured_eval_total": (resources or {}).get("lifetime_metered", {}).get("measured"),
+                "per_cycle_train": per["cell_train"],
+                "per_cycle_comm": per["edge_total"],
+                "per_cycle_measure": per["measured"],
+                "burn_to_income": (
+                    out["spend"]["training_budget_per_cycle"] / income
+                    if income > 0 else None),
+            },
+        }
+        # --- Regulatory condition signals (measured only) ---
+        unmeasured_cells = sum(1 for c in nets if c.get("mse") is None)
+        regimes_seen = [r.get("regime") for r in recs[-20:] if r.get("regime")]
+        switches = sum(1 for i in range(1, len(regimes_seen))
+                       if regimes_seen[i] != regimes_seen[i - 1])
+        starving_n = sum(1 for c in nets if (c.get("idle_cycles") or 0) >= 12)
+        out["signals"] = {
+            "computational_pressure": (
+                round(out["spend"]["training_budget_per_cycle"] / income, 3)
+                if income > 0 else None),
+            "learning_demand": (
+                round(sum(1 for g in learning if (g.get("late") or 0) > 0.2)
+                      / max(1, len(learning)), 3) if learning else None),
+            "uncertainty": (
+                round(unmeasured_cells / max(1, len(nets)), 3) if nets else None),
+            "environmental_instability": (
+                round(switches / max(1, len(regimes_seen) - 1), 3)
+                if len(regimes_seen) > 1 else 0.0),
+            "comm_congestion": {
+                "comm_share": round(out["spend"]["share"]["edge_total"], 3)
+                if out["spend"]["share"] else None,
+                "comm_skipped": f.comm_skipped,
+            },
+            "developmental_pressure": sum(
+                out["churn"].get(k, 0) for k in ("cell-added", "cell-removed")),
+            "resource_competition": {
+                "concentration_hhi": (recs[-1].get("concentration")
+                                      if recs else None),
+                "starving_cells": starving_n,
+            },
+            "stability": {
+                "divergences": sum((self.div_tally or {}).values()),
+                "div_waste_flops": self.div_waste,
+            },
+        }
+        # --- Functional health matrix (10 spec conditions) ---
+        last_diag_codes = {d.get("code") for d in (
+            (recs[-1].get("diagnostics") if recs else None) or [])}
+        ret_vals = [v for v in ((sc.get("retention") or {}).get(
+            "delta_vs_last_visit") or {}).values() if v is not None]
+        ret_loss = [v for v in ret_vals if v < -0.02]
+        stuck_n = sum(1 for g in learning if g.get("late") is not None
+                      and g["late"] > 0.2
+                      and (g.get("change") is None or g["change"] > -0.05))
+        skips_sum = sum(c.get("skips", 0) for c in nets)
+        conc = recs[-1].get("concentration") if recs else None
+        out["functional_health"] = [
+            {"key": "unmet_objectives", "label": "Persistent unmet objectives",
+             "status": ("warn" if stuck_n or "intent_below_target" in last_diag_codes else "ok"),
+             "evidence": ("%d stuck campaign(s)" % stuck_n if stuck_n
+                          else ("intent below target" if "intent_below_target" in last_diag_codes else "within target"))},
+            {"key": "declining_competence", "label": "Declining competence (same regime)",
+             "status": "warn" if "mse_regressing" in last_diag_codes else "ok",
+             "evidence": "same-regime MSE regressed >50%" if "mse_regressing" in last_diag_codes else "no same-regime regression"},
+            {"key": "repeated_failures", "label": "Repeated refused / failed actions",
+             "status": "warn" if skips_sum > 10 or out["churn"].get("structure-refused", 0) > 0 else "ok",
+             "evidence": "slot skips %d · structure refused %d" % (skips_sum, out["churn"].get("structure-refused", 0))},
+            {"key": "excessive_churn", "label": "Excessive developmental churn",
+             "status": "warn" if (out["churn"].get("cell-added", 0) >= 5 and out["churn"].get("operator-devop-compete-kept-both", 0) >= 5) else "ok",
+             "evidence": "+%d / -%d cells · %d kept-both duels" % (out["churn"].get("cell-added", 0), out["churn"].get("cell-removed", 0), out["churn"].get("operator-devop-compete-kept-both", 0))},
+            {"key": "redundant_compute", "label": "Redundant computation (near-clones)",
+             "status": ("not_measured" if out["organization"]["diversity"] is None
+                        else ("warn" if out["organization"]["diversity"] < 1e-3 and len(nets) > 1 else "ok")),
+             "evidence": "diversity %.1e" % out["organization"]["diversity"] if out["organization"]["diversity"] is not None else "not measured"},
+            {"key": "unproductive_comm", "label": "Unproductive communication",
+             "status": ("not_measured" if not out["communication"]["valued"]
+                        else ("warn" if out["communication"]["no_value"] > 0 else "ok")),
+             "evidence": "%d/%d edges delta<=0" % (out["communication"]["no_value"], out["communication"]["valued"]) if out["communication"]["valued"] else "no edges measured"},
+            {"key": "learning_starvation", "label": "Learning starvation",
+             "status": ("crit" if "learning_frozen" in last_diag_codes else ("warn" if (out["activity"]["learning_fraction"] or 1.0) < 0.5 or starving_n else "ok")),
+             "evidence": "%.0f%% cell-cycles learning · %d starving" % ((out["activity"]["learning_fraction"] or 0) * 100, starving_n)},
+            {"key": "competence_loss", "label": "Loss of acquired competence (retention)",
+             "status": ("not_measured" if not ret_vals else ("warn" if ret_loss else "ok")),
+             "evidence": "%d cell(s) regressed vs last visit" % len(ret_loss) if ret_vals else "first visit (no prior baseline)"},
+            {"key": "capability_concentration", "label": "Concentration of critical capabilities",
+             "status": ("not_measured" if conc is None else ("warn" if conc > 0.5 else "ok")),
+             "evidence": "HHI %.3f" % conc if conc is not None else "not measured"},
+            {"key": "stale_knowledge", "label": "Stale / unmeasured knowledge",
+             "status": ("warn" if unmeasured_cells > 0 or "science_stale" in last_diag_codes else "ok"),
+             "evidence": "%d unmeasured cell(s) · science cycle %s" % (unmeasured_cells, self.science_cycle)},
+        ]
+        # --- Compact metabolism & reserve history for HEALTH chart ---
+        out["history"] = [
+            {
+                "cycle": r.get("cycle"),
+                "income": (r.get("resources") or {}).get("income") or 0,
+                "train": ((r.get("resources") or {}).get("burn") or {}).get("cell_train") or 0,
+                "comm": ((r.get("resources") or {}).get("burn") or {}).get("edge_total") or 0,
+                "meas": ((r.get("resources") or {}).get("burn") or {}).get("measured") or 0,
+                "reserves_frac": (
+                    ((r.get("resources") or {}).get("reserves") or 0)
+                    / max(1, (r.get("resources") or {}).get("reserve_cap") or 1)),
+            }
+            for r in recs[-60:]
+        ]
+        if getattr(self, "organ_reg", None) is not None:
+            out["regulation"] = self.organ_reg.step(
+                self, out, probe=getattr(self, "_last_probe_samples", None))
         return out
 
     @staticmethod
@@ -631,6 +789,287 @@ class ReadoutsMixin:
                         r: _finite_or_none(
                             f.regime_probe.get(r, {}).get(net_id))
                         for r in f.seasons.schedule()},
-                    "mse_series": mse_series}
+                    "mse_series": mse_series,
+                    "mse_points": [
+                        {"cycle": h["cycle"], "regime": h.get("regime"),
+                         "mse": _finite_or_none((h.get("mse") or {}).get(net_id))}
+                        for h in self.history[-60:]
+                    ],
+                    "cell_runtime": (
+                        runtime_summary(self.runtime).get("cells", {}).get(net_id)
+                        if getattr(self, "runtime", None) is not None else None),
+                    "unavailable": [
+                        "held-probe & inference ground-truth labels",
+                        "other cells' internal weights & activations",
+                        "outputs from non-linked cells",
+                        "QUAL-sealed evaluation seeds",
+                    ]}
+
+    def _intent_view(self, regime, nets, intent_block, health_block,
+                     tasks_block):
+        """Unified motivational & actionable view across all environments."""
+        ops = [n.get("operational") for n in nets if n.get("operational")]
+        purpose = (ops[0]["purpose"] if ops
+                   else ("protect the simulated estate"
+                         if self.env_name == "cyber"
+                         else "predict seasonal stream within budget"))
+        self_intent_count = sum(1 for o in ops if o.get("intent"))
+        proposals = []
+
+        # 1. Organism Regulator disagreement/homeostatic proposals
+        reg_diag = ((health_block or {}).get("regulation") or {}).get(
+            "disagreement")
+        if reg_diag:
+            sel = reg_diag.get("selected")
+            for c in reg_diag.get("candidates") or []:
+                op = c.get("operation")
+                proposals.append({
+                    "id": "reg:" + str(op),
+                    "originator": "OrganismRegulator (doc 77)",
+                    "trigger": "disagreement=%s (%s)" % (
+                        reg_diag.get("diagnosis"), reg_diag.get("reason")),
+                    "action": op,
+                    "intended_outcome": "reduce population error/disagreement",
+                    "cost": c.get("cost_now"),
+                    "benefit": c.get("benefit"),
+                    "uncertainty": c.get("uncertainty"),
+                    "status": "committed" if op == sel else "deferred",
+                    "reason": (reg_diag.get("selection_reason")
+                               if op == sel
+                               else "higher cost or not selected"),
+                })
+
+        # 2. CreationController proposals (need -> vote -> spawn/reject)
+        if getattr(self, "creation", None) is not None:
+            for p in reversed(self.creation.proposals[-6:]):
+                need = p.get("need") or {}
+                spawned = p.get("spawned")
+                refused = p.get("refused")
+                if spawned:
+                    p_status = "completed"
+                    p_reason = "quorum agreed (%s/%s)" % (
+                        p.get("agreed"), p.get("quorum"))
+                elif refused:
+                    p_status = ("waiting-resources"
+                                if "budget" in str(refused).lower()
+                                else "blocked")
+                    p_reason = str(refused)
+                else:
+                    p_status = "abandoned"
+                    p_reason = "quorum rejected (%s/%s)" % (
+                        p.get("agreed"), p.get("quorum"))
+                proposals.append({
+                    "id": "create:c%s:%s" % (p.get("cycle"),
+                                             need.get("campaign")),
+                    "originator": "CreationController (quorum %s/%s)" % (
+                        p.get("agreed"), p.get("quorum")),
+                    "trigger": "need on %s (best MSE %s)" % (
+                        need.get("campaign"),
+                        round(need.get("best_mse", 0), 3)),
+                    "action": ("spawn blank %s" % spawned.upper()
+                               if spawned else "spawn blank cell"),
+                    "intended_outcome": "cover %s deficiency" % p.get("curriculum"),
+                    "cost": 1000,
+                    "benefit": "new specialist capacity",
+                    "uncertainty": "high",
+                    "status": p_status,
+                    "reason": p_reason,
+                })
+
+        # 3. DevOps proposals/trials/operations
+        if getattr(self, "devops", None) is not None:
+            if self.devops.trial:
+                t = self.devops.trial
+                proposals.append({
+                    "id": "trial:%s:%s" % (t.get("a"), t.get("b")),
+                    "originator": "DevOps (head-to-head trial)",
+                    "trigger": "overlapping best campaign %s" % t.get("campaign"),
+                    "action": "compete %s vs %s" % (
+                        str(t.get("a")).upper(), str(t.get("b")).upper()),
+                    "intended_outcome": "prune dominated duplicate",
+                    "cost": 250,
+                    "benefit": "eliminate redundant cell",
+                    "uncertainty": "medium",
+                    "status": "executing",
+                    "reason": "collecting trial window samples",
+                })
+            for op in reversed(self.devops.ops[-6:]):
+                kind = op.get("op")
+                st = ("waiting-resources" if op.get("outcome") == "deferred"
+                      else ("abandoned" if "rejected" in str(kind)
+                            or op.get("outcome") == "rejection"
+                            else "completed"))
+                proposals.append({
+                    "id": "devop:%s:%s" % (kind, op.get("node", "")),
+                    "originator": "DevOps",
+                    "trigger": str(op.get("evidence"))[:80],
+                    "action": "%s %s" % (kind, op.get("node", op.get("campaign", ""))),
+                    "intended_outcome": (
+                        DEVOP_CATALOGUE.get(kind, {}).get("does")
+                        or kind),
+                    "cost": 250 if kind in ("prune", "merge") else None,
+                    "benefit": op.get("outcome") or "structural adaptation",
+                    "uncertainty": "medium",
+                    "status": st,
+                    "reason": op.get("outcome") or "evidence threshold met",
+                })
+
+        # 4. TaskLearner candidate & locked tasks (cyber)
+        if tasks_block:
+            from tasks import TASKS as CYBER_TASKS
+            t_map = tasks_block.get("tasks") or {}
+            recent = tasks_block.get("recent") or []
+            last_task = recent[-1] if recent else None
+            for tid, info in t_map.items():
+                spec = CYBER_TASKS.get(tid, {})
+                if regime not in (spec.get("regimes") or ()) and not (
+                        last_task and last_task.get("task") == tid):
+                    continue
+                if not info.get("unlocked"):
+                    st = "waiting-authority"
+                    why = "high-risk capability locked until proven skill"
+                elif last_task and last_task.get("task") == tid:
+                    st = ("blocked" if last_task.get("blocked")
+                          else ("completed" if last_task.get("ok") else "failed"))
+                    why = last_task.get("detail") or ("ucb executed" if last_task.get("ok") else "execution failed")
+                else:
+                    st = "proposed"
+                    why = "regime-relevant UCB candidate (skill %s)" % info.get("skill")
+                proposals.append({
+                    "id": "task:" + tid,
+                    "originator": "TaskLearner (%s)" % info.get("connector_kind"),
+                    "trigger": "campaign %s active" % regime,
+                    "action": tid,
+                    "intended_outcome": info.get("label"),
+                    "cost": spec.get("flops"),
+                    "benefit": "skill %s · reward %s" % (
+                        info.get("skill"), info.get("reward_ema")),
+                    "uncertainty": "low" if info.get("attempts") else "high",
+                    "status": st,
+                    "reason": why,
+                })
+
+        # 5. Live intent service allocation objective
+        if intent_block:
+            avail = intent_block.get("availability")
+            proposals.append({
+                "id": "intent:allocate",
+                "originator": "IntentService (live loop)",
+                "trigger": "demand tick on regime %s" % regime,
+                "action": "predict + allocate under permit",
+                "intended_outcome": "maintain >= 99% availability",
+                "cost": 300,
+                "benefit": (
+                    "%.1f%% avail" % (avail * 100)
+                    if avail is not None else "unknown"),
+                "uncertainty": "low",
+                "status": ("blocked" if intent_block.get("blocked") else "executing"),
+                "reason": "%d blocked / %d ticks" % (
+                    intent_block.get("blocked", 0),
+                    intent_block.get("ticks", 0)),
+            })
+
+        hierarchy = [
+            {"level": "purpose", "title": purpose,
+             "status": "active", "source": "environment authorization"},
+            {"level": "objective",
+             "title": (intent_block["objective"] if intent_block
+                       else ("contain %s campaign risk" % regime
+                             if self.env_name == "cyber"
+                             else "minimize held-probe error on %s" % regime)),
+             "status": "active",
+             "source": ("operator objective" if intent_block
+                        else "environment stream / scheduler")},
+            {"level": "subobjectives",
+             "title": "%d cell operational objective(s) · %d self-selected" % (
+                 len(ops), self_intent_count),
+             "status": "executing" if ops else "idle",
+             "source": "per-cell operational record (doc 72)"},
+        ]
+        recruitment = {
+            "cells_active": len(nets),
+            "cells_dormant": len(self.devops.suspended) if self.devops else 0,
+            "cells_retired": len(self.devops.retired) if self.devops else 0,
+            "connectors": (
+                [self.task_connector.name + " (" + self.task_connector.kind + ")"]
+                if getattr(self, "task_connector", None) else []),
+            "workflows": (list(DEVOP_CATALOGUE.keys())
+                          if self.devops else []),
+            "models": ["TinyNet 4-h-1 (%d cells)" % len(nets)],
+            "budget_id": self.budget_id,
+        }
+        return {
+            "purpose": purpose,
+            "self_selected_count": self_intent_count,
+            "cell_count": len(ops),
+            "hierarchy": hierarchy,
+            "proposals": proposals[:24],
+            "recruitment": recruitment,
+        }
+
+    def _capabilities_view(self, nets, rt, tasks_block):
+        """Cross-cutting capability inventory (spec section 11)."""
+        from tasks import TASKS as CYBER_TASKS
+        caps = []
+        if tasks_block:
+            for tid, info in (tasks_block.get("tasks") or {}).items():
+                spec = CYBER_TASKS.get(tid, {})
+                caps.append({
+                    "kind": "tool/skill",
+                    "name": tid,
+                    "provenance": "demo/tasks.py (%s)" % info.get("connector_kind"),
+                    "available": bool(info.get("unlocked")),
+                    "authority": "effect:cyber-task:" + tid,
+                    "cost": spec.get("flops"),
+                    "utilization": info.get("attempts", 0),
+                    "reliability": info.get("skill"),
+                })
+        caps.append({
+            "kind": "model", "name": "TinyNet",
+            "provenance": "src/brainos/ecology/nets.py",
+            "available": True, "authority": "training-budget",
+            "cost": "per-flop", "utilization": len(nets),
+            "reliability": None,
+        })
+        caps.append({
+            "kind": "infrastructure", "name": "Runtime + Scheduler + Medium",
+            "provenance": "src/brainos/app/runtime.py",
+            "available": rt is not None, "authority": "lifecycle/effect permits",
+            "cost": "1 tick/cell",
+            "utilization": (rt or {}).get("scheduler_ticks_total", 0),
+            "reliability": None,
+        })
+        return caps
+
+    def cycle_history(self, cycle_num):
+        """Historical state snapshot for a specific past cycle."""
+        with self.lock:
+            recs = self.telemetry.history(limit=HISTORY_CAP)
+            rec = min(recs, key=lambda r: abs((r.get("cycle") or 0) - cycle_num)) if recs else None
+            strip = next((h for h in self.history if h.get("cycle") == cycle_num), None)
+            comp = next((c for c in self.competence_history
+                         if c.get("cycle") == cycle_num), None)
+            try:
+                rows = self.store.db.execute(
+                    "SELECT seq, body FROM events ORDER BY seq DESC LIMIT 250"
+                ).fetchall()
+                ev_at = []
+                for seq, body in reversed(rows):
+                    try:
+                        d = json.loads(body)
+                    except ValueError:
+                        continue
+                    if d.get("cycle") == cycle_num:
+                        d["seq"] = seq
+                        ev_at.append(d)
+            except Exception:
+                ev_at = []
+            return {
+                "requested_cycle": cycle_num,
+                "record": rec,
+                "strip": strip,
+                "competence": comp,
+                "events": ev_at,
+            }
 
     # ---------------- pub/sub ----------------

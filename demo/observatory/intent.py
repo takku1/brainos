@@ -6,6 +6,7 @@ monolith; behaviour unchanged). Uses engine state through self.
 from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
+from .runtime_bridge import tick_runtime
 
 
 class IntentMixin:
@@ -71,7 +72,9 @@ class IntentMixin:
         from brainos.kernel.authority import Scope
         from brainos.kernel.contracts import Refused
         with self.lock:
+            t0 = time.perf_counter()
             f = self.forest
+            prev_probe = dict(f.probe)
             I = self.intent
             sched = f.seasons.schedule()
             regime = self.pinned or sched[I["block"] % len(sched)]
@@ -143,6 +146,9 @@ class IntentMixin:
             if I["tick"] >= ienv.TICKS_PER_REGIME:
                 I["tick"] = 0
                 I["block"] += 1
+            self._rt_clock += 1.0
+            tick_runtime(self.runtime, f, regime, statuses=self.net_status,
+                         lift=self.lift, prev_probe=prev_probe)
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {
@@ -165,6 +171,8 @@ class IntentMixin:
             self.fault = None
             self.history.append(snap["strip"])
             del self.history[:-HISTORY_CAP]
+            self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
+            del self.step_ms_recent[:-60]
             self._broadcast({"type": "snapshot", "snapshot": snap})
             return snap
 

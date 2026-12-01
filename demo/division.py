@@ -46,14 +46,14 @@ class DivisionController:
         self.max_pop = max_pop  # int, or callable -> current cap
         self.last_division_cycle = -10 ** 9
         self.lineage = []  # {child, parent, born, reason, evidence}
-
-    def cap(self):
-        return int(self.max_pop() if callable(self.max_pop)
-                   else self.max_pop)
         # Optional governance hook set by the server:
         # governor(operation, net_id, cost) must raise Refused to
         # block the mutation (Gate A: no unpermitted structural ops).
         self.governor = None
+
+    def cap(self):
+        return int(self.max_pop() if callable(self.max_pop)
+                   else self.max_pop)
 
     def register_child(self, forest, child, parent_id, born, reason="",
                        evidence=None, governed=True):

@@ -68,10 +68,14 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(len(c.export_jsonl().splitlines()), 3)
         self.assertEqual(len(json.loads(c.export_json())["records"]), 3)
 
-    def test_coverage_is_honest_about_not_wired(self):
+    def test_coverage_is_honest_about_wiring(self):
         cov = {r["module"]: r["status"] for r in T.coverage()}
-        self.assertEqual(cov["scheduler (Scheduler)"], "not-wired")
+        self.assertEqual(cov["scheduler (Scheduler)"], "live")
+        self.assertEqual(cov["runtime (Runtime)"], "live")
+        self.assertEqual(cov["medium (Medium)"], "live")
+        self.assertEqual(cov["lifecycle (Lifecycle)"], "live")
         self.assertEqual(cov["forest"], "live")
+        self.assertEqual(cov["cognition.epistemic"], "not-wired")
         self.assertIn("goal0_seq (SequentialGoal0)", cov)
         self.assertTrue(any("DEPRECATED" in m for m in cov))
 

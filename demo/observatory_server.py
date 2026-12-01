@@ -48,6 +48,7 @@ import _provenance  # noqa: E402
 _provenance.assert_brainos_origin(
     Path(__file__).resolve().parent.parent / "src")
 
+from brainos.app.runtime import Runtime  # noqa: E402
 from brainos.kernel.authority import Authority, Scope  # noqa: E402
 from brainos.ecology.complement import (complementarity_index,  # noqa: E402
                                 differentiation_index, error_report,
@@ -84,6 +85,9 @@ from observatory.devops import DevopsMixin  # noqa: E402
 from observatory.intent import IntentMixin  # noqa: E402
 from observatory.persistence import PersistenceMixin  # noqa: E402
 from observatory.readouts import ReadoutsMixin  # noqa: E402
+from observatory.runtime_bridge import (  # noqa: E402
+    runtime_summary, sync_runtime, tick_runtime)
+from observatory.self_regulation import OrganismRegulator  # noqa: E402
 
 
 class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
@@ -114,6 +118,11 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         self.growth = growth
         self.divide_flag = divide
         self.env_name = env_name
+        self.started_at = time.time()
+        self.step_ms_recent = []
+        self._rt_clock = 1.0
+        self.auto_regulate = True
+        self._last_probe_samples = None
         self._open_run(nets, hidden, capacity, seed_start, fresh_store=False,
                        edge_mode=edge_mode, growth=growth,
                        env_name=env_name)
@@ -243,9 +252,41 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                         if self.db_path.exists() else None)
         except Exception:
             db_bytes = None
+        try:
+            permits = self.store.find("permit")
+            now = self.runtime.clock()
+            p_active = sum(
+                1 for p in permits
+                if not p.get("revoked") and p.get("expires_at", 0) > now)
+            p_revoked = sum(1 for p in permits if p.get("revoked"))
+            p_expired = sum(
+                1 for p in permits
+                if not p.get("revoked") and p.get("expires_at", 0) <= now)
+            holdings = self.store.find("holding")
+            h_live = sum(1 for h in holdings if h.get("state") == "HELD")
+            h_term = len(holdings) - h_live
+        except Exception:
+            p_active = p_revoked = p_expired = h_live = h_term = None
+        try:
+            ckpts = list(self.ckpt_dir.glob("*.json"))
+            ckpt_count = len(ckpts)
+            ckpt_bytes = sum(p.stat().st_size for p in ckpts)
+        except Exception:
+            ckpt_count, ckpt_bytes = 0, 0
+        ms = sorted(self.step_ms_recent)
+        step_ms = ({
+            "last": round(self.step_ms_recent[-1], 2),
+            "p50": round(ms[len(ms) // 2], 2),
+            "p95": round(ms[min(len(ms) - 1, int(0.95 * len(ms)))], 2),
+        } if ms else {"last": None, "p50": None, "p95": None})
         return {"effects_pending": pend, "effects_total": total,
                 "journal_events": events, "db_bytes": db_bytes,
-                "store_records": self._store_counts()}
+                "store_records": self._store_counts(),
+                "permits_active": p_active, "permits_revoked": p_revoked,
+                "permits_expired": p_expired,
+                "holdings_live": h_live, "holdings_terminal": h_term,
+                "ckpt_count": ckpt_count, "ckpt_bytes": ckpt_bytes,
+                "step_ms": step_ms}
 
     def _charged_vs_metered(self, store):
         """Charged (budget-ledger truth, always <= issued) vs metered
@@ -351,18 +392,24 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             if lock.exists():
                 lock.unlink()
         _guard_seed(seed_start)
-        self.store = Store(str(self.db_path))
-        self.auth = Authority(self.store)
-        self.budgets = Budgets(self.store)
-        self.budget_id = self.budgets.create("operator", {"flops": capacity})
+        self._rt_clock = 1.0
+        self.runtime = Runtime(
+            str(self.db_path), clock=lambda: self._rt_clock,
+            capacity={"ticks": 10 ** 9})
+        self.store = self.runtime.store
+        self.auth = self.runtime.authority
+        self.budgets = self.runtime.budgets
         self.spent_base = 0
         self.env_name = env_name
-        self.forest = Forest(self.store, self.auth, self.budgets,
-                             self.budget_id, "operator", seed=seed_start,
-                             n_nets=nets, hidden=hidden, arm="F-E",
-                             edge_mode=edge_mode, growth=growth,
-                             seasons=ENVIRONMENTS[env_name](),
-                             measure_bid=measure_bid)
+        self.forest, self.budget_id = self.runtime.open_forest(
+            n_nets=nets, hidden=hidden, arm="F-E", edge_mode=edge_mode,
+            growth=growth, capacity={"flops": capacity}, seed=seed_start,
+            seasons=ENVIRONMENTS[env_name]())
+        if measure_bid is not None:
+            self.forest.measure_bid = measure_bid
+        self.organ_reg = OrganismRegulator(
+            auto_regulate=getattr(self, "auto_regulate", True))
+        sync_runtime(self.runtime, self.forest)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
         # Demo-only self-division: cyber populations start from one
@@ -422,8 +469,11 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
     def _sunlight(self):
         """Recurring income into a bounded reserve, journaled every cycle
         (traceable) but filtered from the live feed (too chatty)."""
-        self.forest.comm_cap = (None if self.comm_share is None else
-                                int(self.comm_share * max(0, self.income)))
+        eff_share = (self.organ_reg.effective_comm_share(self.comm_share)
+                     if getattr(self, "organ_reg", None) is not None
+                     else self.comm_share)
+        self.forest.comm_cap = (None if eff_share is None else
+                                int(eff_share * max(0, self.income)))
         if not self.sun_on or self.income <= 0:
             return
         avail = self._reserves()
@@ -465,6 +515,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             {"cycle": f.cycle, "regime": regime,
              "mse": {n.id: f.probe[n.id] for n in f.nets}})
         del self.competence_history[:-HISTORY_CAP]
+        self._last_probe_samples = probe
         return probe, lift
 
     def step_one(self):
@@ -472,7 +523,9 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         if self.env_name == "intent":
             return self.step_intent()
         with self.lock:
+            t0 = time.perf_counter()
             f = self.forest
+            prev_probe = dict(f.probe)
             self._sunlight()
             regime = self._regime(f)
             self._current_regime = regime
@@ -508,11 +561,23 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                                  "curriculum", "") if op.get("proposal")
                              else op.get("campaign", ""))
                     prop = op.get("proposal")
+                    refused_reason = (op.get("refused")
+                                      or (prop or {}).get("refused"))
+                    if refused_reason:
+                        with self.store.transaction():
+                            self.store.event("structure-refused",
+                                             cycle=f.cycle,
+                                             operation="add-cell",
+                                             cell="",
+                                             reason=str(refused_reason))
                     if prop and prop.get("spawned"):
                         self._train_created_child(
                             prop["spawned"], prop["curriculum"])
                     self._apply_devop(op, comp)
             self._run_task(regime)  # learn to do, not just detect
+            self._rt_clock += 1.0
+            tick_runtime(self.runtime, f, regime, statuses=self.net_status,
+                         lift=lift, prev_probe=prev_probe)
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {
@@ -533,6 +598,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             self.fault = None
             self.history.append(snap["strip"])
             del self.history[:-HISTORY_CAP]
+            self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
+            del self.step_ms_recent[:-60]
             self._record_telemetry(snap)
             self._broadcast({"type": "snapshot", "snapshot": snap})
             return snap
@@ -588,10 +655,15 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                     v = args["comm_share"]
                     self.comm_share = (None if v is None
                                        else min(1.0, max(0.0, float(v))))
+                    self.organ_reg.organism_comm_share = None
                 if "science_every" in args:
                     self.science_every = max(1, int(args["science_every"]))
                 self._op("economics", comm_share=self.comm_share,
                          science_every=self.science_every)
+            elif op == "auto_regulate":
+                self.auto_regulate = bool(args.get("on", True))
+                self.organ_reg.auto_regulate = self.auto_regulate
+                self._op("auto-regulate", on=self.auto_regulate)
             elif op == "fresh":
                 seed = int(args.get("seed_start", self.seed_start + 1000))
                 _guard_seed(seed)
@@ -823,6 +895,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/checkpoints":
                 names = sorted(p.stem for p in CKPT_DIR.glob("*.json"))
                 self._send(200, json.dumps(names))
+            elif url.path.startswith("/api/cycle/"):
+                cyc = int(url.path.rsplit("/", 1)[-1])
+                self._send(200, json.dumps(_clean(ENGINE.cycle_history(cyc))))
             else:
                 self._send(404, json.dumps({"error": "not found"}))
         except Exception as exc:  # noqa: BLE001 — demo surface, report it

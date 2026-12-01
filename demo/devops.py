@@ -29,6 +29,8 @@ with too little measurement are never pruned or out-competed.
 """
 import statistics
 
+from brainos.kernel.contracts import Refused
+
 MAX_POP = 8
 PRUNE_MARGIN = 1.5       # avg MSE >= 1.5x population median
 PRUNE_MIN_SLOTS = 5
@@ -367,6 +369,9 @@ class DevOps:
                     op = {"op": "replace" if prop["spawned"] else
                           "replace-rejected",
                           "proposal": prop,
+                          "outcome": ("deferred" if prop.get("refused")
+                                      else None),
+                          "refused": prop.get("refused"),
                           "evidence": {"replaces_campaign":
                                        self.last_pruned_campaign}}
                     self.last_pruned_campaign = None
@@ -378,6 +383,9 @@ class DevOps:
             if prop:
                 op = {"op": "create" if prop["spawned"] else
                       "create-rejected", "proposal": prop,
+                      "outcome": ("deferred" if prop.get("refused")
+                                  else None),
+                      "refused": prop.get("refused"),
                       "evidence": prop["need"]}
                 self.ops.append(op)
                 return op
@@ -444,7 +452,14 @@ class DevOps:
             return op
         # 9. Divide a capable, strained parent.
         if self.division:
-            rec = self.division.maybe_divide(forest, competence)
+            try:
+                rec = self.division.maybe_divide(forest, competence)
+            except Refused as exc:
+                op = {"op": "divide-rejected", "outcome": "deferred",
+                      "refused": str(exc),
+                      "evidence": {"reason": str(exc)}}
+                self.ops.append(op)
+                return op
             if rec:
                 op = {"op": "divide", "lineage": rec,
                       "evidence": rec.get("evidence") or {}}

@@ -148,6 +148,42 @@ def soc_block(snap):
             "intel_in": n.get("in_msgs"), "intel_out": n.get("out_msgs"),
             "spend_share": n.get("flops_share")})
     diag = (snap.get("telemetry") or {}).get("diagnostics") or []
+    tasks = snap.get("tasks") or {}
+    t_stats = tasks.get("tasks") or {}
+    t_attempts = sum((v.get("attempts") or 0) for v in t_stats.values())
+    t_successes = sum((v.get("successes") or 0) for v in t_stats.values())
+    t_recent = tasks.get("recent") or []
+    t_blocked = sum(1 for r in t_recent if r.get("blocked"))
+    estate = {
+        "assets": [
+            {"id": "idp-auth", "service": "identity provider",
+             "signal": "x0 auth anomaly",
+             "exposed_by": ("phishing", "insider"),
+             "connector": "business"},
+            {"id": "edge-gw", "service": "perimeter gateway",
+             "signal": "x1 traffic spike",
+             "exposed_by": ("ddos", "supply-chain"),
+             "connector": "hardware"},
+            {"id": "host-fs", "service": "endpoint storage",
+             "signal": "x2 file entropy",
+             "exposed_by": ("ransomware",),
+             "connector": "hardware"},
+            {"id": "east-west", "service": "internal fabric",
+             "signal": "x3 lateral movement",
+             "exposed_by": ("insider", "supply-chain"),
+             "connector": "hardware"},
+        ],
+        "ground_truth_note": (
+            "Simulator generates campaign severity (%d/5) and risk target "
+            "internally; cells observe only 4D telemetry features and "
+            "held-probe outcomes, never simulator labels during inference."
+            % severity),
+        "blind_spots": [
+            c for c in INTEL
+            if all(((competence.get(n.get("id")) or {}).get(c) is None)
+                   for n in (snap.get("nets") or []))
+        ],
+    }
     return {
         "purpose": "protect the simulated estate (organisational goal)",
         "terminology": "purpose = why the SOC exists; objective = "
@@ -170,6 +206,15 @@ def soc_block(snap):
             if det is not None else None),
         "intel_deliveries": metrics.get("deliveries"),
         "corroboration_links": metrics.get("active_edges"),
+        "estate": estate,
+        "task_economics": {
+            "attempts": t_attempts,
+            "successes": t_successes,
+            "success_rate": (round(t_successes / t_attempts, 3)
+                             if t_attempts else None),
+            "recent_blocked": t_blocked,
+            "capabilities_earned": list(tasks.get("capabilities_earned") or []),
+        },
         "sensors": sensors,
         "soc_faults": [{"code": d.get("code"),
                         "severity": d.get("severity"),

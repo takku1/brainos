@@ -6,6 +6,7 @@ monolith; behaviour unchanged). Uses engine state through self.
 from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
+from .runtime_bridge import sync_runtime
 
 
 class PersistenceMixin:
@@ -55,6 +56,9 @@ class PersistenceMixin:
                           for e in f.edges.values()},
                 "history": self.history[-HISTORY_CAP:],
                 "manifest": self.manifest,
+                "organ_reg": (self.organ_reg.snapshot_state()
+                              if getattr(self, "organ_reg", None) is not None
+                              else None),
                 "intent": ({k: v for k, v in self.intent.items()
                             if k != "streams"}
                            if self.intent is not None else None)}
@@ -196,6 +200,11 @@ class PersistenceMixin:
         # Quarantine runs last: it bumps gov_counts, which the rebuild
         # above would otherwise overwrite.
         self._quarantine(f, data)
+        if getattr(self, "organ_reg", None) is not None \
+                and data.get("organ_reg"):
+            self.organ_reg.restore_state(data["organ_reg"])
+        if getattr(self, "runtime", None) is not None:
+            sync_runtime(self.runtime, f, statuses=self.net_status)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
 

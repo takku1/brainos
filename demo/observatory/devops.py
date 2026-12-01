@@ -6,6 +6,8 @@ monolith; behaviour unchanged). Uses engine state through self.
 from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
+from .runtime_bridge import (dorm_cell, retire_cell, sync_runtime,
+                             wake_cell)
 
 
 class DevopsMixin:
@@ -50,12 +52,20 @@ class DevopsMixin:
                "best_campaign": best_campaign, "cycle": f.cycle}
         if dest == "suspend":
             self.devops.suspended.append(rec)
+            if getattr(self, "runtime", None) is not None:
+                sync_runtime(self.runtime, f, statuses=self.net_status)
+                try:
+                    dorm_cell(self.runtime, net_id)
+                except Refused:
+                    pass
         else:
             self.devops.archive.append(rec)
             self.devops.last_pruned_campaign = best_campaign
         # remove_net maintains every registry (population, routing,
         # discovery, edges) and journals cell-removed.
         f.remove_net(net_id)
+        if getattr(self, "runtime", None) is not None:
+            sync_runtime(self.runtime, f, statuses=self.net_status)
         if getattr(self, "division", None) is not None:
             self.division.note_id(net_id)   # ids are never reused
         return True
@@ -82,11 +92,22 @@ class DevopsMixin:
         if rec is None or net_id in f.by_id:
             return False
         from brainos.ecology.nets import TinyNet
+        from brainos.kernel.contracts import Refused
         child = TinyNet(net_id, 4, self.hidden, 7000 + f.cycle)
-        self.division.register_child(f, child, None, f.cycle,
-                                     "reactivated", {})
+        try:
+            self.division.register_child(f, child, None, f.cycle,
+                                         "reactivated", {})
+        except Refused as exc:
+            with self.store.transaction():
+                self.store.event("structure-refused", cycle=f.cycle,
+                                 operation="add-cell", cell=net_id,
+                                 reason=str(exc))
+            return False
         child.restore(rec["snap"])
         self.devops.suspended.remove(rec)
+        if getattr(self, "runtime", None) is not None:
+            wake_cell(self.runtime, child, f)
+            sync_runtime(self.runtime, f, statuses=self.net_status)
         return True
 
     def _consolidation_trial(self, op, comp):
@@ -188,6 +209,8 @@ class DevopsMixin:
                 self.devops.suspended.remove(rec)
                 self.devops.retired.append(op["node"])
                 self.devops.archive.append(rec)
+                if getattr(self, "runtime", None) is not None:
+                    retire_cell(self.runtime, op["node"])
         elif kind in ("teach", "specialize"):
             self._train_created_child(op["node"], op["campaign"])
         elif kind == "cooperate":
