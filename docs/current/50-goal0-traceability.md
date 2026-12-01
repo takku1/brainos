@@ -128,9 +128,15 @@ appropriateness, explanation correctness, full and
 post-intervention availability, excess waste, spend split,
 blocked ticks — written raw by `exp_goal0_seq` to
 `results/goal0-seq/report.json`. `resolution_success` is scored
-separately from appropriateness (post ≥ pre availability for
-active resolutions; at-cap condition for reporting; defer/
-do-nothing judged by appropriateness). Developmental
+separately from appropriateness. Operative semantics (code,
+`goal0_seq._score`): for every active resolution (train,
+raise-headroom, re-observe, abstain-report, contain),
+success = post-intervention availability ≥ the matched
+no-resolution reference replayed from the prefix state; for
+do-nothing/defer, success = appropriateness > 0. This is
+explicitly a NON-DEGRADATION bar, not proof of meaningful
+improvement — recorded here as a limitation, not a pass
+criterion (formation/dev criteria unchanged). Developmental
 persistence beyond the episode is **not** yet measured — one
 episode, one objective (doc 37); claiming it awaits a
 multi-episode protocol, stated here as an open item.

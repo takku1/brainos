@@ -122,6 +122,75 @@ class Forest:
         self._regime_counts = {}  # regime -> occurrences (freshness salt)
         self._stale = {}  # edge id -> previous-block probe sender outputs
 
+    # -- population membership (core lifecycle for nets) ------------
+    # The population is NOT fixed at construction. Membership changes
+    # go through these two operations ONLY, so every registry stays
+    # consistent by construction: nets/by_id, rho, last_trained,
+    # probe, slot_counts, regime_probe, discovery queue, and edges.
+    # (Demo code once maintained these by hand and produced ghost
+    # endpoints that crashed phase1; that class of bug is now
+    # structurally impossible for callers of this API.)
+    def add_net(self, net, sponsor_id=None):
+        """Register a new net. In dynamic mode its candidate pairs
+        enter the FRONT of the discovery queue (a newborn must be
+        able to connect before established pairs re-propose). In
+        other modes topology is the caller's stated policy; pass
+        sponsor_id to seed the two candidate lineage links."""
+        if net.id in self.by_id:
+            raise Refused("net already registered: %s" % net.id)
+        self.nets.append(net)
+        self.by_id[net.id] = net
+        self.rho[net.id] = 0.0
+        self.last_trained[net.id] = self.cycle
+        self.probe[net.id] = float("inf")
+        self.slot_counts[net.id] = 0
+        if self.edge_mode == "dynamic":
+            pairs = []
+            for other in self.nets:
+                if other.id == net.id:
+                    continue
+                for eid in ("e%s->%s" % (net.id, other.id),
+                            "e%s->%s" % (other.id, net.id)):
+                    if eid not in self.edges \
+                            and eid not in self._discovery \
+                            and eid not in self._retired:
+                        pairs.append(eid)
+            self._discovery[:] = pairs + list(self._discovery)
+        elif sponsor_id is not None and sponsor_id in self.by_id:
+            for src, tgt in ((sponsor_id, net.id), (net.id, sponsor_id)):
+                eid = "e%s->%s" % (src, tgt)
+                if eid not in self.edges:
+                    self.edges[eid] = EdgeAdapter(
+                        eid, src, tgt, seed=edge_seed(self.cycle, eid),
+                        born_cycle=self.cycle)
+        self._journal("cell-added", net=net.id, sponsor=sponsor_id)
+        return net
+
+    def remove_net(self, net_id):
+        """Deregister a net completely: population list, routing
+        tables (probe/regime_probe), scheduler-facing counters,
+        pending discovery pairs, and incident edges. Refuses
+        unknown nets and removal of the last remaining net."""
+        net = self.by_id.get(net_id)
+        if net is None:
+            raise Refused("no such net: %s" % net_id)
+        if len(self.nets) <= 1:
+            raise Refused("cannot remove the last net")
+        self.nets.remove(net)
+        del self.by_id[net_id]
+        for reg in (self.rho, self.last_trained, self.probe,
+                    self.slot_counts):
+            reg.pop(net_id, None)
+        for per in self.regime_probe.values():
+            per.pop(net_id, None)
+        self._discovery[:] = [eid for eid in self._discovery
+                              if net_id not in eid[1:].split("->")]
+        for eid in [e.id for e in self.edges.values()
+                    if e.source == net_id or e.target == net_id]:
+            del self.edges[eid]
+        self._journal("cell-removed", net=net_id)
+        return net
+
     # -- consultation machinery -------------------------------------
     def _active_in(self, net_id, stripped=frozenset()):
         return [e for e in self.edges.values()
@@ -291,7 +360,8 @@ class Forest:
                               {"flops": int(reserved)},
                               lambda: self._journal(
                                   "spent", what="edge-candidate",
-                                  flops=int(reserved))):
+                                  flops=int(reserved)),
+                              fail_cost={"flops": int(reserved)}):
                     f_tr = [tgt.predict(x) for x in xs]
                     z_tr = [src.predict(x) for x in xs]
                     jxs = xs if e.joint else None
@@ -470,13 +540,21 @@ class Forest:
             with spending(self.budgets, hold, cost,
                            lambda: self._journal(
                                "spent", what="cell-train",
-                               flops=int(cost["flops"]))):
+                               flops=int(cost["flops"])),
+                           fail_cost=cost):
                 net.train(resid, self.epochs, self.lr)
         except Refused:
             net.restore(snap)
             self._journal("slot-skipped-budget", net=net.id,
                           reason="charge-refused")
             return 0.0, False, False
+        except BaseException:
+            # Failed computation keeps its expenditure (fail_cost
+            # charged by spending) but never keeps its weights.
+            net.restore(snap)
+            self._journal("slot-failed", net=net.id,
+                          flops=int(cost["flops"]))
+            raise
         after = self._eval_consult(net, probe)
         if (not isinstance(before, float) or not isinstance(after, float)
                 or not math.isfinite(before) or not math.isfinite(after)):
@@ -593,7 +671,8 @@ class Forest:
                 with spending(self.budgets, hold, price,
                                lambda: self._journal(
                                    "spent", what="cell-growth",
-                                   flops=int(price["flops"]))):
+                                   flops=int(price["flops"])),
+                               fail_cost=price):
                     # Candidate A: grow, then train the expanded net.
                     net.grow(self.growth_units,
                              seed=edge_seed(self.cycle, net.id))
@@ -609,6 +688,11 @@ class Forest:
                 self._journal("growth-skipped-budget", net=net.id,
                               reason="charge-refused")
                 continue
+            except BaseException:
+                net.restore(snap0)
+                self._journal("growth-failed", net=net.id,
+                              flops=int(price["flops"]))
+                raise
             if after_grow < before and after_grow < after_ctrl:
                 net.restore(snap_grown)
                 tok = self._permit(net.id, "grow-cell")
@@ -664,7 +748,8 @@ class Forest:
             with spending(self.budgets, hold, price,
                            lambda: self._journal(
                                "spent", what="cell-teach",
-                               flops=int(price["flops"]))):
+                               flops=int(price["flops"])),
+                           fail_cost=price):
                 blended = [(x, (1.0 - alpha) * t
                             + alpha * teacher.predict(x))
                            for x, t in train]
@@ -679,6 +764,12 @@ class Forest:
             self._journal("teach-skipped-budget", student=student_id,
                           teacher=teacher.id, reason="charge-refused")
             return "refused"
+        except BaseException:
+            student.restore(snap0)
+            self._journal("teach-failed", student=student_id,
+                          teacher=teacher.id,
+                          flops=int(price["flops"]))
+            raise
         if after_taught < before and after_taught < after_ctrl:
             student.restore(snap_taught)
             tok = self._permit(student.id, "teach")

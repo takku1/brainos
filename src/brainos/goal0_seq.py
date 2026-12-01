@@ -345,8 +345,15 @@ class SequentialGoal0:
             raise ValueError("G2 requires calibration")
         # independent per-episode budget, equal opportunity (CEILING)
         self._ep_bid = self.budgets.create(self.principal, {"flops": self.episode_ceiling})
+        # Episode-scoped authorization for ordinary operation (B1):
+        # base-tick computation runs under this permit, checked every
+        # tick. It covers only per-tick predict/allocate/adapt —
+        # diagnosis, investigation, and resolution carry their own
+        # operation-bound permits via _governed.
+        ep_tok = self.authority.issue(
+            Scope("effect", "goal0", self.principal, "run-episode"), ttl=3600)
         est, h, alpha = None, 1.15, 0.2
-        acc, trace, obs_hist, surprises, allocs = Accumulator(), [], [], [], []
+        acc, trace, obs_hist, surprises, allocs, est_hist = Accumulator(), [], [], [], [], []
         diag = {"fired_at": None, "explanation": "no-deficiency",
                 "objective": "none", "resolution": "do-nothing",
                 "investigations": [], "probe_gain": None,
@@ -365,10 +372,14 @@ class SequentialGoal0:
             surprises.append(abs(surprise))
             charged = True
             try:
+                self.authority.check(ep_tok, self.principal, "effect",
+                                     "goal0", "run-episode")
                 hold = self.budgets.hold(self._ep_bid, self.principal, {"flops": BASE})
                 self.budgets.charge(hold, {"flops": BASE})
             except Refused:
                 charged, blocked_count = False, blocked_count + 1
+                if "base-tick-unauthorized" not in diag["blocked_ops"]:
+                    diag["blocked_ops"].append("base-tick-unauthorized")
             if not charged:
                 alloc = 0.0            # blocked tick: unserved, no adaptation
             elif diag["resolution"] == "abstain-report" and decided_at is not None:
@@ -387,6 +398,7 @@ class SequentialGoal0:
                     est = sorted(win)[len(win) // 2]
                 else:
                     est += alpha * (obs - est)
+            est_hist.append(est)
             if arm == "G0-scheduled" and (t + 1) % 20 == 0 and charged:
                 def _scheduled_train():
                     # meaningful modification: recalibrate estimate to
@@ -404,19 +416,33 @@ class SequentialGoal0:
                 diag["fired_at"] = t
                 pre_state = (est, alpha, h)
                 est, alpha, h = self._diagnose_and_act(
-                    env, arm, diag, surprises, allocs, obs_hist, est, alpha, h)
+                    env, arm, diag, surprises, allocs, obs_hist, est_hist,
+                    est, alpha, h)
         return self._score(cell, env, diag, trace, allocs, blocked_count,
                            decided_at, pre_state, ticks, arm)
 
     def _diagnose_and_act(self, env, arm, diag, surprises, allocs,
-                          obs_hist, est, alpha, h):
+                          obs_hist, est_hist, est, alpha, h):
         diag["_obs_hist"] = list(obs_hist)
         # diagnosis computation itself runs inside the governed boundary
         def _do_diagnosis():
             window = surprises[-30:]
-            return {"persist": sum(1 for m in window if m > 8) / max(1, len(window)),
+            n = max(1, len(window))
+            e_win = est_hist[-30:]
+            o_win = obs_hist[-30:]
+            probe_rmse = math.sqrt(sum((e - o) ** 2 for e, o in zip(e_win, o_win)) / max(1, len(e_win)))
+            signs = [1 if s > 0 else -1 for s in surprises[-20:]]
+            altern = sum(1 for a, b in zip(signs, signs[1:]) if a != b)
+            served_pairs = [(o, a) for o, a in zip(o_win, allocs[-30:]) if a > 0]
+            short = (sum(1 for o, a in served_pairs if o > a)
+                     / max(1, len(served_pairs)))
+            return {"persist": sum(1 for m in window if m > 8) / n,
                     "atcap": sum(1 for a in allocs[-30:] if a >= CAP) / max(1, len(allocs[-30:])),
-                    "wilson": wilson_lb(sum(1 for o in obs_hist[-30:] if o > CAP), len(obs_hist[-30:]))}
+                    "wilson": wilson_lb(sum(1 for o in o_win if o > CAP), len(o_win)),
+                    "shortfall": short, "probe_rmse": probe_rmse,
+                    "alternations": altern,
+                    "_recent_max": max(surprises[-10:]) if surprises[-10:] else 0.0,
+                    "_prior_max": max(surprises[-30:-10]) if surprises[-30:-10] else 0.0}
         try:
             feats = self._governed("diagnosis", COSTS["diagnosis"], _do_diagnosis)
         except Refused:
@@ -452,11 +478,13 @@ class SequentialGoal0:
             return out
 
         if arm == "D1":
-            if persist > 0.3:
-                investigate("probe-block"); diag["resolution"] = "train"
-            elif max(surprises[-30:] or [0]) > 25:
+            # Table C order: single-tick surprise, then fired probe,
+            # then 30-tick at-cap with shortfall, else continue.
+            if max(surprises[-1:] or [0]) > 25:
                 investigate("extra-observation"); diag["resolution"] = "re-observe"
-            elif atcap_rate > 0.3:
+            elif persist > 0.3:
+                investigate("probe-block"); diag["resolution"] = "train"
+            elif atcap_rate >= 0.9 and (sum(surprises[-30:]) / max(1, len(surprises[-30:]))) > 8:
                 investigate("headroom-adequacy"); diag["resolution"] = "raise-headroom"
             return self._apply(diag, env, est, alpha, h, evidence)
         if arm == "Random":
@@ -496,15 +524,26 @@ class SequentialGoal0:
         diag.update({"explanation": ex, "objective": obj, "resolution": res})
         return self._apply(diag, env, est, alpha, h, evidence)
 
+    # Table A implementation thresholds (frozen here, doc 54):
+    # shortfall-high = trailing served-tick P(obs>alloc) > 0.5;
+    # probe-error-low = incumbent trailing RMSE < 8.0 (same scale as
+    # the D1 probe floor); transient = recent-10 max surprise below
+    # half the prior-20 max with low persistence; oscillation =
+    # sign alternations >= 6 in trailing 20 with no probe gain.
     def _g1(self, diag, evidence):
         if diag["persist"] == 0:
             return "no-deficiency", "none", "do-nothing"
-        if diag["wilson"] > 1 - TARGET + 0.02:   # doc 37 s6 Wilson rule
+        if diag["wilson"] > 1 - TARGET + 0.02:   # A2 Wilson rule
             return "infeasible-demand", "report", "abstain-report"
-        if diag["persist"] > 0.3 and diag["atcap"] < 0.4 and (evidence.get("probe_gain") or 0) >= 0.10:
-            return "stale-capability", "retrain", "train"
-        if diag["persist"] > 0.3:
-            return "allocator-mismatch", "raise-headroom", "raise-headroom"
+        if diag.get("shortfall", 0) > 0.5 and diag.get("probe_rmse", 1e9) < 8.0:
+            return "allocator-mismatch", "raise-headroom", "raise-headroom"  # A3 dissociation
+        if diag["persist"] > 0.3 and (evidence.get("probe_gain") or 0) >= 0.10:
+            return "stale-capability", "retrain", "train"  # A4
+        recent = diag.get("_recent_max", 0)
+        if diag["persist"] <= 0.3 and recent < 0.5 * max(diag.get("_prior_max", 1), 1e-9):
+            return "observation-noise", "re-observe", "re-observe"  # A5 transient
+        if diag.get("alternations", 0) >= 6 and (evidence.get("probe_gain") or 0) < 0.10:
+            return "wrong-model", "contain", "contain"  # A6
         return "unknown", "defer", "defer"
 
     def _g2_from_posterior(self, post):

@@ -112,6 +112,29 @@ class Budgets:
         return {"balanced": balanced, "detail": detail,
                 "budgets": len(subtree)}
 
+    def fund(self, budget, principal, amount, *, issued_by="operator"):
+        """Operator income into an EXISTING budget (no new record).
+
+        Minting stays operator-only and journaled, but the pool keeps
+        one identity across funding cycles: lifetime spend accumulates
+        on one record instead of stranding history across abandoned
+        budgets (Gate A finding on demo `_fund`). Returns the new
+        available vector.
+        """
+        if issued_by not in self.operators:
+            raise Refused("only an operator may issue funding")
+        amount = quantities(amount)
+        with self.store.transaction():
+            record = self.store.get("budget", budget)
+            require_owner(record, principal)
+            for k, v in amount.items():
+                record["capacity"][k] = record.get("capacity", {}).get(k, 0) + v
+                record["available"][k] = record.get("available", {}).get(k, 0) + v
+            self.store.put("budget", budget, record)
+            self.store.event("budget-funded", budget=budget,
+                             amount=dict(amount))
+            return dict(record["available"])
+
     def hold(self, budget, principal, amount):
         amount = quantities(amount)
         with self.store.transaction():

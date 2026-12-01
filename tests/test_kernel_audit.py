@@ -74,6 +74,46 @@ class TestKernelAudit(unittest.TestCase):
         self.assertEqual(store.reconcile_effects(lambda op, body: applied.append(op)), [])
         store.close()
 
+    def test_fund_tops_up_in_place(self):
+        store, _, budgets = _harness()
+        bid = budgets.create("operator", {"flops": 100})
+        hold = budgets.hold(bid, "operator", {"flops": 30})
+        budgets.charge(hold, {"flops": 30})
+        avail = budgets.fund(bid, "operator", {"flops": 500})
+        self.assertEqual(avail, {"flops": 570})
+        rec = store.get("budget", bid)
+        self.assertEqual(rec["capacity"], {"flops": 600})
+        self.assertEqual(rec["spent"], {"flops": 30})
+        self.assertTrue(budgets.audit(bid)["balanced"])
+        store.close()
+
+    def test_fund_rejects_non_operator(self):
+        store, _, budgets = _harness()
+        bid = budgets.create("operator", {"flops": 100})
+        with self.assertRaises(Refused):
+            budgets.fund(bid, "operator", {"flops": 10},
+                         issued_by="intruder")
+        store.close()
+
+    def test_spending_charges_consumed_cost_on_failure(self):
+        from brainos.development import spending
+        store, _, budgets = _harness()
+        bid = budgets.create("operator", {"flops": 100})
+        hold = budgets.hold(bid, "operator", {"flops": 40})
+        with self.assertRaises(RuntimeError):
+            with spending(budgets, hold, {"flops": 40}, lambda: None,
+                           fail_cost={"flops": 40}):
+                raise RuntimeError("mid-train failure")
+        rec = store.get("budget", bid)
+        self.assertEqual(rec["spent"], {"flops": 40})
+        self.assertEqual(rec["available"], {"flops": 60})
+        # no stranded HELD reservation
+        holds = [h for h in store.find("holding")
+                 if h.get("state") == "HELD"]
+        self.assertEqual(holds, [])
+        self.assertTrue(budgets.audit(bid)["balanced"])
+        store.close()
+
     def test_journal_chain_detects_tamper(self):
         store, _, _ = _harness()
         store.event("probe", v=1)

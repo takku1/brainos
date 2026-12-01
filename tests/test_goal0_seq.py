@@ -134,6 +134,56 @@ class TestSequentialGoal0(unittest.TestCase):
                                 r["revised_posterior"])
         store.close()
 
+    def test_g1_table_a_rows(self):
+        runner, store, _, _ = make_runner(self.cal)
+        base = {"persist": 0.5, "wilson": 0.0, "shortfall": 0.0,
+                "probe_rmse": 50.0, "alternations": 0,
+                "_recent_max": 9.0, "_prior_max": 9.0}
+        d = dict(base)
+        # A3 dissociation: high shortfall + low probe error
+        d.update({"shortfall": 0.8, "probe_rmse": 3.0})
+        self.assertEqual(runner._g1(d, {"probe_gain": 0.0})[2],
+                         "raise-headroom")
+        # A4: persistent + probe improves >=10%
+        d.update({"shortfall": 0.0, "probe_rmse": 50.0})
+        self.assertEqual(runner._g1(d, {"probe_gain": 0.5})[2], "train")
+        # A5: transient decay, low persistence
+        d.update({"persist": 0.1, "_recent_max": 2.0, "_prior_max": 20.0})
+        self.assertEqual(runner._g1(d, {"probe_gain": 0.0})[2],
+                         "re-observe")
+        # A6: oscillation without probe gain
+        d.update({"persist": 0.5, "_recent_max": 9.0, "_prior_max": 9.0,
+                  "alternations": 8})
+        self.assertEqual(runner._g1(d, {"probe_gain": 0.0})[2], "contain")
+        # A2 Wilson rule outranks all below A1
+        d.update({"wilson": 0.05})
+        self.assertEqual(runner._g1(d, {"probe_gain": 0.9})[0],
+                         "infeasible-demand")
+        store.close()
+
+    def test_base_tick_permit_refusal_blocks(self):
+        from brainos.contracts import Refused
+
+        class RevokingAuthority:
+            def __init__(self, auth, allowed=5):
+                self._auth, self.calls, self.allowed = auth, 0, allowed
+            def issue(self, *a, **k):
+                return self._auth.issue(*a, **k)
+            def check(self, *a, **k):
+                self.calls += 1
+                if self.calls > self.allowed:
+                    raise Refused("episode permit revoked")
+                return self._auth.check(*a, **k)
+
+        runner, store, _, _ = make_runner(self.cal)
+        runner.authority = RevokingAuthority(runner.authority)
+        r = runner.run("quiet", 512, "G1")
+        self.assertGreater(r["blocked_ticks"], 0)
+        self.assertIn("base-tick-unauthorized", r["blocked_ops"])
+        # refused ticks spend nothing and adapt nothing
+        self.assertLess(r["spend"], 100 * 306)
+        store.close()
+
     def test_quiet_restraint_credited(self):
         runner, store, _, _ = make_runner(self.cal)
         r = runner.run("quiet", 509, "G2")

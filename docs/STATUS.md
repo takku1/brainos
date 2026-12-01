@@ -19,8 +19,12 @@ Start at [00 Index](current/00-index.md).
 is the integration plan (parallel tracks per Gate A review:
 cognitive research × runtime engineering). [53 Gate A
 audit](current/53-gate-a-audit.md): CONDITIONAL PASS — kernel
-sound, demo division/prune gaps documented and gated. Cyber
-is the first application ecosystem, not core architecture.
+sound, demo division/prune gaps documented and gated.
+[54 Closure + certification](current/54-gate-a-closure-certification.md):
+Gate A CLOSED (fail_cost accounting, `fund`, `structure.py`,
+episode permit, Table A fidelity, persistence fixture green);
+Goal-0 mechanism certified, scientific execution still blocked.
+Cyber is the first application ecosystem, not core architecture.
 
 ## Immediate Next Action
 

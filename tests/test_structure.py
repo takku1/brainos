@@ -1,0 +1,117 @@
+"""Governed structural operations (Track A1): spawn/retire permits,
+refusal atomicity, durable lineage. No demo policy changes here."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from brainos.authority import Authority
+from brainos.contracts import Refused
+from brainos.forest import Forest
+from brainos.nets import TinyNet
+from brainos.resources import Budgets
+from brainos.store import Store
+from brainos import structure
+
+
+def _harness(capacity=10 ** 6):
+    d = tempfile.mkdtemp()
+    store = Store(str(Path(d) / "s.db"))
+    auth = Authority(store)
+    budgets = Budgets(store)
+    bid = budgets.create("operator", {"flops": capacity})
+    forest = Forest(store, auth, budgets, bid, "operator",
+                    n_nets=2, seed=5)
+    return store, auth, budgets, bid, forest
+
+
+class TestStructure(unittest.TestCase):
+    def test_spawn_registers_and_journals_lineage(self):
+        store, auth, budgets, bid, forest = _harness()
+        child = TinyNet("n9", 4, 6, 99)
+        rec = structure.spawn_cell(store, budgets, auth, "operator",
+                                   bid, forest, child, "n0", 3,
+                                   "test", cost=100)
+        self.assertIn("n9", forest.by_id)
+        self.assertEqual(rec["parent"], "n0")
+        self.assertEqual(store.get("lineage", "n9")["reason"], "test")
+        spent = store.get("budget", bid)["spent"]["flops"]
+        self.assertEqual(spent, 100)
+        store.close()
+
+    def test_spawn_refusal_prevents_mutation(self):
+        store, auth, budgets, bid, forest = _harness()
+        before = list(forest.by_id)
+        with self.assertRaises(Refused):
+            structure.spawn_cell(store, budgets, auth, "intruder",
+                                 bid, forest, TinyNet("nx", 4, 6, 1),
+                                 "n0", 3, "x", cost=100)
+        self.assertEqual(list(forest.by_id), before)
+        store.close()
+
+    def test_spawn_duplicate_id_refuses(self):
+        store, auth, budgets, bid, forest = _harness()
+        with self.assertRaises(Refused):
+            structure.spawn_cell(store, budgets, auth, "operator",
+                                 bid, forest, TinyNet("n0", 4, 6, 1),
+                                 "n1", 3, "x")
+        store.close()
+
+    def test_retire_archives_before_unscheduling(self):
+        store, auth, budgets, bid, forest = _harness()
+        out = structure.retire_cell(store, budgets, auth, "operator",
+                                    bid, forest, "n1", "test", cost=50)
+        self.assertNotIn("n1", forest.by_id)
+        arch = store.get("archive", "n1")
+        self.assertEqual(arch["reason"], "test")
+        self.assertIn("snapshot", arch)
+        store.close()
+
+    def test_retire_unknown_refuses(self):
+        store, auth, budgets, bid, forest = _harness()
+        with self.assertRaises(Refused):
+            structure.retire_cell(store, budgets, auth, "operator",
+                                  bid, forest, "ghost", "x")
+        store.close()
+
+    def test_train_failure_charges_and_rolls_back(self):
+        # Fault injection: train throws after partial mutation.
+        # Expenditure is kept (fail_cost), weights are not.
+        store, auth, budgets, bid, forest = _harness()
+        net = forest.nets[0]
+        train, probe = forest.seasons.train_block("stationary", 11)
+        before = net.snapshot()
+        spent0 = store.get("budget", bid)["spent"]["flops"]
+        expected = 6 * len(train) * net.n_params()
+        orig = net.train
+
+        def boom(*a, **k):
+            net.w2[0] += 1.0
+            raise RuntimeError("mid-train failure")
+        net.train = boom
+        try:
+            with self.assertRaises(RuntimeError):
+                forest._train_slot(net, train, probe)
+        finally:
+            net.train = orig
+        self.assertEqual(net.snapshot()["w2"], before["w2"])
+        rec = store.get("budget", bid)
+        self.assertEqual(rec["spent"]["flops"] - spent0, expected)
+        self.assertTrue(budgets.audit(bid)["balanced"])
+        bodies = [json.loads(b) for (b,) in
+                  store.db.execute("SELECT body FROM events")]
+        self.assertTrue(any(e.get("kind") == "slot-failed" for e in bodies))
+        store.close()
+
+    def test_insufficient_budget_blocks_spawn(self):
+        store, auth, budgets, bid, forest = _harness()
+        with self.assertRaises(Refused):
+            structure.spawn_cell(store, budgets, auth, "operator",
+                                 bid, forest, TinyNet("nz", 4, 6, 1),
+                                 "n0", 3, "x", cost=10 ** 9)
+        self.assertNotIn("nz", forest.by_id)
+        store.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

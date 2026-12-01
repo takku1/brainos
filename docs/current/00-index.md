@@ -83,6 +83,7 @@ project state; this index is the map of everything else.
 | [50](50-goal0-traceability.md) | Traceability | goal0_seq ↔ docs 37+46+47, 10 points; science disabled |
 | [52](52-unified-core-roadmap.md) | **Roadmap (living)** | Baseline, Gate A–H plan, dependency map, cyber→core mapping |
 | [53](53-gate-a-audit.md) | Gate A audit (conditional pass) | Kernel sound; demo division/prune gaps gated; roadmap corrections |
+| [54](54-gate-a-closure-certification.md) | Gate A closure + Goal-0 certification | fail_cost accounting, fund, structure.py, episode permit, Table A fidelity, persistence fixture; science still blocked |
 
 > Number 50 is shared with untracked `50-cyber-ecosystem-demo.md`
 > (another track's working file, not renamed by this round); cite
