@@ -80,6 +80,12 @@ project state; this index is the map of everything else.
 | [46](46-goal-zero-amendment-v1.1.md) | **Amendment (frozen v1.1)** | Restores G2>G1+D1 pass bar; arms/mappings/ceilings/scoring specified; n=64 paired |
 | [47](47-goal-zero-amendment-v1.2.md) | **Amendment (frozen v1.2)** | Power on primary denominator (n=80/60); matched-opportunity vs spend; W=2500 conversion; D1 descriptive only; task improvement required |
 | [48](48-evidence-goal0.md) | Evidence (exploratory, withdrawn — doc 49) | Retrospective classifier only; not protocol-compliant |
+| [50](50-goal0-traceability.md) | Traceability | goal0_seq ↔ docs 37+46+47, 10 points; science disabled |
+| [52](52-unified-core-roadmap.md) | **Roadmap (living)** | Baseline, Gate A–H plan, dependency map, cyber→core mapping |
+
+> Number 50 is shared with untracked `50-cyber-ecosystem-demo.md`
+> (another track's working file, not renamed by this round); cite
+> this track's file as `50-goal0-traceability` in full.
 | [49](49-goal0-source-audit-correction.md) | Correction | Withdraws doc-48 verdicts; faithful sequential replacement specified |
 | [50](50-goal0-traceability.md) | Traceability | goal0_seq implementation ↔ docs 37+46+47, 10 points; scientific execution disabled |
 

@@ -13,6 +13,14 @@ The forest, intent, and minimal-origin lines are measured and
 closed; Goal-0 (endogenous goal formation) is the open line.
 Start at [00 Index](current/00-index.md).
 
+## Roadmap
+
+[52 Unified core roadmap](current/52-unified-core-roadmap.md)
+is the integration plan: Gate A (kernel freeze) → B–D
+(wire substrate/scheduler/valuation) → E (Goal-0 fresh-seal)
+→ F–H (composition, preconditions, persistence). Cyber is the
+first application ecosystem, not core architecture.
+
 ## Immediate Next Action
 
 Doc 48's verdict is **withdrawn as protocol-compliant**
