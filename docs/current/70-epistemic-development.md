@@ -102,3 +102,24 @@ charged). Ransomware mutates at cycle 24. 3 seeds (700–702).
   (who-knows-what routing) is not implemented.
 - Observatory integration (live demo) not done; the fixture is
   isolated like docs 66–67.
+
+## Addendum: corrected core (doc 71 C0)
+
+An external review found five honesty problems in the service
+(first-slot attribution, accept-by-default verification,
+corroboration without payload/source checks, linear benefit
+across consumers, low-value questions declined before demand
+could accumulate). All five were fixed in core (see doc 71) and
+the unchanged fixture was rerun into
+`results/research-fixture-c0/` (original raw output untouched):
+
+| Arm | stable | ransomware post | research spend |
+|---|---|---|---|
+| K | 0.138 | 0.128 | 13k |
+| E (corrected) | 0.140 | 0.130 | 14k |
+| E0 (corrected) | 0.140 | 0.494 | 7k |
+
+Verdicts above are unchanged. Clarification of scope: the
+"research population" is capacity slots sharing one investigation
+capability, not independently developing research cells; division
+here means throughput, not specialization (doc 71, Track C1).

@@ -130,6 +130,7 @@ end the collisions (each file's title keeps its old number).
 | [68](68-prereg-cumulative-development.md) | Prereg (frozen) | Cumulative development: ratchet vs Rogers' paradox; arms R/W/T/V/Rnd, seeds 720–727 |
 | [69](69-evidence-cumulative-development.md) | Evidence | Ratchet SUPPORTED on cost (0.20×, 24/24); Rogers' paradox REFUTED here; critical parallel probe mispriced |
 | [70](70-epistemic-development.md) | Implemented + evidence | Research as a service (core `cognition/epistemic`): retention 13k vs 90k spend at equal error; change detection rescues stale intel; VOI gate untested here |
+| [71](71-integration-research-plan.md) | **Plan (living)** | Next phase: runtime convergence + developmental selector (A), recurrence/memory/attention (B), epistemic corrections + independent research (C), compositional representation (D), Integration-0 |
 
 ## Track E — Engineering references (new, living)
 

@@ -182,6 +182,80 @@ class ResearchServiceTest(unittest.TestCase):
             k.close()
 
 
+class CorrectionsTest(unittest.TestCase):
+    """C0 corrections from the external review (doc 71)."""
+
+    def test_corroboration_needs_same_payload_new_source(self):
+        k = Kit()
+        try:
+            kb = KnowledgeBase(k.store)
+            kb.consolidate("q", "d", {"v": 1}, "r0", 0)
+            kb.consolidate("q", "d", {"v": 1}, "r0", 1)   # repeat
+            self.assertEqual(kb.lookup("q")["corroborations"], 1)
+            kb.consolidate("q", "d", {"v": 1}, "r1", 2)   # independent
+            self.assertEqual(kb.lookup("q")["corroborations"], 2)
+            kb.consolidate("q", "d", {"v": 2}, "r2", 3)   # disagrees
+            self.assertIsNone(kb.lookup("q"))              # contested
+            kb.consolidate("q", "d", {"v": 2}, "r2", 4)   # re-established
+            self.assertEqual(kb.lookup("q")["payload"], {"v": 2})
+        finally:
+            k.close()
+
+    def test_unverified_results_are_flagged_and_excludable(self):
+        k = Kit()
+        try:
+            svc = k.service(require_verified=True)
+            svc.request("a", "q", "d", 5000, 0)
+            svc.step(0)
+            self.assertFalse(svc.kb._entries["q"]["verified"])
+            self.assertNotEqual(svc.request("b", "q", "d", 5000, 1)
+                                ["status"], "answered")
+            ok = k.service(verify=lambda key, d, p: 0.9)
+            ok.request("a", "q2", "d", 5000, 0)
+            ok.step(0)
+            self.assertTrue(ok.kb._entries["q2"]["verified"])
+        finally:
+            k.close()
+
+    def test_source_is_the_serving_slot(self):
+        k = Kit()
+        try:
+            svc = k.service(capacity=1, regulate=False,
+                            researchers=("r0", "r1"))
+            svc.request("a", "q1", "d", 5000, 0)
+            svc.request("a", "q2", "d", 5000, 0)
+            svc.step(0)
+            self.assertEqual(sorted(e["source"] for e in
+                                    svc.kb._entries.values()),
+                             ["r0", "r1"])
+        finally:
+            k.close()
+
+    def test_overlapping_benefit_is_sublinear(self):
+        k = Kit()
+        try:
+            svc = k.service(overlap=0.5)
+            self.assertEqual(svc.aggregate([100, 100, 100]), 200.0)
+            self.assertEqual(k.service(overlap=1.0).aggregate([100, 300]),
+                             300.0)
+        finally:
+            k.close()
+
+    def test_latent_demand_accumulates_across_askers(self):
+        k = Kit()
+        try:
+            svc = k.service(overlap=0.0)   # value needs > 310
+            self.assertEqual(svc.request("a", "q", "d", 200, 0)["status"],
+                             "declined")
+            t = svc.request("b", "q", "d", 200, 1)  # 400 together
+            self.assertEqual(t["status"], "queued")
+            out = svc.step(1)
+            self.assertEqual(sorted(w for w, _, _ in out["delivered"]),
+                             ["a", "b"])
+        finally:
+            k.close()
+
+
 class ResearchFixtureTest(unittest.TestCase):
     def test_research_pays_and_change_detection_matters(self):
         import research_fixture as FX

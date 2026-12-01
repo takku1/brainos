@@ -20,7 +20,7 @@ Two separate things, never conflated:
 Science carried in (working mechanisms, not claims of equivalence):
 - Value of information / rational metareasoning (Russell & Wefald
   1991; Lieder & Griffiths 2017): research a question only when
-      V(q) = c_d * E[dU(q)] * waiters - C_research(d) - C_maint
+      V(q) = c_d * agg(E[dU_i(q)]) - C_research(d) - C_maint
   is positive, where c_d is the domain's learned calibration of
   requesters' gain estimates (realized / expected). Gains must be in
   the same units as costs (callers convert, like Goal-0's W).
@@ -41,7 +41,7 @@ governed the same way; WHEN to apply them is caller policy.
 """
 import math
 
-from ..kernel.contracts import Refused
+from ..kernel.contracts import Refused, digest
 from ..kernel.governance import governed
 
 __all__ = ["KnowledgeBase", "ResearchService", "DIRECTIONS"]
@@ -53,9 +53,15 @@ _PRIORITY = {"reactive": 0, "strategic": 0, "exploratory": 1}
 class KnowledgeBase:
     """Validated knowledge substrate persisted in the kernel store.
 
-    Entry: {key, domain, payload, source, cycle, epoch, confidence,
-    corroborations, uses, utility, status}. An entry answers only
-    while status == 'valid' and its epoch equals the domain epoch.
+    Entry: {key, domain, payload, digest, source, sources, cycle,
+    epoch, confidence, verified, corroborations, conflicts, uses,
+    utility, status}. An entry answers only while status == 'valid'
+    and its epoch equals the domain epoch. Corroboration requires
+    the SAME payload (digest) from a DIFFERENT source; a repeat from
+    the same source is not corroboration; a disagreeing payload
+    marks the entry 'contested' and it stops answering until a
+    later result re-establishes the key. Unverified results are
+    kept, flagged, and can be excluded from answers.
     """
 
     KIND = "knowledge"
@@ -71,32 +77,51 @@ class KnowledgeBase:
     def epoch(self, domain):
         return self._epochs.get(domain, 0)
 
-    def lookup(self, key):
+    def lookup(self, key, require_verified=False):
         e = self._entries.get(key)
         if e is None or e["status"] != "valid":
             return None
         if e["epoch"] != self.epoch(e["domain"]):
             return None
+        if require_verified and not e.get("verified", True):
+            return None
         return e
 
     def consolidate(self, key, domain, payload, source, cycle,
-                    confidence=1.0):
-        """Retain a validated result. A valid entry for the same key
-        at the same epoch is corroborated, not duplicated."""
+                    confidence=1.0, verified=True):
+        """Retain a result. Against a valid entry at the same epoch:
+        same payload + new source -> corroborated; same payload +
+        same source -> repeated (no corroboration credit); different
+        payload -> contested (the entry stops answering). Otherwise
+        a fresh entry is (re-)established."""
+        d = digest(payload)
         cur = self.lookup(key)
         with self.store.transaction():
-            if cur is not None:
-                cur["corroborations"] += 1
-                cur["confidence"] = max(cur["confidence"], confidence)
+            if cur is not None and cur.get("digest") == d:
+                sources = cur.setdefault("sources", [cur["source"]])
+                if source in sources:
+                    kind = "knowledge-repeated"
+                else:
+                    sources.append(source)
+                    cur["corroborations"] += 1
+                    cur["confidence"] = max(cur["confidence"], confidence)
+                    cur["verified"] = bool(cur.get("verified", True)
+                                           or verified)
+                    kind = "knowledge-corroborated"
                 rec = cur
-                kind = "knowledge-corroborated"
+            elif cur is not None:
+                cur["status"] = "contested"
+                cur["conflicts"] = cur.get("conflicts", 0) + 1
+                rec = cur
+                kind = "knowledge-contested"
             else:
                 old = self._entries.get(key)
                 rec = {"key": key, "domain": domain, "payload": payload,
-                       "source": source, "cycle": cycle,
-                       "epoch": self.epoch(domain),
+                       "digest": d, "source": source, "sources": [source],
+                       "cycle": cycle, "epoch": self.epoch(domain),
                        "confidence": float(confidence),
-                       "corroborations": 1,
+                       "verified": bool(verified),
+                       "corroborations": 1, "conflicts": 0,
                        "uses": old["uses"] if old else 0,
                        "utility": old["utility"] if old else 0.0,
                        "status": "valid"}
@@ -142,7 +167,19 @@ class ResearchService:
     investigate(key, domain) -> (payload, actual_cost). Must perform
     the real acquisition; actual_cost <= cost_cap.
     verify(key, domain, payload) -> confidence in [0, 1] or None to
-    reject (optional; default accepts with confidence 1).
+    reject. Without a verifier results are retained as UNVERIFIED
+    (flagged; excluded from answers when require_verified=True).
+
+    `researchers` are capacity slots sharing ONE investigation
+    capability (the callback). They scale throughput and are
+    credited as the source of what they served; they are not
+    independently developing research cells (doc 71, Track C1).
+
+    Benefit across consumers is aggregated as max + (1 - overlap) *
+    (sum - max): consumers' gains partly overlap (overlap=1: only
+    the best counts; 0: fully independent). Questions declined on
+    value keep a latent demand ledger (latent_ttl cycles) so later
+    askers can accumulate enough value to justify investigation.
     """
 
     def __init__(self, store, budgets, authority, principal, budget_id,
@@ -151,7 +188,8 @@ class ResearchService:
                  maintenance_horizon=10, intensity_floor=0.25,
                  ewma=0.3, surprise_factor=1.5, surprise_margin=0.02,
                  surprise_k=3, voi_gate=True, regulate=True,
-                 detect_change=True, researchers=("r0",)):
+                 detect_change=True, researchers=("r0",),
+                 overlap=0.5, require_verified=False, latent_ttl=10):
         self.store, self.budgets, self.authority = store, budgets, authority
         self.principal, self.budget_id, self.kb = principal, budget_id, kb
         self.investigate, self.verify = investigate, verify
@@ -169,6 +207,10 @@ class ResearchService:
         self.voi_gate, self.regulate = voi_gate, regulate
         self.detect_change = detect_change
         self.researchers = list(researchers)
+        self.overlap = float(overlap)
+        self.require_verified = require_verified
+        self.latent_ttl = latent_ttl
+        self.latent = {}           # key -> declined demand ledger
         self.queue = {}            # key -> pending question
         self.intensity = 1.0
         self.calibration = {}      # domain -> realized/expected EWMA
@@ -211,12 +253,23 @@ class ResearchService:
         return out[0], max(0, min(int(cap), int(out[1])))
 
     # ---------------- valuation ----------------
-    def value(self, domain, expected_gain, waiters=1):
-        """V(q) = c_d * E[dU] * waiters - C_research - C_maintenance."""
+    def aggregate(self, gains):
+        """Combined benefit of several consumers' expected gains."""
+        gains = [max(0.0, float(g)) for g in gains]
+        if not gains:
+            return 0.0
+        top = max(gains)
+        return top + (1.0 - self.overlap) * (sum(gains) - top)
+
+    def value(self, domain, gains):
+        """V(q) = c_d * aggregate(E[dU_i]) - C_research - C_maint.
+        `gains` is one expected gain or a list (one per consumer)."""
+        if not isinstance(gains, (list, tuple)):
+            gains = [gains]
         c = self.calibration.get(domain, 1.0)
         cost = self.est_cost.get(domain, self.cost_prior)
         maint = self.kb.maintenance_per_cycle * self.maintenance_horizon
-        return c * float(expected_gain) * waiters - cost - maint
+        return c * self.aggregate(gains) - cost - maint
 
     # ---------------- requests ----------------
     def request(self, requester, key, domain, expected_gain, cycle,
@@ -229,7 +282,10 @@ class ResearchService:
             raise Refused("unknown research direction")
         self._cycle_req += 1
         self.subscribers.setdefault(domain, set()).add(requester)
-        entry = self.kb.lookup(key)
+        # Substrates written against the one-argument lookup (e.g.
+        # frozen fixtures' no-retention arm) keep working.
+        entry = (self.kb.lookup(key, require_verified=True)
+                 if self.require_verified else self.kb.lookup(key))
         if entry is not None:
             self._governed("retrieve", key, self.retrieval_cost,
                            lambda: (None, self.retrieval_cost))
@@ -242,21 +298,33 @@ class ResearchService:
             q = self.queue[key]
             if requester not in q["waiters"]:
                 q["waiters"].append(requester)
-                q["gain"] += float(expected_gain)
+                q["gains"].append(float(expected_gain))
             self.dups += 1
             self._cycle_dup += 1
             return {"status": "coalesced", "key": key}
-        v = self.value(domain, expected_gain)
-        if self.voi_gate and v <= 0:
-            self.declined += 1
-            self.store.event("research-declined", key=key, domain=domain,
-                             value=round(v, 3), cycle=cycle)
-            return {"status": "declined", "key": key, "value": v}
+        waiters, gains = [requester], [float(expected_gain)]
+        if self.voi_gate:
+            lat = self.latent.setdefault(key, {"domain": domain,
+                                               "since": cycle,
+                                               "gains": {}})
+            lat["gains"][requester] = float(expected_gain)
+            waiters = sorted(lat["gains"])
+            gains = [lat["gains"][w] for w in waiters]
+            v = self.value(domain, gains)
+            if v <= 0:
+                self.declined += 1
+                self.store.event("research-declined", key=key,
+                                 domain=domain, value=round(v, 3),
+                                 askers=len(waiters), cycle=cycle)
+                return {"status": "declined", "key": key, "value": v,
+                        "askers": len(waiters)}
+            del self.latent[key]   # accumulated demand now justifies it
+        else:
+            v = self.value(domain, gains)
         self._cycle_unique += 1
         self.queue[key] = {"key": key, "domain": domain,
-                           "waiters": [requester],
-                           "gain": float(expected_gain), "asked": cycle,
-                           "direction": direction}
+                           "waiters": waiters, "gains": gains,
+                           "asked": cycle, "direction": direction}
         return {"status": "queued", "key": key, "value": v}
 
     def _effective_capacity(self):
@@ -273,8 +341,7 @@ class ResearchService:
         cap = self._effective_capacity()
         order = sorted(self.queue.values(), key=lambda q: (
             _PRIORITY[q["direction"]],
-            -self.value(q["domain"], q["gain"] / len(q["waiters"]),
-                        len(q["waiters"])),
+            -self.value(q["domain"], q["gains"]),
             q["asked"], q["key"]))
         delivered, notes, served = [], [], 0
         for q in order:
@@ -293,15 +360,16 @@ class ResearchService:
             del self.queue[key]
             prev = self.est_cost.get(dom, self.cost_prior)
             self.est_cost[dom] = (1 - self.ewma) * prev + self.ewma * actual
-            conf = 1.0 if self.verify is None else self.verify(key, dom,
-                                                               payload)
+            slot = self.researchers[(served - 1) % len(self.researchers)]
+            verified = self.verify is not None
+            conf = 1.0 if not verified else self.verify(key, dom, payload)
             if conf is None:
                 self.store.event("research-rejected", key=key,
                                  domain=dom, cycle=cycle)
                 continue
-            self.kb.consolidate(key, dom, payload,
-                                source=self.researchers[0], cycle=cycle,
-                                confidence=conf)
+            self.kb.consolidate(key, dom, payload, source=slot,
+                                cycle=cycle, confidence=conf,
+                                verified=verified)
             self.completed += 1
             self.latency.append(cycle - q["asked"])
             for w in q["waiters"]:
@@ -374,6 +442,9 @@ class ResearchService:
 
     # ---------------- regulation + diagnosis ----------------
     def _close_cycle(self, cycle, served, cap):
+        for k in [k for k, v in self.latent.items()
+                  if cycle - v["since"] >= self.latent_ttl]:
+            del self.latent[k]     # stale latent demand expires
         a = self.ewma
         self.lam = (1 - a) * self.lam + a * self._cycle_unique
         self.lam_all = (1 - a) * self.lam_all + a * self._cycle_req
