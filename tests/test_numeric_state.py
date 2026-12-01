@@ -217,6 +217,51 @@ class RestoreQuarantineTest(unittest.TestCase):
         finally:
             e.store.close()
 
+    def test_joint_edge_quarantine_and_contribute(self):
+        """Joint adapters participate in the same numeric contract:
+        the bilinear head is quarantined too, and reported
+        contributions come from contribute(), never w*m."""
+        import math
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=1000000)
+        try:
+            f = e.forest
+            eid = sorted(f.edges)[0]
+            ed = f.edges[eid]
+            ed.joint, ed.n_in = True, 4
+            ed.jv = [0.05, -0.03, 0.02, 0.01]
+            ed.jb0 = 0.05
+            ed.a, ed.b, ed.w = 1.0, 0.0, 0.5
+            ed.state = "active"
+            x = [0.5, -0.5, 0.25, 0.1]
+            z = 0.3
+            self.assertAlmostEqual(ed.contribute(x, ed.a * z + ed.b),
+                                   ed._joint_eval(x, ed.a * z + ed.b))
+            d = e.net_detail(ed.target)
+            got = [m for m in d["in_messages"] if m["edge"] == eid][0]
+            self.assertTrue(got["joint"])
+            self.assertNotEqual(got["per_sample"][0]["c"], 0.0)
+            # Poison the head in a checkpoint copy: quarantine must
+            # re-init (preserving the joint interface kind) and stay
+            # finite + journaled.
+            e.control("save", {"name": "jq"})
+            import observatory_server as O
+            p = O.CKPT_DIR / "jq.json"
+            dj = json.loads(p.read_text(encoding="utf-8"))
+            dj["edges"][eid]["snap"]["jv"][0] = None
+            p.write_text(json.dumps(dj), encoding="utf-8")
+            e.control("restore", {"name": "jq"})
+            ed2 = e.forest.edges[eid]
+            self.assertTrue(getattr(ed2, "joint", False))
+            self.assertTrue(all(math.isfinite(v) for v in ed2.jv))
+            self.assertTrue(math.isfinite(ed2.jb0))
+            self.assertEqual(ed2.state, "dormant")
+            self.assertEqual(
+                e.gov_counts.get("operator-restore-quarantine"), 1)
+        finally:
+            e.store.close()
+
     def test_divergence_tally_waste_and_stability_block(self):
         """Divergent attempts are counted per edge/regime with their
         charged cost, and surfaced in one stability block."""

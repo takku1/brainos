@@ -102,7 +102,8 @@ class Forest:
                     fixed = edge_mode == "fixed"
                     self.edges[eid] = EdgeAdapter(
                         eid, self.nets[s].id, self.nets[j].id,
-                        seed=edge_seed(seed, eid), fixed=fixed)
+                        seed=edge_seed(seed, eid), fixed=fixed,
+                        joint=(edge_mode == "compose"))
         self.rho = {n.id: 0.0 for n in self.nets}
         self.last_trained = {n.id: -10 for n in self.nets}
         self.probe = {n.id: float("inf") for n in self.nets}
@@ -175,7 +176,8 @@ class Forest:
                     e.flops -= infer
                     continue
             for i, x in enumerate(xs):
-                out[i] += e.w * e.message(src.predict(x))
+                m = e.message(src.predict(x))
+                out[i] += e.contribute(x, m)
             e.sends += len(xs)
         return out
 
@@ -274,9 +276,10 @@ class Forest:
             # Reserve the WHOLE candidate cost before computing: probe
             # inference plus interface training. No reservation, no
             # training -- unfunded work must not mutate the candidate.
+            # Joint interfaces price their real parameter count.
             reserved = ((len(xs) + len(pxs)) * (src.n_params()
                         + tgt.n_params())
-                        + 5 * len(xs) * EdgeAdapter.FLOP_PER_SAMPLE_EPOCH)
+                        + 5 * len(xs) * 2 * e.interface_params())
             try:
                 hold = self.budgets.hold(self.budget_id, self.principal,
                                          {"flops": int(reserved)})
@@ -291,17 +294,22 @@ class Forest:
                                   flops=int(reserved))):
                     f_tr = [tgt.predict(x) for x in xs]
                     z_tr = [src.predict(x) for x in xs]
-                    e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05)
+                    jxs = xs if e.joint else None
+                    jpx = pxs if e.joint else None
+                    e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05,
+                                      xs=jxs)
                     f_pr = [tgt.predict(x) for x in pxs]
                     z_pr = [src.predict(x) for x in pxs]
                     base = _safe_mse(f_pr, pts)
-                    true = e.consult_loss(f_pr, z_pr, pts)
-                    shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
+                    true = e.consult_loss(f_pr, z_pr, pts, xs=jpx)
+                    shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True,
+                                          xs=jpx)
                     stale = None
                     if e.id in self._stale and self._stale[e.id]:
                         old = self._stale[e.id][-1]
                         if len(old) == len(pts):
-                            stale = e.consult_loss(f_pr, old, pts)
+                            stale = e.consult_loss(f_pr, old, pts,
+                                                   xs=jpx)
                     e.evidence = {"true": true, "shuffled": shuf,
                                   "baseline": base, "stale": stale}
                     if _diverged(base, true, shuf, stale):
@@ -377,14 +385,16 @@ class Forest:
                                flops=int(reserved))):
                 f_pr = [tgt.predict(x) for x in pxs]
                 z_pr = [src.predict(x) for x in pxs]
+                jpx = pxs if e.joint else None
                 base = _safe_mse(f_pr, pts)
-                true = e.consult_loss(f_pr, z_pr, pts)
-                shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
+                true = e.consult_loss(f_pr, z_pr, pts, xs=jpx)
+                shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True,
+                                      xs=jpx)
                 stale = None
                 if e.id in self._stale and self._stale[e.id]:
                     old = self._stale[e.id][-1]
                     if len(old) == len(pts):
-                        stale = e.consult_loss(f_pr, old, pts)
+                        stale = e.consult_loss(f_pr, old, pts, xs=jpx)
                 e.evidence = {"true": true, "shuffled": shuf,
                               "baseline": base, "stale": stale}
                 if _diverged(base, true, shuf, stale):
@@ -667,10 +677,10 @@ class Forest:
             best_err = float("inf")
             for n in self.nets:
                 try:
-                    d = (n.predict(x)
-                         + sum(e.w * e.message(
-                             self.by_id[e.source].predict(x))
-                             for e in self._active_in(n.id)) - t)
+                    d = n.predict(x) - t
+                    for e in self._active_in(n.id):
+                        m = e.message(self.by_id[e.source].predict(x))
+                        d += e.contribute(x, m)
                     err = d * d
                 except OverflowError:
                     err = float("inf")
@@ -689,10 +699,16 @@ class Forest:
                 pass
         oracle = se / len(qual)
         deploy = self.deploy_routed(qual)
-        signed = {n.id: [n.predict(x) + sum(
-            e.w * e.message(self.by_id[e.source].predict(x))
-            for e in self._active_in(n.id)) - t for x, t in qual]
-            for n in self.nets}
+        signed = {}
+        for n in self.nets:
+            res = []
+            for x, t in qual:
+                tot = n.predict(x) - t
+                for e in self._active_in(n.id):
+                    m = e.message(self.by_id[e.source].predict(x))
+                    tot += e.contribute(x, m)
+                res.append(tot)
+            signed[n.id] = res
         sq = {k: [v * v for v in vs] for k, vs in signed.items()}
         rep = error_report(signed)
         rep["sq_corr"] = {(a, b): pearson(sq[a], sq[b])

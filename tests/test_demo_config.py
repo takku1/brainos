@@ -77,6 +77,47 @@ class EnvConfigTest(unittest.TestCase):
         finally:
             e.store.close()
 
+    def test_verdict_age_and_history_are_surfaced(self):
+        """Gate verdicts (with age + spend) and born cycles reach the
+        snapshot, and the per-entity journal readout serves them."""
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=1000000)
+        try:
+            f = e.forest
+            train, probe = f.seasons.train_block("stationary", 1001)
+            extreme = [(x, 1e308) for x, _ in probe]
+            f.run_custom_cycle(train, extreme, regime="stationary")
+            snap = e._snapshot("stationary", [], {})
+            json.dumps(snap)
+            div_edges = [x for x in snap["edges"] if x["divs"] > 0]
+            self.assertTrue(div_edges)
+            v = div_edges[0]["verdict"]
+            self.assertIsNotNone(v)
+            self.assertIn("verdict", v)
+            self.assertIn("born", div_edges[0])
+            hist = e.entity_history(div_edges[0]["id"])
+            self.assertTrue(any(r["kind"] == "edge-divergent"
+                                for r in hist))
+            json.dumps(hist)
+        finally:
+            e.store.close()
+
+    def test_ledger_audit_balanced(self):
+        """The conservation audit runs on the live training budget."""
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=1000000)
+        try:
+            for _ in range(3):
+                e.step_one()
+            snap = e._snapshot("stationary", [], {})
+            json.dumps(snap)
+            audit = snap["resources"]["audit"]
+            self.assertTrue(audit["balanced"])
+        finally:
+            e.store.close()
+
     def test_restore_preserves_configuration(self):
         tmpwork()
         from observatory_server import Engine

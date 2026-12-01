@@ -164,6 +164,7 @@ class Engine:
         self.div_tally = {}    # edge/net id -> lifetime divergence count
         self.div_by_regime = {}  # regime -> divergence count
         self.div_waste = 0     # flops charged on divergent attempts
+        self.verdicts = {}     # edge id -> latest gate verdict detail
         self._current_regime = None  # regime of the cycle being stepped
         self.fault = None      # engine fault that tripped the breaker
         self.fail_streak = 0   # consecutive step_one failures
@@ -186,6 +187,38 @@ class Engine:
         f = f or self.forest
         sched = f.seasons.schedule()
         return self.pinned or sched[f.cycle % len(sched)]
+
+    def _edge_contrib(self, e):
+        """Display weight for one relationship. Scalar edges show |w|
+        when active. Joint edges have no scalar weight in the path, so
+        they show measured utility instead: the removal delta computed
+        in the science block (cut-minus-full, floored at zero)."""
+        if getattr(e, "joint", False):
+            if e.state != "active":
+                return 0.0
+            rem = ((self.science or {}).get("edge_utility", {}) or {}
+                   ).get(e.id, {})
+            d = rem.get("delta")
+            if isinstance(d, (int, float)) and math.isfinite(d):
+                return max(0.0, d)
+            return 0.0
+        return abs(e.w) if e.state == "active" else 0.0
+
+    def _audit(self):
+        """Conservation check on the live training budget via the
+        engine's audit: available + spent + held must equal capacity.
+        A monitor, not a gate -- reports imbalance, never raises."""
+        try:
+            return self.budgets.audit(self.budget_id)
+        except Exception:
+            return {"balanced": None, "detail": {}, "budgets": 0}
+
+    def entity_history(self, entity_id, limit=60):
+        """Evolutionary-archive readout for one cell or edge: every
+        journaled event mentioning it, most recent last, capped."""
+        with self.lock:
+            hist = self.forest.history_for(entity_id)
+        return _clean(hist[-limit:])
 
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
                   measure_bid=None, edge_mode="learned", growth=False,
@@ -442,6 +475,15 @@ class Engine:
                 if ent:
                     self.div_tally[ent] = self.div_tally.get(ent, 0) + 1
                     self.div_waste += _int(rec.get("flops", 0))
+            if k in ("edge-promoted", "edge-dormant", "edge-divergent",
+                     "edge-retired", "edge-demoted"):
+                ent = rec.get("edge")
+                if ent:
+                    self.verdicts[ent] = {
+                        "verdict": rec.get("verdict") or rec.get("reason")
+                                   or k,
+                        "age": rec.get("age"), "flops": rec.get("flops"),
+                        "cycle": rec.get("cycle"), "kind": k}
                     # Attributed to the regime being stepped when the
                     # event was journaled (manifest cycles are numbered
                     # post-increment, so a lookup by event cycle would
@@ -508,9 +550,13 @@ class Engine:
                 "state": e.state, "w": e.w, "a": e.a, "b": e.b,
                 "sends": e.sends, "delta": deliveries.get(e.id, 0),
                 "flops": e.flops, "evidence": e.evidence,
-                "contrib": abs(e.w) if e.state == "active" else 0.0,
+                "contrib": self._edge_contrib(e),
                 "divs": self.div_tally.get(e.id, 0),
                 "streak": getattr(e, "dormant_streak", 0),
+                "born": getattr(e, "born_cycle", 0),
+                "verdict": self.verdicts.get(e.id),
+                "joint": bool(getattr(e, "joint", False)),
+                "jv_len": len(getattr(e, "jv", None) or []),
             })
         promoted = sum(1 for r in events if r.get("kind") == "promoted")
         rejected = sum(1 for r in events if r.get("kind") == "held")
@@ -564,6 +610,7 @@ class Engine:
             "lifetime_charged_train": charged_train,
             "lifetime_capacity_issued": train_caps,
             "reservations": held_n,
+            "audit": self._audit(),
         }
         strip = {"cycle": f.cycle, "regime": regime,
                  "avg_mse": metrics["avg_mse"],
@@ -699,6 +746,7 @@ class Engine:
                 self.div_tally = {}
                 self.div_by_regime = {}
                 self.div_waste = 0
+                self.verdicts = {}
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
                 self._op("fresh", seed_start=seed, edge_mode=edge_mode,
@@ -753,6 +801,7 @@ class Engine:
                 "div_tally": self.div_tally,
                 "div_by_regime": self.div_by_regime,
                 "div_waste": self.div_waste,
+                "verdicts": self.verdicts,
                 "prev_snaps": self.prev_snaps,
                 "competence_history": self.competence_history[-HISTORY_CAP:],
                 "gov_counts": self.gov_counts,
@@ -847,6 +896,7 @@ class Engine:
         self.div_by_regime = {k: int(v)
                               for k, v in data.get("div_by_regime", {}).items()}
         self.div_waste = _int(data.get("div_waste", 0))
+        self.verdicts = data.get("verdicts", {}) or {}
         self.prev_snaps = data.get("prev_snaps", {})
         self.competence_history = data.get("competence_history", [])
         self.gov_counts = {k: int(v)
@@ -897,6 +947,16 @@ class Engine:
         hidden = init.get("hidden", self.hidden)
         edge_mode = data.get("edge_mode", f.edge_mode)
         edges_data = data.get("edges", {}) or {}
+
+        def _edge_finite(ee):
+            if not _all_finite([ee.a, ee.b, ee.w]):
+                return False
+            if getattr(ee, "joint", False):
+                flat = list(getattr(ee, "jv", None) or [])
+                flat.append(getattr(ee, "jb0", None))
+                if not _all_finite(flat):
+                    return False
+            return True
         for i, n in enumerate(f.nets):
             s = n.snapshot()
             flat = ([v for row in s["w1"] for v in row] + list(s["b1"])
@@ -913,19 +973,25 @@ class Engine:
                 sources[n.id] = "day-zero-init"
             quarantined.append(n.id)
         for eid, e in f.edges.items():
-            if _all_finite([e.a, e.b, e.w]):
+            if _edge_finite(e):
                 continue
             good = (edges_data.get(eid, {}) or {}).get("snap")
-            if good and _all_finite([good.get("a"), good.get("b"),
-                                     good.get("w")]):
-                e.restore(good)
-                e.a, e.b, e.w = good["a"], good["b"], good["w"]
+            restored = False
+            if good:
+                try:
+                    e.restore(good)
+                    restored = _edge_finite(e)
+                except (KeyError, TypeError):
+                    restored = False
+            if restored:
                 e.state = "dormant"
                 sources[eid] = "last-good-pre-training-snap"
             else:
                 fresh = EdgeAdapter(eid, e.source, e.target,
                                     seed=edge_seed(seed, eid),
-                                    fixed=(edge_mode == "fixed"))
+                                    fixed=(edge_mode == "fixed"),
+                                    joint=bool(getattr(e, "joint", False)),
+                                    n_in=getattr(e, "n_in", 4) or 4)
                 snap = fresh.snapshot()
                 e.restore(snap)
                 e.a, e.b, e.w = snap["a"], snap["b"], snap["w"]
@@ -999,10 +1065,13 @@ class Engine:
                     z = src.predict(s["x"])
                     m = e.a * z + e.b
                     per.append({"z": z, "m": m,
-                                "c": e.w * m if e.state == "active" else 0.0})
+                                "c": e.contribute(s["x"], m)
+                                if e.state == "active" else 0.0})
                 in_messages.append({"edge": e.id, "source": e.source,
                                     "state": e.state, "w": e.w, "a": e.a,
                                     "b": e.b, "sends": e.sends,
+                                    "joint": bool(getattr(e, "joint", False)),
+                                    "jv_len": len(getattr(e, "jv", None) or []),
                                     "per_sample": per})
             # Recent parameter change vs the previous cycle's snapshot.
             delta = None
@@ -1144,6 +1213,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path.startswith("/api/net/"):
                 net_id = url.path.rsplit("/", 1)[-1]
                 self._send(200, json.dumps(ENGINE.net_detail(net_id)))
+            elif url.path.startswith("/api/history/"):
+                ent_id = url.path.rsplit("/", 1)[-1]
+                self._send(200, json.dumps(ENGINE.entity_history(ent_id)))
             elif url.path == "/api/checkpoints":
                 names = sorted(p.stem for p in CKPT_DIR.glob("*.json"))
                 self._send(200, json.dumps(names))
