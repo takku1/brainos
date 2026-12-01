@@ -82,7 +82,17 @@ growth) → complement/valuation (measurement only) →
 goal0_seq loop → demo orchestration (translation only).
 Nothing in demo may add src semantics.
 
-## 5. Phased plan & gates
+## 5. Phased plan & gates (revised per Gate A, doc 53)
+
+Cognitive research (Goal-0 certification → fresh-seal
+evaluation → persistence) and runtime engineering (substrate
+→ scheduler/lifecycle → valuation) proceed on PARALLEL tracks
+with dependency gates, not one linear A→E sequence.
+Experimental constants (W, thresholds, caps) stay local to
+their experiments; only contracts generalize. Gate E
+criteria: G2>random AND G2>G1; D1 descriptive (v1.2) — no new
+pass conditions via consolidation. Minimal persistence
+fixture precedes broad integration.
 
 A. Kernel freeze: audit balanced, spend==kernel, refusal
    paths tested. (Met for goal0_seq; extend to live paths.)

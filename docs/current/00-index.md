@@ -82,10 +82,15 @@ project state; this index is the map of everything else.
 | [48](48-evidence-goal0.md) | Evidence (exploratory, withdrawn — doc 49) | Retrospective classifier only; not protocol-compliant |
 | [50](50-goal0-traceability.md) | Traceability | goal0_seq ↔ docs 37+46+47, 10 points; science disabled |
 | [52](52-unified-core-roadmap.md) | **Roadmap (living)** | Baseline, Gate A–H plan, dependency map, cyber→core mapping |
+| [53](53-gate-a-audit.md) | Gate A audit (conditional pass) | Kernel sound; demo division/prune gaps gated; roadmap corrections |
 
 > Number 50 is shared with untracked `50-cyber-ecosystem-demo.md`
 > (another track's working file, not renamed by this round); cite
 > this track's file as `50-goal0-traceability` in full.
+> A second collision has since appeared: untracked
+> `52-developmental-regulation-milestone.md` beside tracked
+> `52-unified-core-roadmap.md` (this track). Same rule: cite in
+> full, owner to renumber.
 | [49](49-goal0-source-audit-correction.md) | Correction | Withdraws doc-48 verdicts; faithful sequential replacement specified |
 | [50](50-goal0-traceability.md) | Traceability | goal0_seq implementation ↔ docs 37+46+47, 10 points; scientific execution disabled |
 

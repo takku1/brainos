@@ -16,10 +16,11 @@ Start at [00 Index](current/00-index.md).
 ## Roadmap
 
 [52 Unified core roadmap](current/52-unified-core-roadmap.md)
-is the integration plan: Gate A (kernel freeze) → B–D
-(wire substrate/scheduler/valuation) → E (Goal-0 fresh-seal)
-→ F–H (composition, preconditions, persistence). Cyber is the
-first application ecosystem, not core architecture.
+is the integration plan (parallel tracks per Gate A review:
+cognitive research × runtime engineering). [53 Gate A
+audit](current/53-gate-a-audit.md): CONDITIONAL PASS — kernel
+sound, demo division/prune gaps documented and gated. Cyber
+is the first application ecosystem, not core architecture.
 
 ## Immediate Next Action
 
