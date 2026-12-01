@@ -213,6 +213,25 @@ class Engine:
         except Exception:
             return {"balanced": None, "detail": {}, "budgets": 0}
 
+    def _store_counts(self):
+        """Record counts by kind so store growth is visible. A monitor,
+        not a gate -- reports zeros on any failure, never raises."""
+        try:
+            rows = self.store.db.execute(
+                "SELECT kind, COUNT(*) FROM records GROUP BY kind").fetchall()
+            return {k: n for k, n in rows}
+        except Exception:
+            return {}
+
+    def _reclaim(self):
+        """Operator-triggered reclamation of terminal records: spent /
+        released holdings and revoked / expired permits. Budgets,
+        cells, edges, archives, and journaled events are never
+        touched. Returns counts removed."""
+        holdings = self.budgets.reclaim()
+        permits = self.auth.reclaim()
+        return {"holdings": holdings, "permits": permits}
+
     def entity_history(self, entity_id, limit=60):
         """Evolutionary-archive readout for one cell or edge: every
         journaled event mentioning it, most recent last, capped."""
@@ -611,6 +630,7 @@ class Engine:
             "lifetime_capacity_issued": train_caps,
             "reservations": held_n,
             "audit": self._audit(),
+            "store_records": self._store_counts(),
         }
         strip = {"cycle": f.cycle, "regime": regime,
                  "avg_mse": metrics["avg_mse"],
@@ -759,6 +779,9 @@ class Engine:
                 name = str(args.get("name", "manual"))
                 self._restore_checkpoint(name)
                 self._op("restore", name=name)
+            elif op == "reclaim":
+                counts = self._reclaim()
+                self._op("reclaim", **counts)
             elif op == "replay":
                 depth = int(args.get("cycles", len(self.manifest["cycles"])))
                 self._replay(depth)

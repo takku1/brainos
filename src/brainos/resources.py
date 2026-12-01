@@ -165,3 +165,22 @@ class Budgets:
             self.store.put("holding", hold_id, holding)
             self.store.put("budget", budget["id"], budget)
             self.store.event("budget-released", hold=hold_id)
+
+    def reclaim(self):
+        """Delete terminal holdings (SPENT or RELEASED).
+
+        Terminal holdings carry zero remaining by construction: charge
+        marks SPENT only when every unit is consumed, release zeroes
+        the remainder before marking RELEASED. Deleting them cannot
+        move funds, so conservation audits are unaffected; the
+        journaled events remain as the spend history. Live HELD
+        reservations are never touched. Returns the count removed.
+        """
+        removed = 0
+        for h in self.store.find("holding"):
+            if h.get("state") in ("SPENT", "RELEASED"):
+                if any(h.get("remaining", {}).values()):
+                    continue
+                self.store.delete("holding", h["id"])
+                removed += 1
+        return removed

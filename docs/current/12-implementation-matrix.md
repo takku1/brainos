@@ -35,7 +35,7 @@ observatory shows what it does; governance keeps it bounded.
 | E0 | Unified cell/edge/resource/lifecycle state + contracts | — | gateway helpers in gating.py/topology.py with re-exports; Runtime.open_forest integrated path; parent-pool carve + audit (shared finite pool); unified spending() op interface for all developmental mutations |
 | E1 | Transactional birth, dormancy, wake, retirement | E0 | dormancy/wake/retire integrated + tested; birth specified |
 | E2 | Dynamic discovery, formation, redirect, prune, reactivate | E1 | integrated + tested (dynamic edge_mode: capped proposals, streak retirement, reactivation; FIXED_GRAPH retained as baseline) |
-| E3 | General learned composition / representation exchange | E2, 1B-C | specified |
+| E3 | General learned composition / representation exchange | E2, 1B-C | implemented + experimentally tested: bilinear interfaces unit-verified but no deployable advantage under full views, all four gates FAIL (doc 17); masked-view exchange is the open follow-up |
 | E4 | Peer teaching, knowledge transfer | E3 | implemented + tested: transfer under asymmetric histories (14/20 taught, mean idx ~0.22), correctly absent under symmetric (doc 19); who-teaches-whom policies still open |
 | E5 | Internal rewiring, growth/contraction (value-gated) | E0 | growth-on-value implemented behind flag + tested; rewiring specified |
 | E6 | Learned functional geometry + neighborhoods | E2 | proposal only |
@@ -76,9 +76,13 @@ excluded from the runtime by decision, not deferred by schedule.
   (overlap: −0.0085 MSE at 4.66× cost).
 - Compositional complementarity: apparatus specified
   (`compositional_index`), product control predicts routing ≈ 0
-  with joint ≈ 1. Separate experiment, not yet run.
+  with joint ≈ 1. E3 has since run: full-view composition shows no
+  deployable advantage, all four gates FAIL (doc 17); masked-view
+  exchange is the open follow-up.
 - Developmental complementarity: apparatus specified
-  (`developmental_index`). Separate experiment, not yet run.
+  (`developmental_index`) at 1B-C time. E4 has since run: transfer
+  under asymmetric histories (14/20 taught), correctly absent under
+  symmetric training (doc 19).
 - Differentiation: imposed views create directional diversity
   (B3 corr 0.68–0.79); equalized exposure erases it (B4 corr
   ≈ 0.9). Nothing discovered under symmetric conditions.

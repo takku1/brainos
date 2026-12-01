@@ -74,3 +74,20 @@ class Authority:
             record["revoked"] = True
             self.store.put("permit", token, record)
             self.store.event("revoked", permit=token)
+
+    def reclaim(self):
+        """Delete dead permits (revoked, or expired past the clock).
+
+        Deletion preserves refusal semantics: check() on a deleted
+        token raises Refused ("no such record") exactly as it would
+        for a revoked or expired permit, and tokens are unguessable
+        uids so removal enables no replay. Live permits are never
+        touched. Returns the count removed.
+        """
+        now = self.clock()
+        removed = 0
+        for p in self.store.find("permit"):
+            if p.get("revoked") or p.get("expires", 0) <= now:
+                self.store.delete("permit", p["id"])
+                removed += 1
+        return removed

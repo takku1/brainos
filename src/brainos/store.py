@@ -51,6 +51,8 @@ class Store:
                 CREATE TABLE IF NOT EXISTS effects (
                     operation_id TEXT PRIMARY KEY, body TEXT NOT NULL,
                     state TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS idx_records_kind ON records(kind);
+                CREATE INDEX IF NOT EXISTS idx_effects_state ON effects(state);
             """)
             self.verify()
         except BaseException:
@@ -133,6 +135,14 @@ class Store:
         import json
         return [json.loads(b) for (b,) in
                 self.db.execute("SELECT body FROM records WHERE kind=?", (kind,))]
+
+    def delete(self, kind, key):
+        """Remove one record. Callers must ensure the record is terminal:
+        nothing live may reference it. Journaled events are never
+        deleted here, so history survives reclamation."""
+        with self.transaction():
+            self.db.execute("DELETE FROM records WHERE kind=? AND id=?",
+                            (kind, key))
 
     # --- effects: journal first, reconcile exactly once ---
     def journal_effect(self, operation_id, payload):

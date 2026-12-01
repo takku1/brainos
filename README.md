@@ -14,12 +14,12 @@ Start with [STATUS](docs/STATUS.md), then
 
 ```text
 docs/STATUS.md              single source of truth
-docs/current/               active spec (two files, not thirty-four)
+docs/current/               active spec (nineteen numbered files)
 src/brainos/                one package: kernel + ecology
 tests/                      kernel + slice-0 gates
 ```
 
-`src/brainos-old` is the preserved 1.x reference archive and is not
+`Z:\brainos-old` is the preserved 1.x reference archive and is not
 imported. Model payloads are external assets, never tracked.
 
 ## Run

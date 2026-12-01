@@ -22,7 +22,15 @@ then E4 peer teaching. E4 DONE: Forest.teach() with matched
 control transfers under asymmetric histories (14/20 taught trials,
 mean developmental index ~0.22) and correctly reports control under
 symmetric training. Next: E5 internal rewiring + masked-view
-representation exchange (the composition decider).
+representation exchange (the composition decider). Intent-0
+vertical slice BUILT in demo/ only (prereg doc 21, env + loop +
+arms A-E, tests/test_intent0.py; src/ untouched): intent persists,
+all actions permit- and budget-gated, effects reconciled, held-out
+phase trains nothing. First evidence (seed 7, matched 8M caps):
+train availabilities A .843 B .821 C .879 D .800 E .850; held-out
+A .847 B .810 C .869 D .784 E .835. E beats D on both phases but
+spends ~3x D; no arm near the .99 target. Engineering gates pass;
+scientific verdict open pending matched-spend D-vs-E control.
 
 ## Architecture Summary
 
@@ -61,6 +69,17 @@ and governance instruments over the validation probe.
   humanoid-first (confounds); forest ecology first, embodiment after.
   Novelty and failure-lead-time claims held as unverified. See
   docs/current/03-alternatives.md.
+- Store hygiene from live data (200MB live.db, ~170k terminal
+  holdings, ~12k dead permits): indexes on records(kind) and
+  effects(state); terminal holdings and revoked/expired permits are
+  removed only by explicit reclaim (engine methods + observatory
+  operator op), never inline, so audit math and refusal semantics
+  are untouched. Journaled events are never deleted.
+- Reclaim exercised on a copy of live.db (2026-12-01): chain verified,
+  global invariant balanced before and after, all per-root audits
+  balanced, 170,633 holdings + 12,139 permits removed, chain
+  re-verified. Deletion alone did not shrink the file (203MB before
+  and after); VACUUM on the copy reduced it to ~134MB. Live DB untouched.
 
 ## Deprecated / Legacy
 
@@ -71,4 +90,4 @@ and governance instruments over the validation probe.
 
 ## Last Updated
 
-2026-12-02
+2026-12-01
