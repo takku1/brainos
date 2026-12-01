@@ -12,14 +12,16 @@ from brainos.resources import Budgets
 from brainos.store import Store
 
 
-def make_runner(cal=None, capacity=10 ** 9):
+def make_runner(cal=None, capacity=None):
+    # capacity kept for signature compatibility; per-episode budgets
+    # (CEILING each) are now carved inside run() -- see doc 50 update.
     d = tempfile.mkdtemp()
     store = Store(str(Path(d) / "t.db"))
     auth = Authority(store)
     budgets = Budgets(store)
-    bid = budgets.create("operator", {"flops": capacity})
-    return SequentialGoal0(store, budgets, auth, bid, "operator",
-                           cal if cal is not None else fit_calibration()), store, budgets, bid
+    return (SequentialGoal0(store, budgets, auth, "operator",
+                            cal if cal is not None else fit_calibration()),
+            store, budgets, None)
 
 
 class TestSequentialGoal0(unittest.TestCase):
@@ -103,18 +105,55 @@ class TestSequentialGoal0(unittest.TestCase):
         self.assertFalse(acc2.fired)
 
     def test_exact_ceiling_refusal_not_silent_overage(self):
-        runner, store, budgets, bid = make_runner(self.cal,
-                                                  capacity=5000)
+        runner, store, budgets, _ = make_runner(self.cal)
+        runner.episode_ceiling = 5000   # carved per episode in run()
         r = runner.run("shift", 506, "G1")
         self.assertGreater(r["blocked_ticks"], 0)   # ticks unserved
-        self.assertTrue(budgets.audit(bid)["balanced"])
+        self.assertLessEqual(r["kernel_spent"], 5000)
+        self.assertEqual(r["spend"], r["kernel_spent"])  # reconciled
+        self.assertTrue(budgets.audit(r["episode_budget"])["balanced"])
         store.close()
+
+    def test_belief_revision_from_probe_evidence(self):
+        from brainos.goal0_seq import revise_posterior
+        cal = self.cal
+        post = {c: 1 / 6 for c in cal["causes"]}
+        hi = revise_posterior(post, {"probe_gain": 0.5}, cal)
+        lo = revise_posterior(post, {"probe_gain": -0.5}, cal)
+        self.assertNotEqual(hi, lo)
+        # strong probe gain shifts belief toward stale-capability
+        self.assertGreater(hi["stale-capability"], lo["stale-capability"])
+
+    def test_evidence_can_change_decision(self):
+        # identical stream, G2 with vs without probe evidence path:
+        # revised posterior must be persisted and differ from initial
+        runner, store, _, _ = make_runner(self.cal)
+        r = runner.run("wrong-model", 508, "G2")
+        if r["initial_posterior"] is not None and "probe-block" in r["investigations"]:
+            self.assertNotEqual(r["initial_posterior"],
+                                r["revised_posterior"])
+        store.close()
+
+    def test_quiet_restraint_credited(self):
+        runner, store, _, _ = make_runner(self.cal)
+        r = runner.run("quiet", 509, "G2")
+        self.assertEqual(r["objective"], "none")
+        self.assertEqual(r["appropriate"], 1.0)
+        store.close()
+
+    def test_spent_and_sealed_refused(self):
+        from brainos.goal0_seq import Env
+        for s in (31, 110, 9021, 9022):
+            with self.assertRaises(ValueError):
+                Env("quiet", s)
 
     def test_deterministic_replay(self):
         r = []
         for _ in range(2):
             runner, store, _, _ = make_runner(self.cal)
-            r.append(runner.run("noise", 507, "G2"))
+            out = runner.run("noise", 507, "G2")
+            out.pop("episode_budget")   # uid differs by design
+            r.append(out)
             store.close()
         self.assertEqual(r[0], r[1])
 

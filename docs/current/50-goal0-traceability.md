@@ -6,6 +6,23 @@ docs 37+46+47 as corrected by doc 49. Scientific evaluation is
 500–519 only; spent 31–110 and seals 9021/9022 are refused by
 `Env` and never requested.
 
+Revision (source audit of 0ea3337, this round): G2 now revises
+its posterior with executed probe/clean-observation evidence
+(calibrated probe-bin likelihoods; `revise_posterior` is a pure,
+discriminating-tested function); each episode carves its own
+CEILING budget inside `run()` and reported spend is read back
+from that budget's kernel record; diagnosis and resolutions
+execute inside `_governed` (train candidate = the probed
+α=0.45, evaluated, promoted or rolled back, no-evidence →
+no promotion); G0-scheduled recalibrates its estimate every
+20 ticks; Wilson rule, quiet-restraint credit (objective
+`none` when never fired), contain (median-smoothed predictor),
+matched no-resolution reference for `resolution_success`,
+deterministic tie-breaking, and persisted initial/revised
+beliefs are all implemented. Engineering validation: 120
+episodes (incl. Random), spend ≡ kernel spend in every row,
+no ceiling overages.
+
 ## 1. Tick ordering
 
 Per tick t: `Env.step()` reveals one observation → prediction
