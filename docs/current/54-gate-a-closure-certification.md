@@ -82,7 +82,12 @@ one earlier full-suite run showed 2 failures that vanished
 on rerun while another track's untracked tests were changing
 underneath; clean-tree result governs.
 
-REPRO: {pending — filled from worktree run}
+REPRO (2026-12-01, detached worktree at fc99362, untracked
+files excluded): `py -3 -m unittest discover -s tests` →
+**Ran 209 tests, OK** (Python 3.12.10, stdlib only,
+PYTHONPATH=src). The +39 vs the shared tree's 248 are the
+other track's untracked test files, absent here by design.
+No failures, no flakes in the clean tree.
 
 ## 6. Verdicts
 
