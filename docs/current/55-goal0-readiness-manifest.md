@@ -103,3 +103,18 @@ fidelity verified; no unresolved deviation blocks the
 comparison. Scientific execution authorized under this
 manifest. Seals 9021/9022 remain untouched (not needed for
 this round; test streams are fresh, not held-out).
+
+## 7. Execution record (filled after the run)
+
+- Code commit: `5d5ae6c` (this manifest + runner frozen there;
+  no src change between push and execution).
+- Calibration artifact re-verified at load (hash + generator
+  match, else the runner refuses — it ran).
+- Command: `main(Ws=(1250, 2500, 5000))`, 640 episodes,
+  Python 3.12.10, stdlib only, `PYTHONPATH=src`.
+- Other-track working-tree files (modified
+  `complement.py`/`valuation.py`, untracked demo/tests) were
+  present but are not imported by the science path
+  (`goal0_seq` + `exp_goal0_science` import only authority,
+  resources, store, contracts); results in doc 56.
+- Fresh seeds 200–279 are now spent for Goal-0 design.
