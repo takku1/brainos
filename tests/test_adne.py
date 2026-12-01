@@ -113,38 +113,52 @@ class SunlightTest(unittest.TestCase):
 
 class LifecycleTest(unittest.TestCase):
     def test_dormancy_archives_and_wake_restores(self):
+        from brainos.authority import Authority, Scope
         clock = FakeClock()
         s = Store(tmpdb("c.db"))
         b = Budgets(s, clock)
         bid = b.create("operator", {"ticks": 100000})
         sch = Scheduler(s, b, bid, "operator", clock)
-        lc = Lifecycle(s, sch, clock)
+        auth = Authority(s, clock)
+        lc = Lifecycle(s, sch, clock, authority=auth,
+                       principal="operator")
+
+        def tok(op):
+            return auth.issue(Scope("lifecycle", "m", "operator", op))
+
         c = Cell("m", 0.5, counter_step, state={"n": 41})
         sch.add_cell(c)
         clock.advance(0.5)
         sch.step()
         lc.assess("m", 10.0, 4.0, transfer_cost=1.0)  # net +5
-        lc.dorm("m")
+        lc.dorm("m", tok("dorm-cell"))
         self.assertNotIn("m", sch.cells)
         woken = lc.wake("m", lambda arch: Cell(
             arch["id"], 0.5, counter_step,
-            state=arch["snapshot"]["state"], params=arch["snapshot"]["params"]))
+            state=arch["snapshot"]["state"], params=arch["snapshot"]["params"]),
+            tok("wake-cell"))
         self.assertEqual(woken.state["n"], 42)
-        # retire requires prior dormancy archive
-        lc.dorm("m")
-        lc.retire("m")
+        # retire requires a currently dormant cell
+        lc.dorm("m", tok("dorm-cell"))
+        lc.retire("m", tok("retire-cell"))
         rec = s.get("cell", "m")
         self.assertEqual(rec["state"], "retired")
         s.close()
 
     def test_retire_without_dormancy_refused(self):
+        from brainos.authority import Authority, Scope
         s = Store(tmpdb("d.db"))
         b = Budgets(s)
         bid = b.create("operator", {"ticks": 100})
         sch = Scheduler(s, b, bid, "operator")
-        lc = Lifecycle(s, sch)
+        auth = Authority(s)
+        lc = Lifecycle(s, sch, authority=auth, principal="operator")
         with self.assertRaises(Refused):
-            lc.retire("ghost")
+            lc.retire("ghost", auth.issue(
+                Scope("lifecycle", "ghost", "operator", "retire-cell")))
+        # authority itself is mandatory: no unenforced mode
+        with self.assertRaises(Refused):
+            Lifecycle(s, sch)
         s.close()
 
 

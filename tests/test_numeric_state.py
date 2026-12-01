@@ -1,0 +1,227 @@
+"""Numerical-state regression suite: unknown vs diverged measurements.
+
+Failing-first contract for the cycle-247 crash-loop repair:
+- Unknown measurements (unevaluated nets, missing history) are None at
+  every persistence/serialization boundary, never float("inf").
+- Diverged candidates (non-finite held-probe losses) are rejected and
+  rolled back; the journal only ever carries finite values.
+- The trusted kernel keeps strict JSON (allow_nan=False) throughout.
+- QUAL seeds are never touched: all seeds here are >= 1001.
+
+Background: at cycle 247 a proposed edge's interface fit diverged,
+consult losses came out inf, and the engine's own strict-JSON journal
+rejected the event -- aborting run_cycle before the observatory ever
+saw a snapshot. Sanitizing display output alone cannot fix that: the
+guard must sit at candidate evaluation, and unknowns must be None
+at every boundary the observatory owns.
+"""
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "demo"))
+
+DEMO_SEED = 1001
+
+
+def tmpwork():
+    import observatory_server as O
+    tmp = Path(tempfile.mkdtemp(prefix="obs-test-"))
+    O.WORK = tmp
+    O.DB_PATH = tmp / "live.db"
+    O.CKPT_DIR = tmp / "checkpoints"
+    return O
+
+
+def make_forest(n_nets=3, seed=DEMO_SEED):
+    from brainos.authority import Authority
+    from brainos.forest import Forest
+    from brainos.resources import Budgets
+    from brainos.store import Store
+    store = Store(str(Path(tempfile.mkdtemp()) / "num.db"))
+    auth = Authority(store)
+    bud = Budgets(store)
+    bid = bud.create("operator", {"flops": 10 ** 9})
+    f = Forest(store, auth, bud, bid, "operator", seed=seed,
+               n_nets=n_nets, hidden=4, arm="F-E", edge_mode="learn")
+    return f, store
+
+
+def journal_bodies(store):
+    rows = store.db.execute(
+        "SELECT body FROM events ORDER BY seq").fetchall()
+    return [json.loads(b) for (b,) in rows]  # strict parse: no Infinity
+
+
+class DivergentCandidateTest(unittest.TestCase):
+    def test_extreme_probe_losses_rejected_without_crash(self):
+        """phase1 must reject (not journal, not crash on) non-finite
+        held-probe losses: restore the candidate, mark it dormant with
+        a finite reason, and let the cycle continue."""
+        f, store = make_forest()
+        train, probe = f.seasons.train_block("stationary", DEMO_SEED)
+        xs = [x for x, _ in probe]
+        # Finite predictions, astronomically large targets: squaring the
+        # residual overflows to inf inside consult_loss -- the same shape
+        # as the observed interface-fit divergence, via real engine math.
+        extreme = [(x, 1e308) for x in xs]
+        before = {e.id: e.snapshot() for e in f.edges.values()}
+        try:
+            f.phase1(train, extreme)  # must not raise
+        finally:
+            bodies = journal_bodies(store)  # strict journal must parse
+        for e in f.edges.values():
+            if e.id not in before:
+                continue
+            snap = before[e.id]
+            self.assertEqual(e.state, "dormant")
+            for k in ("a", "b", "w"):
+                self.assertTrue(math.isfinite(getattr(e, k)),
+                                f"{e.id}.{k} left non-finite")
+                self.assertEqual(getattr(e, k), snap[k])
+        kinds = [b["kind"] for b in bodies]
+        self.assertIn("edge-divergent", kinds)
+        store.close()
+
+    def test_consult_loss_finite_on_finite_inputs(self):
+        """Characterization: ordinary engine math stays finite."""
+        f, store = make_forest()
+        train, probe = f.seasons.train_block("stationary", DEMO_SEED)
+        f.phase1(train, probe)
+        for e in f.edges.values():
+            for v in e.evidence.values():
+                if v is not None:
+                    self.assertTrue(math.isfinite(v))
+        store.close()
+
+
+class UnknownBoundaryTest(unittest.TestCase):
+    def test_fresh_snapshot_serializes_with_unknown_mse(self):
+        """Unevaluated nets are unknown (None), never inf, on every
+        observatory response path."""
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=2, capacity=100000)
+        try:
+            snap = e._snapshot("stationary", [], {})
+            raw = json.dumps(snap)  # strict: must not raise
+            back = json.loads(raw)
+            for n in back["nets"]:
+                self.assertTrue(n["mse"] is None
+                                or math.isfinite(n["mse"]))
+        finally:
+            e.store.close()
+
+    def test_net_detail_unknowns_are_none(self):
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=2, capacity=100000)
+        try:
+            d = e.net_detail("n0")
+            json.dumps(d)
+            self.assertTrue(d["mse"] is None or math.isfinite(d["mse"]))
+        finally:
+            e.store.close()
+
+
+class LegacyCheckpointTest(unittest.TestCase):
+    def test_infinity_checkpoint_restores_and_serializes(self):
+        """A legacy checkpoint carrying bare Infinity tokens (written by
+        pre-sanitize code) must restore to unknowns, not crash."""
+        O = tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=2, capacity=100000)
+        try:
+            e.control("save", {"name": "legacy"})
+            p = O.CKPT_DIR / "legacy.json"
+            text = p.read_text(encoding="utf-8")
+            import re
+            poisoned, n = re.subn(r": -?\d+\.\d+", ": Infinity", text,
+                                  count=1)
+            self.assertEqual(n, 1)
+            p.write_text(poisoned, encoding="utf-8")
+            e.control("restore", {"name": "legacy"})
+            snap = e._snapshot("stationary", [], {})
+            json.dumps(snap)
+        finally:
+            e.store.close()
+
+
+class RestoreQuarantineTest(unittest.TestCase):
+    def test_nonfinite_weights_reinitialized_and_journaled(self):
+        """A checkpoint carrying null/NaN weights (sanitized fallout of
+        a past divergence) must not brick the next run: the destroyed
+        entity is deterministically re-initialized, everything else is
+        kept byte-for-byte, and the quarantine is journaled."""
+        O = tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=1000000)
+        try:
+            e.control("save", {"name": "q"})
+            p = O.CKPT_DIR / "q.json"
+            d = json.loads(p.read_text(encoding="utf-8"))
+            eid = sorted(d["edges"])[0]
+            d["edges"][eid]["a"] = None
+            d["edges"][eid]["b"] = float("nan")
+            p.write_text(json.dumps(d), encoding="utf-8")
+            kept = {nid: n.snapshot() for nid, n in
+                    ((n.id, n) for n in e.forest.nets)}
+            e.control("restore", {"name": "q"})
+            ed = e.forest.edges[eid]
+            for v in (ed.a, ed.b, ed.w):
+                self.assertTrue(isinstance(v, float) and math.isfinite(v))
+            self.assertEqual(ed.state, "dormant")
+            for n in e.forest.nets:
+                self.assertEqual(n.snapshot(), kept[n.id])
+            self.assertEqual(
+                e.gov_counts.get("operator-restore-quarantine"), 1)
+            json.dumps(e._snapshot("stationary", [], {}))
+            s = e.step_one()
+            json.dumps(s)
+        finally:
+            e.store.close()
+
+
+class StarvedBudgetTest(unittest.TestCase):
+    def test_exhaustion_skips_without_overspend(self):
+        """A starved population skips slots; the ledger never overspends
+        and every snapshot still serializes."""
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=3, capacity=50000)
+        try:
+            for _ in range(10):
+                e.step_one()
+            rec = e.store.get("budget", e.budget_id)
+            self.assertLessEqual(rec["spent"]["flops"], 50000)
+            json.dumps(e._snapshot("stationary", [], {}))
+        finally:
+            e.store.close()
+
+
+class RestartRecoveryTest(unittest.TestCase):
+    def test_save_restore_preserves_weights(self):
+        tmpwork()
+        from observatory_server import Engine
+        e = Engine(nets=2, capacity=1000000)
+        try:
+            for _ in range(3):
+                e.step_one()
+            expect = {n.id: n.snapshot() for n in e.forest.nets}
+            cyc = e.forest.cycle
+            e.control("save", {"name": "rr"})
+            for _ in range(2):
+                e.step_one()
+            e.control("restore", {"name": "rr"})
+            self.assertEqual(e.forest.cycle, cyc)
+            for n in e.forest.nets:
+                self.assertEqual(n.snapshot(), expect[n.id])
+        finally:
+            e.store.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

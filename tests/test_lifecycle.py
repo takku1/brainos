@@ -64,16 +64,28 @@ class DormTest(unittest.TestCase):
         s.close()
 
     def test_dorm_detaches_incident_edges(self):
-        from types import SimpleNamespace
         r = add(rig())
         s, sch, auth, lc, clock = r
         sch.add_cell(Cell("n", 0.5, counter_step))
-        e = SimpleNamespace(source="m", target="n")
-        sch.add_edge(e)
+
+        class FakeEdge:
+            def __init__(self):
+                self.source, self.target = "m", "n"
+                self.w = 0.5
+
+            def snapshot(self):
+                return {"w": self.w}
+
+        sch.add_edge(FakeEdge())
         lc.dorm("m", permit(auth, "m", "dorm-cell"))
         self.assertNotIn(("m", "n"), sch.edges)
         arch = s.get("archive", "m")
-        self.assertIn(["m", "n"], [list(k) for k in arch["edges"]])
+        keys = [e["key"] for e in arch["edges"]]
+        self.assertIn(["m", "n"], keys)
+        # full adapter state persisted, not just the key
+        snap = [e["snapshot"] for e in arch["edges"]
+                if e["key"] == ["m", "n"]][0]
+        self.assertEqual(snap, {"w": 0.5})
         s.close()
 
 
@@ -158,6 +170,87 @@ class RetireTest(unittest.TestCase):
         with self.assertRaises(Refused):
             lc.retire("m", permit(auth, "m", "dorm-cell"))
         s.close()
+
+
+class StrictnessTest(unittest.TestCase):
+    def _dorm_wake(self):
+        r = add(rig())
+        s, sch, auth, lc, clock = r
+        lc.dorm("m", permit(auth, "m", "dorm-cell"))
+        lc.wake("m", lambda arch: Cell(
+            arch["id"], 0.5, counter_step,
+            state=arch["snapshot"]["state"],
+            params=arch["snapshot"]["params"]), permit(auth, "m",
+                                                       "wake-cell"))
+        return r
+
+    def test_wake_rejects_active(self):
+        r = self._dorm_wake()
+        s, sch, auth, lc, clock = r
+        with self.assertRaises(Refused):
+            lc.wake("m", lambda arch: Cell("m", 0.5, counter_step),
+                    permit(auth, "m", "wake-cell"))
+        s.close()
+
+    def test_wake_rejects_retired(self):
+        r = self._dorm_wake()
+        s, sch, auth, lc, clock = r
+        lc.dorm("m", permit(auth, "m", "dorm-cell"))
+        lc.retire("m", permit(auth, "m", "retire-cell"))
+        with self.assertRaises(Refused):
+            lc.wake("m", lambda arch: Cell("m", 0.5, counter_step),
+                    permit(auth, "m", "wake-cell"))
+        s.close()
+
+    def test_authority_mandatory(self):
+        s = Store(tmpdb("l.db"))
+        sch = Scheduler(s, Budgets(s), "x", "operator")
+        with self.assertRaises(Refused):
+            Lifecycle(s, sch)
+        s.close()
+
+    def test_restart_restores_edges(self):
+        from brainos.edges import EdgeAdapter
+        import tempfile
+        from pathlib import Path
+        path = str(Path(tempfile.mkdtemp()) / "r.db")
+        s = Store(path)
+        sch = Scheduler(s, Budgets(s), "x", "operator")
+        auth = Authority(s)
+        lc = Lifecycle(s, sch, authority=auth, principal="operator")
+        sch.add_cell(Cell("m", 0.5, counter_step, state={"n": 1}))
+        sch.add_cell(Cell("n", 0.5, counter_step))
+        e = EdgeAdapter("m->n", "m", "n", seed=3)
+        e.w = 0.75
+        e.evidence = {"true": 0.1, "shuffled": 0.2, "baseline": 0.3}
+        sch.add_edge(e)
+        lc.dorm("m", permit(auth, "m", "dorm-cell"))
+        s.close()
+        # ---- simulated process restart: fresh objects, same store ----
+        s2 = Store(path)
+        sch2 = Scheduler(s2, Budgets(s2), "x", "operator")
+        auth2 = Authority(s2)
+        lc2 = Lifecycle(s2, sch2, authority=auth2, principal="operator")
+
+        def build_cell(arch):
+            return Cell(arch["id"], 0.5, counter_step,
+                        state=arch["snapshot"]["state"],
+                        params=arch["snapshot"]["params"])
+
+        def build_edge(key, snap):
+            edge = EdgeAdapter("%s->%s" % (key[0], key[1]),
+                               key[0], key[1])
+            edge.restore(snap)
+            return edge
+
+        woken = lc2.wake("m", build_cell,
+                         auth2.issue(Scope("lifecycle", "m", "operator",
+                                           "wake-cell")),
+                         edge_factory=build_edge)
+        self.assertEqual(woken.state, {"n": 1})
+        self.assertIn(("m", "n"), sch2.edges)
+        self.assertAlmostEqual(sch2.edges[("m", "n")].w, 0.75)
+        s2.close()
 
 
 class AssessTest(unittest.TestCase):

@@ -38,6 +38,7 @@ class EdgeAdapter:
         self.b = rng.uniform(-0.5, 0.5) if fixed else 0.0
         self.w = 0.0
         self.version = 0
+        self.dormant_streak = 0  # consecutive dormant verdicts
         self.state = "proposed"
         self.flops = 0
         self.sends = 0
@@ -50,14 +51,20 @@ class EdgeAdapter:
     def snapshot(self):
         return {"a": self.a, "b": self.b, "w": self.w,
                 "version": self.version, "state": self.state,
-                "flops": self.flops}
+                "flops": self.flops, "sends": self.sends,
+                "evidence": dict(self.evidence),
+                "dormant_streak": self.dormant_streak}
 
     def restore(self, snap):
         self.a, self.b, self.w = snap["a"], snap["b"], snap["w"]
         self.version, self.state = snap["version"], snap["state"]
+        self.dormant_streak = snap.get("dormant_streak", 0)
         # Conservation: rollback restores the mapping, never erases the
-        # flops spent training the rejected candidate.
+        # flops spent training the rejected candidate. Evidence is
+        # diagnostic, not model state: a rejected candidate's gate
+        # numbers must survive the rollback that rejects it.
         self.flops = max(self.flops, snap["flops"])
+        self.sends = max(self.sends, snap.get("sends", 0))
 
     def train_interface(self, f_vals, z_vals, targets, epochs, lr):
         """Fit (a, b, w) on residual loss with both endpoints frozen.
@@ -92,12 +99,21 @@ class EdgeAdapter:
         return loss
 
     def consult_loss(self, f_vals, z_vals, targets, shuffle=False):
-        """Held-probe loss with true vs shuffled messages. The gate."""
+        """Held-probe loss with true vs shuffled messages. The gate.
+
+        Overflow-safe by contract: squared residuals that exceed
+        float range yield +inf, never raise. The gate treats
+        non-finite as automatic rejection (see phase1's divergent
+        path), and the journal only ever carries finite values.
+        """
         n = len(targets)
         if shuffle:
             z_vals = list(reversed(z_vals))
         tot = 0.0
-        for f, z, t in zip(f_vals, z_vals, targets):
-            e = f + self.w * (self.a * z + self.b) - t
-            tot += e * e
+        try:
+            for f, z, t in zip(f_vals, z_vals, targets):
+                e = f + self.w * (self.a * z + self.b) - t
+                tot += e * e
+        except OverflowError:
+            return float("inf")
         return tot / max(1, n)

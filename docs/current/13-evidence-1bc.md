@@ -59,3 +59,21 @@ its own preregistration — not more routing variants.
 
 Per the prereg stop rule: FAIL reported, QUAL stays sealed. Original
 1B/1B-R reports preserved. No thresholds altered retrospectively.
+
+## Protocol deviations (recorded, not corrected retrospectively)
+
+- B2 logs per-net data seeds but the analysis does not test the
+  required history-distance vs specialization relationship.
+- B4 equalizes all groups to full inputs mid-run instead of rotating
+  mask assignments between groups.
+- B5 lacks an explicit common final training block across groups.
+- Output omits contextual deployment and stale-edge deltas.
+- Conditions execute different numbers of custom cycles (B2/B3/B5
+  run 2–3 blocks per cycle vs 1 in B1/B6); matched learning
+  opportunity is therefore approximate, not exact.
+- The F-E oracle was recomputed mid-analysis to include active
+  consult (matching 1B-R); F0 arms are unaffected.
+
+Verdict: completed developmental evidence with deviations, not
+exact preregistration compliance. Negative findings stand; effect
+sizes carry the above caveats.

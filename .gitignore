@@ -13,3 +13,4 @@ src/models/
 *.safetensors
 
 demo/.observatory/
+demo/.observatory-backup-*/

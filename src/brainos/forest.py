@@ -31,6 +31,8 @@ random projections (interface w still learns); F-P has no edges but
 wider nets as the capacity control.
 """
 import hashlib
+import math
+import re
 import time
 
 from .authority import Scope
@@ -41,13 +43,39 @@ from .seasons import Seasons
 from .valuation import GainPerCost
 
 __all__ = ["Forest", "run_arm", "edge_seed", "gate_decision",
-           "PROMOTE_MARGIN_REL", "PROMOTE_MARGIN_ABS"]
+           "PROMOTE_MARGIN_REL", "PROMOTE_MARGIN_ABS",
+           "DISCOVERY_PER_CYCLE", "RETIRE_STREAK"]
+
+# Dynamic discovery bounds (E2): at most this many new pairs proposed
+# per cycle; a candidate retired after this many consecutive dormant
+# verdicts. Discovery has no separate budget: each candidate pays the
+# same reserve-then-charge price as any other edge candidate.
+DISCOVERY_PER_CYCLE = 4
+RETIRE_STREAK = 3
 
 # Promotion margins (declared resource/evidence price of a new edge):
 # the candidate must beat the no-edge baseline AND the shuffled
 # control by at least 1% relative and 1e-9 absolute MSE.
 PROMOTE_MARGIN_REL = 0.01
 PROMOTE_MARGIN_ABS = 1e-9
+
+
+def _safe_mse(f_vals, targets):
+    """Mean squared error that cannot raise on overflow.
+
+    Squared residuals beyond float range yield +inf, which the gate
+    treats as automatic rejection on the divergent path (see
+    _diverged). The journal only ever carries finite values.
+    """
+    tot = 0.0
+    n = len(targets)
+    try:
+        for f, t in zip(f_vals, targets):
+            d = f - t
+            tot += d * d
+    except OverflowError:
+        return float("inf")
+    return tot / max(1, n)
 
 
 def edge_seed(seed, edge_id):
@@ -59,6 +87,16 @@ def edge_seed(seed, edge_id):
     """
     return int(hashlib.sha256(("%s:%s" % (seed, edge_id)).encode())
                .hexdigest(), 16) % (2 ** 31)
+
+
+def _diverged(*vals):
+    """True when any present measurement is non-finite.
+
+    None means 'no control' (e.g. a missing stale probe) -- unknown,
+    not divergence. inf/nan mean the candidate fit blew up: reject it,
+    roll it back, and journal a finite verdict, never the raw values.
+    """
+    return any(v is not None and not math.isfinite(v) for v in vals)
 
 
 def gate_decision(base, true, shuf, stale=None):
@@ -117,7 +155,15 @@ class Forest:
                      for i in range(n_nets)]
         self.by_id = {n.id: n for n in self.nets}
         self.edges = {}
-        if edge_mode != "none":
+        # FIXED_GRAPH is an experimental baseline, not an architectural
+        # restriction: "dynamic" mode starts empty and discovers pairs.
+        self._retired = set()
+        self._discovery = []
+        if edge_mode == "dynamic":
+            ids = [n.id for n in self.nets]
+            self._discovery = sorted(
+                "e%s->%s" % (a, b) for a in ids for b in ids if a != b)
+        elif edge_mode != "none":
             for j, srcs in FIXED_GRAPH(n_nets).items():
                 for s in srcs:
                     eid = "e%s->%s" % (self.nets[s].id, self.nets[j].id)
@@ -225,6 +271,46 @@ class Forest:
         return self.authority.issue(
             Scope("lifecycle", target, self.principal, op), ttl=600)
 
+    # -- topology state machine (E2) --------------------------------
+    def _to_active(self, e):
+        e.state = "active"
+        e.dormant_streak = 0
+
+    def _to_dormant(self, e, snap=None):
+        if snap is not None:
+            e.restore(snap)
+        e.state = "dormant"
+        e.version += 1
+        e.dormant_streak += 1
+        if (self.edge_mode == "dynamic"
+                and e.dormant_streak >= RETIRE_STREAK
+                and e.id not in self._retired):
+            e.state = "retired"
+            self._retired.add(e.id)
+            self._journal("edge-retired", edge=e.id,
+                          streak=e.dormant_streak)
+            return "retired"
+        return "dormant"
+
+    def _propose_new(self):
+        """Propose up to DISCOVERY_PER_CYCLE untried pairs (E2).
+
+        Redirect is retire-then-propose, not a separate operation:
+        retired ids are never re-proposed. Each candidate pays the
+        standard reserve-then-charge price in the loop below.
+        """
+        made = 0
+        while self._discovery and made < DISCOVERY_PER_CYCLE:
+            eid = self._discovery.pop(0)
+            if eid in self.edges or eid in self._retired:
+                continue
+            m = re.match(r"e(.+)->(.+)", eid)
+            src, tgt = m.group(1), m.group(2)
+            self.edges[eid] = EdgeAdapter(
+                eid, src, tgt, seed=edge_seed(self.cycle, eid))
+            self._journal("edge-proposed", edge=eid)
+            made += 1
+
     def _journal(self, event, **fields):
         with self.store.transaction():
             for n in self.nets:
@@ -241,6 +327,8 @@ class Forest:
     def phase1(self, train, probe):
         if self.edge_mode == "none":
             return
+        if self.edge_mode == "dynamic":
+            self._propose_new()
         xs = [x for x, _ in train]
         ts = [t for _, t in train]
         pxs = [x for x, _ in probe]
@@ -271,8 +359,7 @@ class Forest:
                 e.train_interface(f_tr, z_tr, ts, epochs=5, lr=0.05)
                 f_pr = [tgt.predict(x) for x in pxs]
                 z_pr = [src.predict(x) for x in pxs]
-                base = (sum((f - t) ** 2 for f, t in zip(f_pr, pts))
-                        / len(pts))
+                base = _safe_mse(f_pr, pts)
                 true = e.consult_loss(f_pr, z_pr, pts)
                 shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
                 stale = None
@@ -282,6 +369,22 @@ class Forest:
                         stale = e.consult_loss(f_pr, old, pts)
                 e.evidence = {"true": true, "shuffled": shuf,
                               "baseline": base, "stale": stale}
+                if _diverged(base, true, shuf, stale):
+                    # The interface fit blew up: non-finite held-probe
+                    # evidence. Roll the candidate back, keep it dormant,
+                    # and journal a finite divergent verdict -- never the
+                    # raw inf/nan, never a promotion on unmeasurable
+                    # evidence. The reserved work really ran, so the
+                    # finally below still charges it; the cycle advances
+                    # instead of crash-looping on the same data.
+                    self._to_dormant(e, snap)
+                    # Evidence itself diverged: replace it with a finite
+                    # marker so no later journal snapshot can carry
+                    # non-finite values into the strict-JSON store.
+                    e.evidence = {"diverged": True}
+                    self._journal("edge-divergent", edge=e.id,
+                                  reason="non-finite-held-probe-loss")
+                    continue
             finally:
                 # Completed work is charged even when the candidate is
                 # rejected; the reservation is atomic (charge-or-release).
@@ -296,8 +399,7 @@ class Forest:
                         self.budgets.release(hold)
                     except Refused:
                         pass
-                    e.restore(snap)
-                    e.state = "dormant"
+                    self._to_dormant(e, snap)
                     self._journal("edge-skipped-budget", edge=e.id,
                                   reason="charge-refused")
                     continue
@@ -313,14 +415,12 @@ class Forest:
                 tok = self._permit(e.id, "promote-edge")
                 self.authority.check(tok, self.principal, "lifecycle",
                                      e.id, "promote-edge")
-                e.state = "active"
+                self._to_active(e)
                 self._journal("edge-promoted", edge=e.id, true=true,
                               shuffled=shuf, baseline=base, stale=stale,
                               reason=reason)
             else:
-                e.restore(snap)
-                e.state = "dormant"
-                e.version = snap["version"] + 1
+                self._to_dormant(e, snap)
                 self._journal("edge-dormant", edge=e.id, true=true,
                               shuffled=shuf, baseline=base, stale=stale)
 
@@ -341,8 +441,7 @@ class Forest:
         try:
             f_pr = [tgt.predict(x) for x in pxs]
             z_pr = [src.predict(x) for x in pxs]
-            base = (sum((f - t) ** 2 for f, t in zip(f_pr, pts))
-                    / max(1, len(pts)))
+            base = _safe_mse(f_pr, pts)
             true = e.consult_loss(f_pr, z_pr, pts)
             shuf = e.consult_loss(f_pr, z_pr, pts, shuffle=True)
             stale = None
@@ -352,6 +451,19 @@ class Forest:
                     stale = e.consult_loss(f_pr, old, pts)
             e.evidence = {"true": true, "shuffled": shuf,
                           "baseline": base, "stale": stale}
+            if _diverged(base, true, shuf, stale):
+                # Revalidation hit non-finite evidence: end the license
+                # to consult (same demote path as a failed gate) and say
+                # so with a finite verdict. No training happened, so
+                # there is nothing to roll back.
+                tok = self._permit(e.id, "demote-edge")
+                self.authority.check(tok, self.principal, "lifecycle", e.id,
+                                     "demote-edge")
+                self._to_dormant(e)
+                e.evidence = {"diverged": True}
+                self._journal("edge-divergent", edge=e.id,
+                              reason="non-finite-revalidation-loss")
+                return
             self._stale.setdefault(e.id, []).append(z_pr)
             self._stale[e.id] = self._stale[e.id][-2:]
         finally:
@@ -369,6 +481,7 @@ class Forest:
                 return
         if self.edge_mode == "fixed" or gate_decision(base, true, shuf,
                                                       stale):
+            self._to_active(e)
             self._journal("edge-retained", edge=e.id, true=true,
                           shuffled=shuf, baseline=base, stale=stale,
                           reason="fixed-control" if self.edge_mode
@@ -377,8 +490,7 @@ class Forest:
         tok = self._permit(e.id, "demote-edge")
         self.authority.check(tok, self.principal, "lifecycle", e.id,
                              "demote-edge")
-        e.state = "dormant"
-        e.version += 1
+        self._to_dormant(e)
         self._journal("edge-demoted", edge=e.id, true=true,
                       shuffled=shuf, baseline=base, stale=stale)
 
@@ -390,7 +502,10 @@ class Forest:
         False when no training happened (budget refused): the caller
         must leave starvation/allocation state untouched. Completed
         work is charged even when the candidate is rejected; model
-        rollback never erases the expenditure counters.
+        rollback never erases the expenditure counters. A candidate
+        whose held-probe evidence is non-finite is rolled back and
+        reported with zero delta: the work ran and stays charged, but
+        nothing usable was learned from it.
         """
         xs = [x for x, _ in train]
         contrib = self._contrib(net, xs)
@@ -420,6 +535,15 @@ class Forest:
                               reason="charge-refused")
                 return 0.0, False, False
         after = self._eval_consult(net, probe)
+        if (not isinstance(before, float) or not isinstance(after, float)
+                or not math.isfinite(before) or not math.isfinite(after)):
+            # Non-finite probe evidence (diverged weights or targets):
+            # roll the candidate back. Nothing usable was learned, so
+            # allocation state stays untouched; the work stays charged.
+            net.restore(snap)
+            self._journal("slot-divergent", net=net.id,
+                          reason="non-finite-held-probe-loss")
+            return 0.0, False, True
         improved = after < before
         young = net.experience < 3 * len(train) * self.epochs
         if improved or (young and self.arm in ("F0", "F-E")):
@@ -484,34 +608,46 @@ class Forest:
         self.cycle += 1
 
     def consider_growth(self, train, probe):
-        """Evidence-gated capacity growth. A net earns new units only
-        with sustained positive gain per flop, a funded reservation,
-        an operation-bound permit, and a probe win after growing.
-        Failed growth restores size (counters conserved)."""
+        """Evidence-gated capacity growth with a matched train-only
+        control. A net earns new units only with sustained positive
+        gain per flop, a funded reservation, an operation-bound
+        permit, AND a probe win over BOTH the pre-growth weights and
+        a train-only control that received the same flop allowance
+        (extra epochs at unchanged width). Additional training alone
+        must never justify capacity. Failed growth restores size
+        (counters conserved); a winning control keeps its weights.
+        """
         for net in self.nets:
             exp = self.gains.expected(net.id)
             if exp is None or exp <= 0:
                 continue
             if self.gains.samples.get(net.id, 0) < self.growth_min_samples:
                 continue
-            # Declared price: two trial epochs at post-growth width,
-            # so the ledger covers the counter increments the trial
-            # causes even when growth is rolled back.
-            new_params = (net.n_params()
+            old_params = net.n_params()
+            new_params = (old_params
                           + self.growth_units * (net.n_in + 2))
-            price = {"flops": int(2 * max(1, len(train)) * new_params)}
+            ctrl_epochs = max(1, round(2 * new_params / old_params))
+            price = {"flops": int(
+                (2 * new_params + ctrl_epochs * old_params)
+                * max(1, len(train)))}
             try:
                 hold = self.budgets.hold(self.budget_id, self.principal,
                                          price)
             except Refused:
                 self._journal("growth-skipped-budget", net=net.id)
                 continue
-            snap = net.snapshot()
+            snap0 = net.snapshot()
             before = self._eval_consult(net, probe)
+            # Candidate A: grow, then train the expanded net.
             net.grow(self.growth_units,
                      seed=edge_seed(self.cycle, net.id))
             net.train(train, 2, self.lr)
-            after = self._eval_consult(net, probe)
+            after_grow = self._eval_consult(net, probe)
+            snap_grown = net.snapshot()
+            # Candidate B: equal-compute train-only control.
+            net.restore(snap0)
+            net.train(train, ctrl_epochs, self.lr)
+            after_ctrl = self._eval_consult(net, probe)
             try:
                 self.budgets.charge(hold, price)
                 self._journal("spent", what="cell-growth",
@@ -521,21 +657,26 @@ class Forest:
                     self.budgets.release(hold)
                 except Refused:
                     pass
-                net.restore(snap)
+                net.restore(snap0)
                 self._journal("growth-skipped-budget", net=net.id,
                               reason="charge-refused")
                 continue
-            if after < before:
+            if after_grow < before and after_grow < after_ctrl:
+                net.restore(snap_grown)
                 tok = self._permit(net.id, "grow-cell")
                 self.authority.check(tok, self.principal, "lifecycle",
                                      net.id, "grow-cell")
                 self._journal("grown", net=net.id, before=before,
-                              after=after,
+                              after=after_grow, control=after_ctrl,
                               hidden=net.n_hidden)
+            elif after_ctrl < before:
+                self._journal("growth-control-kept", net=net.id,
+                              before=before, after=after_ctrl,
+                              grown=after_grow)
             else:
-                net.restore(snap)
+                net.restore(snap0)
                 self._journal("growth-held", net=net.id, before=before,
-                              after=after)
+                              grown=after_grow, control=after_ctrl)
 
     # -- label-blind deployment routing --------------------------------
     def deploy_choice(self, regime=None):
@@ -570,10 +711,21 @@ class Forest:
         se = 0.0
         oracle_infer = 0
         for x, t in qual:
-            se += min((n.predict(x)
-                       + sum(e.w * e.message(self.by_id[e.source].predict(x))
-                             for e in self._active_in(n.id)) - t) ** 2
-                      for n in self.nets)
+            # Overflow-safe per-sample min: an unmeasurable candidate
+            # contributes +inf and loses, instead of aborting emergence.
+            best_err = float("inf")
+            for n in self.nets:
+                try:
+                    d = (n.predict(x)
+                         + sum(e.w * e.message(
+                             self.by_id[e.source].predict(x))
+                             for e in self._active_in(n.id)) - t)
+                    err = d * d
+                except OverflowError:
+                    err = float("inf")
+                if err < best_err:
+                    best_err = err
+            se += best_err
         for e in self.edges.values():
             if e.state == "active":
                 oracle_infer += (len(qual)

@@ -20,6 +20,7 @@ Usage (from repo root):
 """
 import argparse
 import json
+import math
 import queue
 import sqlite3
 import sys
@@ -34,7 +35,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from brainos.authority import Authority  # noqa: E402
 from brainos.complement import (complementarity_index, error_report,  # noqa: E402
                                 pearson)
-from brainos.forest import Forest  # noqa: E402
+from brainos.edges import EdgeAdapter  # noqa: E402
+from brainos.nets import TinyNet  # noqa: E402
+from brainos.forest import Forest, edge_seed  # noqa: E402
 from brainos.resources import Budgets  # noqa: E402
 from brainos.seasons import QUAL_SEEDS, REGIMES, SCHEDULE  # noqa: E402
 from brainos.store import Store  # noqa: E402
@@ -67,6 +70,39 @@ def _clean(o):
     if isinstance(o, (list, tuple)):
         return [_clean(v) for v in o]
     return o
+
+
+def _finite_or_none(v):
+    """Boundary mapping: the engine's inf sentinel for 'unevaluated'
+    must never reach JSON or the browser. Finite stays, everything
+    else becomes explicit unknown (None)."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)) and math.isfinite(v):
+        return v
+    return None
+
+
+def _num(v, default=0.0):
+    """Restore helper: coerce to finite float, falling back to default.
+    Keeps engine-internal sentinels (e.g. inf probe) out of restored
+    state confusion -- the boundary mapper turns them into None."""
+    if isinstance(v, bool):
+        return default
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return default
+    return f if math.isfinite(f) else default
+
+
+def _int(v, default=0):
+    if isinstance(v, bool):
+        return default
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return default
 
 
 class Engine:
@@ -274,15 +310,17 @@ class Engine:
                               "sends": e.sends, "w": e.w}
         prev = self.last_visit.get(regime)
         cur = {n.id: solo[n.id] for n in f.nets}
-        retention = ({nid: prev[nid] - cur[nid] for nid in cur}
+        retention = ({nid: _finite_or_none(prev[nid] - cur[nid])
+                      for nid in cur if prev.get(nid) is not None}
                      if prev else {})
         self.last_visit[regime] = cur
         spent = sum(n.flops for n in f.nets) + sum(
             e.flops for e in f.edges.values())
         cum_gain = sum(f.gains.total_gain.values())
         return {
-            "competence": {n.id: {r: f.regime_probe.get(r, {}).get(n.id)
-                                  for r in SCHEDULE} for n in f.nets},
+            "competence": {n.id: {
+                r: _finite_or_none(f.regime_probe.get(r, {}).get(n.id))
+                for r in SCHEDULE} for n in f.nets},
             "collective": {"deploy": deploy, "deploy_ctx": deploy_ctx,
                             "best_solo": best_solo,
                             "oracle_bound_diagnostic": oracle,
@@ -392,7 +430,8 @@ class Engine:
             nets.append({
                 "id": n.id, "params": n.n_params(), "flops": n.flops,
                 "experience": n.experience, "gains": n.gains(),
-                "mse": f.probe[n.id], "rho": f.rho[n.id],
+                "mse": _finite_or_none(f.probe[n.id]),
+                "rho": _finite_or_none(f.rho[n.id]),
                 "slots": f.slot_counts[n.id],
                 "trained": n.id in trained,
                 "idle_cycles": idle,
@@ -418,7 +457,7 @@ class Engine:
         promoted = sum(1 for r in events if r.get("kind") == "promoted")
         rejected = sum(1 for r in events if r.get("kind") == "held")
         held_n = sum(1 for r in events if r.get("kind") == "budget-held")
-        mses = [n["mse"] for n in nets]
+        mses = [n["mse"] for n in nets if n["mse"] is not None]
         gains_all = [g for n in nets for g in n["gains"]]
         mean_g = sum(gains_all) / max(1, len(gains_all))
         diversity = sum((g - mean_g) ** 2 for g in gains_all) / max(1, len(gains_all))
@@ -433,8 +472,8 @@ class Engine:
         except Exception:
             budget_train, budget_measure = 0, 0
         metrics = {
-            "avg_mse": sum(mses) / len(mses),
-            "best_mse": min(mses),
+            "avg_mse": (sum(mses) / len(mses)) if mses else None,
+            "best_mse": min(mses) if mses else None,
             "active_edges": sum(1 for e in edges if e["state"] == "active"),
             "deliveries": sum(deliveries.values()),
             "promoted": promoted, "rejected": rejected,
@@ -497,7 +536,7 @@ class Engine:
                         "cap": self.reserve_cap},
                 "events": events, "trained": trained, "strip": strip,
                 "history": list(self.history),
-                "science": self.science,
+                "science": _clean(self.science),
                 "science_cycle": getattr(self, "science_cycle", None),
                 "science_defs": self.DEFS,
                 "competence_history": list(self.competence_history),
@@ -605,6 +644,7 @@ class Engine:
         f = self.forest
         data = {"init": self._init_record(), "cycle": f.cycle,
                 "capacity": self.capacity, "spent_base": self.spent_base,
+                "edge_mode": f.edge_mode,
                 "measure_bid": f.measure_bid,
                 "measure_flops": f.measure_flops,
                 "regime_probe": f.regime_probe,
@@ -650,32 +690,45 @@ class Engine:
                        self.seed_start, fresh_store=False,
                        measure_bid=data.get("measure_bid"))
         f = self.forest
-        f.measure_flops = int(data.get("measure_flops", 0))
-        f.regime_probe = {k: {nk: float(nv) for nk, nv in v.items()}
-                          for k, v in data.get("regime_probe", {}).items()}
-        f._regime_counts = {k: int(v)
+        f.measure_flops = _int(data.get("measure_flops", 0))
+        f.regime_probe = {
+            k: {nk: _num(nv, float("inf")) for nk, nv in v.items()}
+            for k, v in data.get("regime_probe", {}).items()}
+        f._regime_counts = {k: _int(v)
                             for k, v in data.get("regime_counts", {}).items()}
-        f._stale = data.get("stale", {})
-        g = data.get("gains", {})
-        f.gains.total_gain = {k: float(v)
+        f._stale = data.get("stale", {}) or {}
+        g = data.get("gains", {}) or {}
+        f.gains.total_gain = {k: _num(v)
                               for k, v in g.get("total_gain", {}).items()}
-        f.gains.total_cost = {k: float(v)
+        f.gains.total_cost = {k: _num(v)
                               for k, v in g.get("total_cost", {}).items()}
-        f.gains.samples = {k: int(v)
+        f.gains.samples = {k: _int(v)
                            for k, v in g.get("samples", {}).items()}
+        nets_data = data.get("nets", {}) or {}
         for n in f.nets:
-            n.restore(data["nets"][n.id])
-        for eid, ed in data["edges"].items():
+            if n.id in nets_data:
+                n.restore(nets_data[n.id])
+        edges_data = data.get("edges", {}) or {}
+        for eid, ed in edges_data.items():
+            if eid not in f.edges:
+                continue
             e = f.edges[eid]
-            e.restore(ed["snap"])
-            e.state, e.a, e.b = ed["state"], ed["a"], ed["b"]
-            e.w, e.version, e.sends = ed["w"], ed["version"], ed["sends"]
-            e.flops, e.evidence = ed["flops"], ed["evidence"]
-        f.rho = {k: float(v) for k, v in data["rho"].items()}
-        f.last_trained = {k: int(v) for k, v in data["last_trained"].items()}
-        f.slot_counts = {k: int(v) for k, v in data["slot_counts"].items()}
-        f.probe = {k: float(v) for k, v in data["probe"].items()}
-        f.cycle = int(data["cycle"])
+            e.restore(ed.get("snap", {}) or {})
+            e.state = ed.get("state", "dormant")
+            e.a, e.b = ed.get("a"), ed.get("b")
+            e.w, e.version, e.sends = (_num(ed.get("w")),
+                                       _int(ed.get("version")),
+                                       _int(ed.get("sends")))
+            e.flops = _int(ed.get("flops"))
+            e.evidence = ed.get("evidence", {}) or {}
+        f.rho = {k: _num(v) for k, v in data["rho"].items()}
+        f.last_trained = {k: _int(v, -10)
+                          for k, v in data["last_trained"].items()}
+        f.slot_counts = {k: _int(v)
+                         for k, v in data["slot_counts"].items()}
+        f.probe = {k: _num(v, float("inf"))
+                   for k, v in data["probe"].items()}
+        f.cycle = _int(data.get("cycle", 0))
         self.spent_base = int(data.get("spent_base", 0))
         self.pinned = data.get("pinned")
         sun = data.get("sun", {})
@@ -699,8 +752,61 @@ class Engine:
         self.history = data.get("history", [])
         self.manifest = data.get("manifest", {"init": init, "cycles": [],
                                               "interventions": []})
+        # Quarantine runs last: it bumps gov_counts, which the rebuild
+        # above would otherwise overwrite.
+        self._quarantine(f, data)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
+
+    def _quarantine(self, f, data):
+        """Re-initialize entities whose restored weights are non-finite.
+
+        A diverged candidate can poison a checkpoint before the engine
+        guard existed (or before it could run): NaN/inf/None weights
+        would crash every future journal write. Destroyed params carry
+        no information, so quarantine replaces exactly those entities
+        with their deterministic day-zero state (same seeds as
+        construction) and journals the list. Everything recoverable is
+        kept; nothing is silently fabricated.
+        """
+        def _all_finite(vals):
+            return all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       and math.isfinite(v) for v in vals)
+
+        quarantined = []
+        init = data.get("init", {}) or {}
+        seed = init.get("seed_start", self.seed_start)
+        hidden = init.get("hidden", self.hidden)
+        edge_mode = data.get("edge_mode", f.edge_mode)
+        for i, n in enumerate(f.nets):
+            s = n.snapshot()
+            flat = ([v for row in s["w1"] for v in row] + list(s["b1"])
+                    + list(s["w2"]) + [s["b2"]] + list(s["mask"]))
+            if not _all_finite(flat):
+                fresh = TinyNet(n.id, 4, hidden, seed * 100 + i)
+                n.restore(fresh.snapshot())
+                quarantined.append(n.id)
+        for eid, e in f.edges.items():
+            if not _all_finite([e.a, e.b, e.w]):
+                fresh = EdgeAdapter(eid, e.source, e.target,
+                                    seed=edge_seed(seed, eid),
+                                    fixed=(edge_mode == "fixed"))
+                snap = fresh.snapshot()
+                e.restore(snap)
+                e.a, e.b, e.w = snap["a"], snap["b"], snap["w"]
+                e.state = "dormant"
+                quarantined.append(eid)
+        if quarantined:
+            with self.store.transaction():
+                self.store.event("operator-restore-quarantine",
+                                 cycle=f.cycle, entities=quarantined,
+                                 reason="non-finite-weights-in-checkpoint")
+            # Counted here, not via the journal tail: restore resets
+            # last_seq past this event, so the incremental tail reader
+            # would never see it (and must not double-count it later).
+            self.gov_counts["operator-restore-quarantine"] = \
+                self.gov_counts.get("operator-restore-quarantine", 0) + 1
+        return quarantined
 
     def _replay(self, depth):
         """Rebuild from the manifest init and deterministically re-execute
@@ -779,18 +885,22 @@ class Engine:
             mse_series = [h["mse"].get(net_id)
                           for h in self.history[-HISTORY_CAP:]]
             return {"id": net.id, "params": net.n_params(),
+                    "cycle": f.cycle,
                     "flops": net.flops, "experience": net.experience,
                     "gains": net.gains(), "mask": list(net.mask),
                     "w1": [list(r) for r in net.w1], "b1": list(net.b1),
-                    "w2": list(net.w2), "b2": net.b2, "mse": f.probe[net.id],
-                    "rho": f.rho[net.id], "samples": samples,
+                    "w2": list(net.w2), "b2": net.b2,
+                    "mse": _finite_or_none(f.probe[net.id]),
+                    "rho": _finite_or_none(f.rho[net.id]),
+                    "samples": samples,
                     "in_messages": in_messages, "param_delta": delta,
                     "status": self.net_status.get(net_id, "unknown"),
                     "skips": self.skip_tally.get(net_id, 0),
                     "idle_cycles": f.cycle - f.last_trained[net_id],
                     "slots": f.slot_counts[net_id],
                     "regime_history": {
-                        r: f.regime_probe.get(r, {}).get(net_id)
+                        r: _finite_or_none(
+                            f.regime_probe.get(r, {}).get(net_id))
                         for r in f.seasons.schedule()},
                     "mse_series": mse_series}
 
@@ -930,7 +1040,9 @@ def run_loop(engine):
             try:
                 engine.step_one()
             except Exception as exc:  # noqa: BLE001 — breaker below
+                import traceback
                 print("step failed:", exc, file=sys.stderr)
+                traceback.print_exc()
                 engine.fail_streak += 1
                 if engine.fail_streak == 5:
                     engine.fault = {"message": str(exc)[:200],

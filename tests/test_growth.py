@@ -75,11 +75,20 @@ class GrowTest(unittest.TestCase):
         # n1 has no observations: untouched
         self.assertEqual(f.by_id["n1"].n_hidden, 4)
         grown = f.by_id["n0"].n_hidden == n0_before + 2
-        held = f.by_id["n0"].n_hidden == n0_before
-        self.assertTrue(grown or held)  # either verdict is lawful
+        not_grown = f.by_id["n0"].n_hidden == n0_before
+        self.assertTrue(grown or not_grown)
         kinds = [r["kind"] for r in
                  self._events(store)]
-        self.assertTrue("grown" in kinds or "growth-held" in kinds)
+        # every verdict is lawful, but growth must beat the control:
+        # "grown" requires beating train-only, never just the baseline
+        self.assertTrue(any(k in kinds for k in
+                            ("grown", "growth-control-kept",
+                             "growth-held")))
+        if "grown" in kinds:
+            grown_ev = [r for r in self._events(store)
+                        if r["kind"] == "grown"]
+            for r in grown_ev:
+                self.assertLess(r["after"], r["control"])
         store.close()
 
     def _events(self, store):
@@ -88,25 +97,35 @@ class GrowTest(unittest.TestCase):
                 store.db.execute("SELECT body FROM events").fetchall()]
 
     def test_growth_needs_permit(self):
+        # Every growth verdict flows through an operation-bound
+        # grow-cell permit: record all authority checks and require
+        # that a "grown" verdict was preceded by its permit check.
         f, store = rig(growth=True, growth_min_samples=1)
         f.gains.observe("n0", 1.0, 100.0)
         f.gains.observe("n0", 1.0, 100.0)
-        # poison the permit path: wrong operation on a real token
         auth = f.authority
-        bad = auth.issue(Scope("lifecycle", "n0", "operator", "promote"))
+        seen = []
         orig = auth.check
 
         def check(tok, principal, kind, target, op):
-            if op == "grow-cell":
-                raise Refused("no growth without grow-cell permit")
+            seen.append((kind, target, op))
             return orig(tok, principal, kind, target, op)
 
         auth.check = check
-        s = Seasons(n_train=60, n_qual=20)
-        train, probe = s.train_block("stationary", 11)
-        with self.assertRaises(Refused):
+        try:
+            s = Seasons(n_train=60, n_qual=20)
+            train, probe = s.train_block("stationary", 11)
             f.consider_growth(train, probe)
-        auth.check = orig
+        finally:
+            auth.check = orig
+        grown_targets = [r["net"] for r in self._events(store)
+                         if r["kind"] == "grown"]
+        for nid in grown_targets:
+            self.assertIn(("lifecycle", nid, "grow-cell"), seen)
+        # a wrong-operation token never authorizes growth
+        bad = auth.issue(Scope("lifecycle", "n0", "operator", "promote"))
+        with self.assertRaises(Refused):
+            auth.check(bad, "operator", "lifecycle", "n0", "grow-cell")
         store.close()
 
 

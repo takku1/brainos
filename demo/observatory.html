@@ -248,9 +248,17 @@ const stColor={learning:C.mint,"skipped-budget":C.amber,starving:C.amber,consult
 let inMsg="",pDelta="",regHist="";
 if(d){
 const si=cellSample%d.samples.length;
+// Edge states evolve every cycle while the detail is fetched on
+// demand: the live snapshot is the authority on state. A cached
+// "active" that has since demoted is shown as demoted (stale), so
+// this panel can never contradict RELATIONSHIPS below.
+const live={};s.edges.forEach(e=>{if(e.target===n.id)live[e.source]=e.state;});
 inMsg=`<h3>INCOMING MESSAGES (sample ${si}: y=f(x)+Σc)</h3>`+(d.in_messages.length?d.in_messages.map(m=>{
-const c=m.per_sample[si].c,tot=d.samples[si].y+m.per_sample.reduce((a,p)=>a+(m.state==="active"?p.c:0),0);
-return `<div class="kv"><span>${m.source.toUpperCase()} → ${m.state}</span><b>${m.state==="active"?`w=${m.w.toFixed(3)} c=${c>=0?"+":""}${c.toFixed(3)} (${(100*c/(tot||1)).toFixed(0)}% of y=${tot.toFixed(2)})`:`no contribution (edge ${m.state})`}</b></div>`;}).join(""):"<p class='note'>no incoming edges</p>");
+const ls=live[m.source],stale=ls&&ls!==m.state;
+const st=ls||m.state;
+const c=m.per_sample[si].c,tot=d.samples[si].y+m.per_sample.reduce((a,p)=>a+(st==="active"?p.c:0),0);
+return `<div class="kv"><span>${m.source.toUpperCase()} → ${st}${stale?" (was "+m.state+" @cycle "+d.cycle+")":""}</span><b>${st==="active"?`w=${m.w.toFixed(3)} c=${c>=0?"+":""}${c.toFixed(3)} (${(100*c/(tot||1)).toFixed(0)}% of y=${tot.toFixed(2)})`:`no contribution (edge ${st})`}</b></div>`;}).join(""):"<p class='note'>no incoming edges</p>");
+if(d.cycle!=null&&d.cycle!==s.cycle)inMsg+=`<p class="note">detail as of cycle ${d.cycle}; snapshot is cycle ${s.cycle} — states above follow the snapshot.</p>`;
 if(d.param_delta){const p=d.param_delta;
 pDelta=`<h3>SINCE LAST CYCLE</h3><div class="kv"><span>‖Δweights‖</span><b>${p.w.toExponential(2)}</b></div><div class="kv"><span>mask Δ₁</span><b>${p.mask_l1.toFixed(4)}</b></div><div class="kv"><span>flops / experience</span><b>+${fmt(p.flops)} / +${fmt(p.experience)}</b></div>`;}
 else pDelta=`<h3>SINCE LAST CYCLE</h3><p class="note">no previous snapshot yet — watch one more cycle.</p>`;
@@ -314,16 +322,21 @@ tlx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);tlx.clearRect(0,0,r.
 const H=s.history,pad=6,W=r.width;
 function series(key,fn){const v=H.map(fn).filter(isFinite);
 const lo=Math.min(...v,0),hi=Math.max(...v,1e-9);
-return H.map(h=>{const x=pad+(W-2*pad)*(h.cycle-H[0].cycle)/Math.max(1,H[H.length-1].cycle-H[0].cycle);
-return [x,104-(100)*(fn(h)-lo)/Math.max(1e-9,hi-lo)];});}
+// Each series carries its OWN scale (lo–hi below): overlaid curves
+// share the panel but never a unit. A flat line means a narrow
+// range, not a small value — read the range.
+return {pts:H.map(h=>{const x=pad+(W-2*pad)*(h.cycle-H[0].cycle)/Math.max(1,H[H.length-1].cycle-H[0].cycle);
+return [x,104-(100)*(fn(h)-lo)/Math.max(1e-9,hi-lo)];}),lo,hi};}
 function poly(pts,col){tlx.strokeStyle=col;tlx.lineWidth=1.5;tlx.beginPath();
 pts.forEach(([x,y],i)=>i?tlx.lineTo(x,y):tlx.moveTo(x,y));tlx.stroke();}
-poly(series(0,h=>h.avg_mse),C.teal);poly(series(1,h=>h.active),C.lav);poly(series(2,h=>h.deliveries),C.mint);
+function rng([a,b]){if(!isFinite(a)||!isFinite(b))return "–";const f=v=>v>=1000?(v/1000).toFixed(1)+"k":(+v).toFixed(3);return f(a)+"…"+f(b);}
+const sM=series(0,h=>h.avg_mse),sE=series(1,h=>h.active),sD=series(2,h=>h.deliveries);
+poly(sM.pts,C.teal);poly(sE.pts,C.lav);poly(sD.pts,C.mint);
 tlx.fillStyle="#8497ad";tlx.font="10px sans-serif";
-tlx.fillText("mse "+(H[H.length-1].avg_mse.toFixed?.(4)??"–"),8,12);
-tlx.fillText("edges "+H[H.length-1].active,90,12);
-tlx.fillText("msgs "+fmt(H[H.length-1].deliveries),150,12);
-tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle,240,12);}
+tlx.fillText("mse "+(H[H.length-1].avg_mse.toFixed?.(4)??"–")+" ["+rng([sM.lo,sM.hi])+"]",8,12);
+tlx.fillText("edges "+H[H.length-1].active+" ["+rng([sE.lo,sE.hi])+"]",150,12);
+tlx.fillText("msgs "+fmt(H[H.length-1].deliveries)+" ["+rng([sD.lo,sD.hi])+"]",290,12);
+tlx.fillText("cyc "+H[0].cycle+"–"+H[H.length-1].cycle,440,12);}
 // CELL view: real neurons, weights, live activations
 let cellSample=0;
 function drawCell(W,H){const d=S.detail;

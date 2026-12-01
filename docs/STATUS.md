@@ -7,15 +7,15 @@
 
 ## Active Focus
 
-Slice-1B-R checkpoint COMPLETE, stopped per protocol (no QUAL).
-All 11 validity + governance defects repaired with failing-first
-regressions (50 tests green); 1A/1B rerun on dev seeds, two init
-replicates. Deployable routing shows no systematic edge-arm gain
-(F-E ≡ F0 holds honestly); margin gate + revalidation retain 12–15
-edges with small-but-positive removal utility; signed error
-correlation 0.83–0.92 confirms the complementarity gap is real;
-allocation sign fixed (Herfindahl now ≈ uniform). Next for review:
-conditions for complementarity — NOT composition, NOT 1C.
+Slice-1B-C checkpoint COMPLETE with recorded protocol deviations
+(developmental evidence, not exact prereg compliance; QUAL sealed).
+Routing complementarity contradicted as a general property: all five
+control envs FAIL the four-gate rule, asymmetry B1/B2/B5/B6 stay
+redundant, B3 imposed masking creates directional diversity that B4
+equalization erases. Engineering track: transactional lifecycle,
+ledger==journal reconciliation, three complementarity indices,
+evidence-gated growth (experimental flag). Next: E2 dynamic wiring,
+then separately-preregistered composition experiments.
 
 ## Architecture Summary
 
