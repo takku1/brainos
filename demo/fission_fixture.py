@@ -15,7 +15,7 @@ Layering: the measurement lives in core (TinyNet.loss_gradient,
 complement.task_affinity, complement.lookahead_affinity). The
 policy (pressure, partition, trial, accept/rollback) lives HERE.
 Cyber is not involved; the environment is the separability family
-from demo/separability_fixture.py (doc 57), whose positive control
+from demo/separability_fixture.py (doc 66), whose positive control
 is already established (specialists pay in separable, not in
 homogeneous or entangled).
 
