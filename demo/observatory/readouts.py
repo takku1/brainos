@@ -33,7 +33,8 @@ class ReadoutsMixin:
             cut = f._eval_consult(f.by_id[e.target], probe,
                                   stripped=frozenset([e.id]))
             removals[e.id] = {"delta": cut - full,
-                              "sends": e.sends, "w": e.w}
+                              "sends": e.sends, "w": e.w,
+                              "flops": e.flops}
         prev = self.last_visit.get(regime)
         cur = {n.id: solo[n.id] for n in f.nets}
         retention = ({nid: _finite_or_none(prev[nid] - cur[nid])
@@ -378,6 +379,7 @@ class ReadoutsMixin:
                     "metrics": metrics, "nets": nets, "edges": edges,
                     "resources": resources, "science": _clean(self.science),
                     "telemetry": _clean(self.telemetry.summary())}),
+                "health": _clean(self._health(nets)),
                 "coverage": T.coverage(),
                 "not_implemented": [
                     "net spawning/division: demo-side DivisionController "
@@ -388,6 +390,178 @@ class ReadoutsMixin:
                     "never invokes them)",
                     "scheduler/medium/runtime/cell: in src, not wired "
                     "into this demo loop (see /api/coverage)"]}
+
+    def _health(self, nets, window=120):
+        """What the run is telling us, from committed measurements only.
+
+        Read-only diagnosis over the telemetry ring (last `window`
+        cycles) and the latest science block: where compute goes, how
+        long the budget lasts, which campaigns are (not) improving,
+        whether cells differentiate, whether each edge earns its cost,
+        and how much structure churns. Findings are ranked; each names
+        its evidence and a suggested lever. Unknown stays unknown.
+        """
+        recs = self.telemetry.history(limit=window)
+        f = self.forest
+        out = {"window": len(recs),
+               "cycles": ([recs[0]["cycle"], recs[-1]["cycle"]]
+                          if recs else None)}
+        burn = {k: 0 for k in ("cell_train", "edge_total", "measured")}
+        for r in recs:
+            b = (r.get("resources") or {}).get("burn") or {}
+            for k in burn:
+                burn[k] += b.get(k, 0) or 0
+        total = sum(burn.values())
+        n = max(1, len(recs))
+        per = {k: v / n for k, v in burn.items()}
+        income = self.income if self.sun_on else 0
+        out["spend"] = {
+            "per_cycle": per,
+            "share": ({k: v / total for k, v in burn.items()}
+                      if total else None),
+            "income": income,
+            "training_budget_per_cycle": per["cell_train"]
+            + per["edge_total"],
+            "comm_cap": f.comm_cap, "comm_share": self.comm_share,
+            "comm_skipped": f.comm_skipped,
+            "science_every": self.science_every}
+        res = self._reserves()
+        deficit = out["spend"]["training_budget_per_cycle"] - income
+        out["budget"] = {"reserves": res, "cap": self.reserve_cap,
+                         "fraction": (res / self.reserve_cap
+                                      if self.reserve_cap else None),
+                         "deficit_per_cycle": deficit,
+                         "runway_cycles": (res / deficit
+                                           if deficit > 0 else None)}
+        status = {}
+        for r in recs:
+            for c in r.get("nets") or []:
+                k = c.get("status")
+                status[k] = status.get(k, 0) + 1
+        cs = sum(status.values())
+        out["activity"] = {"counts": status,
+                           "learning_fraction": (status.get("learning", 0)
+                                                 / cs if cs else None)}
+        half = len(recs) // 2
+        reg = {}
+        for i, r in enumerate(recs):
+            if r.get("avg_mse") is None:
+                continue
+            k = "early" if i < half else "late"
+            reg.setdefault(r["regime"], {}).setdefault(k, []).append(
+                r["avg_mse"])
+        learning = []
+        for g, d in sorted(reg.items()):
+            e = sum(d["early"]) / len(d["early"]) if d.get("early") else None
+            lt = sum(d["late"]) / len(d["late"]) if d.get("late") else None
+            ch = (lt - e) / e if (e and lt is not None) else None
+            learning.append({"regime": g, "early": e, "late": lt,
+                             "change": ch})
+        out["learning"] = learning
+        sc = self.science or {}
+        diff = sc.get("differentiation") or {}
+        out["organization"] = {
+            "cells": len(f.nets),
+            "diversity": recs[-1].get("diversity") if recs else None,
+            "differentiation_mean_D": diff.get("mean_D"),
+            "science_cycle": self.science_cycle}
+        edges = []
+        for eid, v in (sc.get("edge_utility") or {}).items():
+            fl = v.get("flops")
+            d = v.get("delta")
+            edges.append({"id": eid, "delta": d, "flops": fl,
+                          "sends": v.get("sends"),
+                          "delta_per_mflop": (d / (fl / 1e6)
+                                              if fl and d is not None
+                                              else None)})
+        edges.sort(key=lambda e: -(e["flops"] or 0))
+        useless = [e for e in edges if (e["delta"] or 0) <= 0]
+        out["communication"] = {
+            "edges": edges, "valued": len(edges),
+            "no_value": len(useless),
+            "no_value_flops": sum(e["flops"] or 0 for e in useless)}
+        ek = (self.telemetry.summary() or {}).get("event_kind_totals") or {}
+        out["churn"] = {k: ek.get(k, 0) for k in (
+            "cell-added", "cell-removed", "operator-devop-compete-start",
+            "operator-devop-compete-kept-both", "operator-devop-prune",
+            "structure-refused")}
+        out["findings"] = self._findings(out)
+        return out
+
+    @staticmethod
+    def _findings(h):
+        F = []
+
+        def add(sev, title, evidence, lever):
+            F.append({"severity": sev, "title": title,
+                      "evidence": evidence, "lever": lever})
+        sh = (h["spend"] or {}).get("share") or {}
+        tr = sh.get("cell_train", 0)
+        ed = sh.get("edge_total", 0)
+        me = sh.get("measured", 0)
+        if tr and ed > 2 * tr:
+            add("high", "Communication is crowding out learning",
+                "messages use %.0f%% of compute vs %.0f%% for training "
+                "(%.1fx)" % (ed * 100, tr * 100, ed / tr),
+                "lower the communication share (economics control) or "
+                "retire edges with the lowest value per flop")
+        b = h["budget"]
+        if b["fraction"] is not None and b["fraction"] < 0.05:
+            add("high", "Budget exhausted",
+                "reserves %d of %d (%.1f%%), spending %.0f per cycle "
+                "above income" % (b["reserves"], b["cap"],
+                                  b["fraction"] * 100,
+                                  max(0, b["deficit_per_cycle"])),
+                "cap communication, raise income, or slow the cycle rate")
+        lf = h["activity"]["learning_fraction"]
+        if lf is not None and lf < 0.5:
+            poor = b["fraction"] is not None and b["fraction"] < 0.05
+            add("high" if poor else "medium",
+                "Cells are mostly not learning",
+                "only %.0f%% of cell-cycles trained" % (lf * 100),
+                "free training budget (see communication and budget)"
+                if poor else "budget is fine: the scheduler grants few "
+                "training slots per cycle (slot allocation, not money)")
+        stuck = [g for g in h["learning"] if g["late"] is not None
+                 and g["late"] > 0.2
+                 and (g["change"] is None or g["change"] > -0.05)]
+        if stuck:
+            add("medium", "Campaigns not improving",
+                ", ".join("%s %.3f" % (g["regime"], g["late"])
+                          for g in stuck),
+                "these need specialization or knowledge, not more of the "
+                "same training (docs 67, 70, 75)")
+        org = h["organization"]
+        if org["diversity"] is not None and org["diversity"] < 1e-3:
+            add("medium", "Cells are near-clones",
+                "diversity %.1e across %d cells" % (org["diversity"],
+                                                    org["cells"]),
+                "the population adds compute without adding function; "
+                "interference-driven fission separates them (doc 75)")
+        c = h["communication"]
+        if c["no_value"]:
+            add("medium", "Edges with no measured value",
+                "%d of %d active edges have removal delta <= 0 "
+                "(%.1fM flops)" % (c["no_value"], c["valued"],
+                                   c["no_value_flops"] / 1e6),
+                "retire them; value is re-measured every science cycle")
+        ch = h["churn"]
+        if (ch.get("cell-added", 0) >= 5
+                and ch.get("operator-devop-compete-kept-both", 0) >= 5):
+            add("low", "Structural churn without resolution",
+                "%d cells added, %d removed, %d competitions kept both"
+                % (ch["cell-added"], ch["cell-removed"],
+                   ch["operator-devop-compete-kept-both"]),
+                "operations fire by fixed priority; needs the "
+                "developmental selector (doc 71 A1)")
+        if me > 0.3:
+            add("low", "Measurement is a large share of compute",
+                "%.0f%% (separate measurement budget)" % (me * 100),
+                "science cadence is every %d cycles"
+                % h["spend"]["science_every"])
+        order = {"high": 0, "medium": 1, "low": 2}
+        F.sort(key=lambda x: order[x["severity"]])
+        return F
 
     # ---------------- operator controls ----------------
     def net_detail(self, net_id):

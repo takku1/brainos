@@ -56,6 +56,8 @@ class DevopsMixin:
         # remove_net maintains every registry (population, routing,
         # discovery, edges) and journals cell-removed.
         f.remove_net(net_id)
+        if getattr(self, "division", None) is not None:
+            self.division.note_id(net_id)   # ids are never reused
         return True
 
     def _purge_ghosts(self):

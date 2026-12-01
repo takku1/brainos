@@ -1,0 +1,100 @@
+"""Observatory economics + health diagnosis: the communication cap
+holds messages back without touching Forest's default (unlimited)
+behaviour; the economics control works; the health block is
+well-formed, ranked, and JSON-safe."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "demo"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+
+def engine():
+    import observatory_server as O
+    t = Path(tempfile.mkdtemp(prefix="obs-health-"))
+    O.WORK, O.DB_PATH, O.CKPT_DIR = t, t / "live.db", t / "ck"
+    return O.Engine(nets=3, env_name="cyber", edge_mode="dynamic")
+
+
+class HealthTest(unittest.TestCase):
+    def test_forest_default_is_unlimited(self):
+        e = engine()
+        try:
+            # Before the live demo applies its policy (first cycle),
+            # a Forest is unlimited: frozen experiments never set it.
+            self.assertIsNone(e.forest.comm_cap)
+            self.assertEqual(e.forest.comm_skipped, 0)
+        finally:
+            e.store.close()
+
+    def test_cap_holds_messages_back(self):
+        e = engine()
+        try:
+            for _ in range(10):
+                e.step_one()
+            e.control("economics", {"comm_share": 0.0})
+            before = e.forest.comm_skipped
+            for _ in range(4):
+                e.step_one()
+            self.assertEqual(e.forest.comm_cap, 0)
+            if any(x.state == "active" for x in e.forest.edges.values()):
+                self.assertGreater(e.forest.comm_skipped, before)
+            e.control("economics", {"comm_share": None,
+                                    "science_every": 2})
+            e.step_one()
+            self.assertIsNone(e.forest.comm_cap)
+            self.assertEqual(e.science_every, 2)
+        finally:
+            e.store.close()
+
+    def test_health_block_well_formed(self):
+        e = engine()
+        try:
+            for _ in range(12):
+                snap = e.step_one()
+            h = snap["health"]
+            for k in ("spend", "budget", "activity", "learning",
+                      "organization", "communication", "churn",
+                      "findings"):
+                self.assertIn(k, h)
+            sh = h["spend"]["share"]
+            self.assertAlmostEqual(sum(sh.values()), 1.0, places=6)
+            order = {"high": 0, "medium": 1, "low": 2}
+            sev = [order[f["severity"]] for f in h["findings"]]
+            self.assertEqual(sev, sorted(sev))
+            for f in h["findings"]:
+                self.assertTrue(f["evidence"] and f["lever"])
+            json.dumps(snap)
+        finally:
+            e.store.close()
+
+    def test_findings_flag_comm_crowding_and_exhaustion(self):
+        import observatory_server as O
+        h = {"spend": {"share": {"cell_train": 0.07, "edge_total": 0.49,
+                                 "measured": 0.44},
+                       "science_every": 5},
+             "budget": {"reserves": 5000, "cap": 8_000_000,
+                        "fraction": 5000 / 8e6,
+                        "deficit_per_cycle": 500_000},
+             "activity": {"learning_fraction": 0.3},
+             "learning": [{"regime": "insider", "early": 0.45,
+                           "late": 0.42, "change": -0.06},
+                          {"regime": "ransomware", "early": 0.32,
+                           "late": 0.32, "change": 0.0}],
+             "organization": {"diversity": 6e-5, "cells": 8},
+             "communication": {"no_value": 2, "valued": 20,
+                               "no_value_flops": 3e6},
+             "churn": {"cell-added": 10, "cell-removed": 10,
+                       "operator-devop-compete-kept-both": 15}}
+        titles = [f["title"] for f in O.Engine._findings(h)]
+        self.assertEqual(titles[0], "Communication is crowding out learning")
+        self.assertIn("Budget exhausted", titles)
+        self.assertIn("Campaigns not improving", titles)
+        self.assertIn("Cells are near-clones", titles)
+
+
+if __name__ == "__main__":
+    unittest.main()

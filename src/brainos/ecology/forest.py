@@ -111,6 +111,15 @@ class Forest:
         self.slot_counts = {n.id: 0 for n in self.nets}
         self.cycle = 0
         self.measure_flops = 0
+        # Optional per-cycle communication cap on the TRAINING budget
+        # (flops). None (default) = unlimited, the historical behaviour
+        # every frozen experiment ran under. When set, consultation
+        # messages beyond the cap in a cycle are not delivered (same
+        # semantics as an unpaid message), so communication cannot
+        # crowd out training, which runs after phase 1 each cycle.
+        self.comm_cap = None
+        self.comm_spent_cycle = 0
+        self.comm_skipped = 0
         self.gains = GainPerCost()  # diagnostic magnitude-per-cost ledger
         # Evidence-gated growth (E5, experimental, default OFF): a net
         # that demonstrates sustained positive gain per flop may earn
@@ -233,11 +242,17 @@ class Forest:
             infer = len(xs) * src.n_params()
             e.flops += infer
             if meter == "train":
+                if (self.comm_cap is not None
+                        and self.comm_spent_cycle + infer > self.comm_cap):
+                    e.flops -= infer
+                    self.comm_skipped += 1
+                    continue  # over the cycle's communication cap
                 try:
                     self._spend(infer, "edge-infer")
                 except Refused:
                     e.flops -= infer
                     continue  # unpaid message is not delivered
+                self.comm_spent_cycle += infer
             elif meter == "measure":
                 try:
                     self._measure_spend(infer, "edge-infer")
@@ -610,6 +625,7 @@ class Forest:
         via _pick; otherwise exactly those net ids train. Groups here
         are exposure schedules, never permanent specialist identities.
         """
+        self.comm_spent_cycle = 0
         self.phase1(train, probe)
         picked = self._pick() if trainees is None else list(trainees)
         for nid in picked:

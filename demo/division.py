@@ -70,6 +70,15 @@ class DivisionController:
         self.lineage.append(rec)
         return rec
 
+    def note_id(self, net_id):
+        """Record an id that left the population (prune, suspend,
+        retire) so it is never allocated again. Without this, pruning
+        a founder before any child exists let the next child reuse its
+        name (observed: pruned n2 reborn as n2)."""
+        if isinstance(net_id, str) and net_id[1:].isdigit():
+            self._id_highwater = max(getattr(self, "_id_highwater", 0),
+                                     int(net_id[1:]))
+
     def _next_id(self, forest):
         # IDs are identities, never recycled: a pruned n3 and a
         # later n3 would be two different nodes sharing one name,

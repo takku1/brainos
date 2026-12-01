@@ -126,6 +126,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         self.gov_counts = {}     # cumulative journaled outcomes
         self.last_visit = {}     # regime -> {net: mse} at previous visit
         self.science = {}        # last computed science block
+        self.science_cycle = None
         self.manifest = {"init": self._init_record(),
                          "cycles": [], "interventions": []}
         # Demo-side sunlight: recurring income into a bounded reserve,
@@ -134,6 +135,14 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         # touched, so the fixed-budget experiments are unchanged.
         self.sun_on = True
         self.income = 350000
+        # Live-demo economics (not frozen evidence): consultation may use
+        # at most comm_share of per-cycle income from the training
+        # budget, so messages (phase 1) cannot crowd out training slots;
+        # None restores the historical unlimited behaviour. The full
+        # science block (per-edge removal tests) is the most expensive
+        # instrument and runs every science_every cycles.
+        self.comm_share = 0.35
+        self.science_every = 5
         self.reserve_cap = capacity
         self.life = {"cell_train": 0, "edge_total": 0, "measured": 0}
         self.skip_tally = {}   # net_id -> lifetime slot-skips
@@ -413,6 +422,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
     def _sunlight(self):
         """Recurring income into a bounded reserve, journaled every cycle
         (traceable) but filtered from the live feed (too chatty)."""
+        self.forest.comm_cap = (None if self.comm_share is None else
+                                int(self.comm_share * max(0, self.income)))
         if not self.sun_on or self.income <= 0:
             return
         avail = self._reserves()
@@ -445,8 +456,11 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             else:
                 lift[nid] = 0.0
         self.lift = lift
-        self.science = self._science(regime, probe)
-        self.science_cycle = f.cycle
+        due = (not self.science or self.science_cycle is None
+               or f.cycle - self.science_cycle >= self.science_every)
+        if due:
+            self.science = self._science(regime, probe)
+            self.science_cycle = f.cycle
         self.competence_history.append(
             {"cycle": f.cycle, "regime": regime,
              "mse": {n.id: f.probe[n.id] for n in f.nets}})
@@ -569,6 +583,15 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                     self.reserve_cap = max(0, int(args["cap"]))
                 self._op("sunlight", on=self.sun_on, income=self.income,
                          cap=self.reserve_cap)
+            elif op == "economics":
+                if "comm_share" in args:
+                    v = args["comm_share"]
+                    self.comm_share = (None if v is None
+                                       else min(1.0, max(0.0, float(v))))
+                if "science_every" in args:
+                    self.science_every = max(1, int(args["science_every"]))
+                self._op("economics", comm_share=self.comm_share,
+                         science_every=self.science_every)
             elif op == "fresh":
                 seed = int(args.get("seed_start", self.seed_start + 1000))
                 _guard_seed(seed)

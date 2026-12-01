@@ -74,10 +74,10 @@ a{color:var(--teal)}
 <div id="freeze" style="display:none;background:#3a2a10;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="fault" style="display:none;background:#3a1010;border:1px solid #e05c5c;color:#ff9c9c;border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px;letter-spacing:.5px"></div>
 <div id="views">
-<button data-v="intent">INTENT</button><button data-v="forest">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button><button data-v="telemetry">TELEMETRY</button><button data-v="cyber" class="on">CYBER SOC</button>
+<button data-v="health" class="on">HEALTH</button><button data-v="intent">INTENT</button><button data-v="forest">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button><button data-v="telemetry">TELEMETRY</button><button data-v="cyber">CYBER SOC</button>
 </div>
 <main>
-<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel" style="display:none"></div><div id="telemetrypanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="cyberpanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="intentpanel"></div>
+<div id="stage"><canvas id="graph"></canvas><div id="sciencepanel" style="display:none"></div><div id="telemetrypanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="cyberpanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="intentpanel"></div><div id="healthpanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div>
 <div id="legend">DEVELOPMENTAL GRAPH
 <i style="background:var(--teal)"></i>g1-focus
 <i style="background:var(--blue)"></i>g2-focus
@@ -114,7 +114,7 @@ a{color:var(--teal)}
 "use strict";
 const $=id=>document.getElementById(id);
 const C={teal:"#5bd4bc",lav:"#b49af5",blue:"#8b9bf5",amber:"#e5b76c",mint:"#a1ffe1"};
-let S={snap:null,view:"cyber",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set(),consAgg:null};
+let S={snap:null,view:"health",sel:null,selEdge:null,pos:{},vel:{},pulse:{},parts:[],detail:null,feedSeen:new Set(),consAgg:null};
 function specColor(g){const g1=g[0]+g[1],g2=g[2]+g[3],m=Math.max(...g);
 if(m<0.55)return C.amber;if(g1-g2>0.15)return C.teal;if(g2-g1>0.15)return C.blue;return C.lav;}
 function fmt(n){if(n==null||!isFinite(n))return "–";if(Math.abs(n)>=1e6)return (n/1e6).toFixed(1)+"M";
@@ -133,6 +133,7 @@ if(S.view==="science")renderScience();
 if(S.view==="telemetry")renderTelemetry();
 if(S.view==="cyber")renderCyber();
 if(S.view==="intent")renderIntent();
+if(S.view==="health")renderHealth();
 snap.trained.forEach(id=>S.pulse[id]=1);
 snap.edges.forEach(e=>{if(e.delta>0)for(let k=0;k<Math.min(3,1+(e.delta/2000|0));k++)
 S.parts.push({e:e.id,t:-k*0.25});});
@@ -179,7 +180,7 @@ s.edges.forEach(e=>{if(e.source===S.sel)keep.add(e.target);if(e.target===S.sel)k
 return new Set(s.nets.map(n=>n.id));}
 function drawGrid(W,H){ctx.strokeStyle="#354454";ctx.lineWidth=0.4;ctx.globalAlpha=0.3;ctx.beginPath();
 for(let x=0;x<W;x+=23){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<H;y+=18){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();ctx.globalAlpha=1;}
-function draw(){requestAnimationFrame(draw);const s=S.snap;if(!s||S.view==="science")return;
+function draw(){requestAnimationFrame(draw);const s=S.snap;if(!s||S.view==="science"||S.view==="health")return;
 tickLayout();const W=cv.getBoundingClientRect().width,H=520;
 ctx.clearRect(0,0,W,H);drawGrid(W,H);
 if(S.view==="cell"){drawCell(W,H);return;}
@@ -237,9 +238,52 @@ return `<ul style="list-style:none;font-size:11px;max-height:150px;overflow:auto
 async function fetchDetail(id){try{const r=await fetch("/api/net/"+id);S.detail=await r.json();}
 catch(e){S.detail=null;}if(S.view==="cell")renderInspector();}
 function barRow(label,v){return `<div><span style="width:34px">${label}</span><div class="bar" style="width:${(v*64)|0}px"></div><span>${v.toFixed(2)}</span></div>`;}
+const H2=t=>`<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">${t}</h2>`;
+const pct=v=>v==null?"–":(v*100).toFixed(0)+"%";
+function bar(frac,color){return `<div style="height:10px;background:#1b2530;border-radius:2px;flex:1"><div style="height:10px;width:${Math.max(0,Math.min(100,(frac||0)*100))}%;background:${color};border-radius:2px"></div></div>`;}
+function renderHealth(){const el=$("healthpanel"),s=S.snap,h=s&&s.health;
+if(!h){el.innerHTML=H2("HEALTH")+`<p class="note">Waiting for the first cycles (diagnosis needs telemetry).</p>`;return;}
+const sevc={high:"var(--amber)",medium:"var(--lav)",low:"var(--teal)"};
+const F=h.findings||[];
+const fhtml=F.length?F.map(f=>`<div style="border-left:3px solid ${sevc[f.severity]};padding:6px 10px;margin:6px 0;background:#121a22"><b>${f.title}</b> <span class="note">(${f.severity})</span><br><span style="font-size:12px">${f.evidence}</span><br><span style="font-size:12px;color:var(--mint)">→ ${f.lever}</span></div>`).join(""):`<p class="note">No findings: nothing measured is out of bounds in this window.</p>`;
+const sp=h.spend||{},sh=sp.share||{},per=sp.per_cycle||{};
+const rows=[["training","cell_train","var(--teal)"],["communication","edge_total","var(--amber)"],["measurement","measured","var(--lav)"]].map(([lab,k,c])=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="width:120px">${lab}</span>${bar(sh[k],c)}<span style="width:150px;text-align:right">${pct(sh[k])} · ${fmt(per[k])}/cycle</span></div>`).join("");
+const b=h.budget||{};
+const runway=b.runway_cycles==null?"no deficit":b.runway_cycles.toFixed(0)+" cycles";
+const L=(h.learning||[]).map(g=>{const ch=g.change;const arrow=ch==null?"–":(ch<-0.05?"improving ":ch>0.05?"worse ":"flat ")+(ch*100).toFixed(0)+"%";
+return [[g.regime,""],[g.early==null?"–":g.early.toFixed(3),""],[g.late==null?"–":g.late.toFixed(3),""],[arrow,ch==null?"":(ch<-0.05?"color:var(--teal)":ch>0.05?"color:var(--amber)":"")]];});
+const C=h.communication||{};
+const E=(C.edges||[]).slice(0,10).map(e=>[[e.id,""],[e.delta==null?"–":(e.delta>=0?"+":"")+e.delta.toFixed(4),e.delta!=null&&e.delta<=0?"color:var(--amber)":""],[fmt(e.flops),""],[e.delta_per_mflop==null?"–":e.delta_per_mflop.toExponential(2),""]]);
+const O=h.organization||{},A=h.activity||{},ch=h.churn||{};
+el.innerHTML=`${H2("HEALTH — WHAT THIS RUN IS TELLING US")}
+<p class="note">Diagnosis over the last ${h.window} recorded cycles${h.cycles?` (${h.cycles[0]}–${h.cycles[1]})`:""}, from committed measurements only. Findings are ranked; each names its evidence and a lever.</p>
+${fhtml}
+${H2("WHERE COMPUTE GOES")}${rows}
+<div class="kv"><span>income vs training-budget spend</span><b>${fmt(sp.income)} in · ${fmt(sp.training_budget_per_cycle)} out per cycle</b></div>
+<div class="kv"><span>reserves · runway</span><b>${fmt(b.reserves)} of ${fmt(b.cap)} (${pct(b.fraction)}) · ${runway}</b></div>
+<div class="kv"><span>communication cap</span><b>${sp.comm_share==null?"unlimited":pct(sp.comm_share)+" of income = "+fmt(sp.comm_cap)+"/cycle"} · ${fmt(sp.comm_skipped)} messages held back</b></div>
+<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin:6px 0">share <input id="hComm" type="number" min="0" max="1" step="0.05" value="${sp.comm_share==null?"":sp.comm_share}" style="width:70px" placeholder="none"> science every <input id="hSci" type="number" min="1" step="1" value="${sp.science_every}" style="width:60px"> cycles <button id="hApply">apply</button></div>
+${H2("IS IT LEARNING? (mean error per campaign, early vs late half of window)")}
+${sciTable(["campaign","early","late","trend"],L)}
+${H2("IS IT ORGANIZING?")}
+<div class="kv"><span>cells · diversity · differentiation D</span><b>${O.cells} · ${O.diversity==null?"–":O.diversity.toExponential(1)} · ${O.differentiation_mean_D==null?"–":O.differentiation_mean_D.toFixed(3)}</b></div>
+<div class="kv"><span>cell-cycles learning</span><b>${pct(A.learning_fraction)} (${Object.entries(A.counts||{}).map(([k,v])=>k+" "+v).join(" · ")})</b></div>
+<div class="kv"><span>structural churn</span><b>added ${ch["cell-added"]||0} · removed ${ch["cell-removed"]||0} · competitions ${ch["operator-devop-compete-start"]||0} (kept both ${ch["operator-devop-compete-kept-both"]||0}) · prunes ${ch["operator-devop-prune"]||0} · refused ${ch["structure-refused"]||0}</b></div>
+${H2("IS COMMUNICATION WORTH IT? (top edges by cost; value = error added if the edge is removed)")}
+${E.length?sciTable(["edge","value (removal Δ MSE)","cost (flops)","value per Mflop"],E):`<p class="note">No active edges measured yet (science runs every ${sp.science_every} cycles).</p>`}
+<p class="note">${C.no_value||0} of ${C.valued||0} measured edges show no value (${fmt(C.no_value_flops)} flops).</p>`;
+$("hApply").onclick=()=>{const v=$("hComm").value;ctl("economics",{comm_share:v===""?null:+v,science_every:+$("hSci").value||5});};}
 function renderIntent(){const s=S.snap,el=$("intentpanel");if(!s){el.innerHTML="";return;}
 const I=s.intent;
-if(!I){el.innerHTML=`<h2>INTENT</h2><p class="note">No active intent in this environment. Start the intent loop: new pop → env <b>intent</b> → Fresh pop. The forest keeps developing below; switch to FOREST to watch it.</p>`;return;}
+if(!I){const ops=s.nets.map(n=>n.operational).filter(Boolean);
+const purpose=ops.length?ops[0].purpose:"–";
+const rows=ops.map(o=>[[o.cell.toUpperCase(),""],[o.objective||"–",""],[o.intent?o.intent:"none",o.intent?"":"color:var(--lav)"],[(o.action&&o.action.description)||"–",""],[(o.action&&o.action.selected_by)||"–",""],[o.contribution?(o.contribution.state+(o.contribution.detail?": "+o.contribution.detail:"")):"–",o.contribution&&o.contribution.state==="measured"?"color:var(--teal)":""]]);
+const self=ops.filter(o=>o.intent).length;
+el.innerHTML=`<h2>INTENT — PURPOSE → OBJECTIVE → ACTION → CONTRIBUTION</h2>
+<div class="kv"><span>purpose (supplied by the environment)</span><b>${purpose}</b></div>
+<div class="kv"><span>cells with a self-selected intent</span><b>${self} of ${ops.length}${self?"":" — every action below was selected by the scheduler or operator, so no cell claims intent"}</b></div>
+${sciTable(["cell","objective (what it optimizes)","intent","action now","selected by","contribution"],rows)}
+<p class="note">Per-cell operational record (doc 72): every field comes from execution records. "Intent" appears only when a cell chose its own course; "not measured" describes the instrument, not the cell. The live intent loop (env <b>intent</b>) adds an availability objective with a deployment-share readout.</p>`;return;}
 const av=I.availability,ok=av!=null&&av>=I.target;
 const cells=s.nets.map(n=>`<div><span style="width:34px">${n.id.toUpperCase()}</span><div class="bar" style="width:${((n.intent_contrib||0)*320)|0}px"></div><span>${n.selects} selects${n.intent_contrib==null?" · link unknown":""}</span></div>`).join("");
 el.innerHTML=`<h2>INTENT — ${I.objective.toUpperCase()}</h2>
@@ -494,8 +538,8 @@ const hrows=Object.keys(comp).map(nid=>[ [`<b>${nid.toUpperCase()}</b>`,""],
 ...regs.map(r=>{const v=comp[nid][r];return [v==null?"–":v.toFixed(3),v==null?"":heat(v,lo,hi)];})]);
 const eu=sc.edge_utility||{};
 const erows=Object.keys(eu).length?Object.keys(eu).sort().map(id=>
-[[id,""],[(eu[id].delta>=0?"+":"")+eu[id].delta.toFixed(5),""],
-[fmt(eu[id].sends),""],[eu[id].w.toFixed(3),""]]):
+[[id,""],[(eu[id].delta>=0?"+":"")+eu[id].delta.toFixed(5),eu[id].delta<=0?"color:var(--amber)":""],
+[fmt(eu[id].sends),""],[fmt(eu[id].flops),""],[eu[id].flops?(eu[id].delta/(eu[id].flops/1e6)).toExponential(2):"–",""],[eu[id].w.toFixed(3),""]]):
 [[["<i>no active edges — nothing to value</i>",""]]];
 const pr=(sc.correlations.pairs_signed||[]).slice().sort((a,b)=>a.r-b.r);
 const pairHtml=pr.length?`most complementary ${pr[0].a.toUpperCase()}↔${pr[0].b.toUpperCase()} r=${pr[0].r.toFixed(2)} · most alike ${pr[pr.length-1].a.toUpperCase()}↔${pr[pr.length-1].b.toUpperCase()} r=${pr[pr.length-1].r.toFixed(2)}`:"–";
@@ -520,7 +564,7 @@ ${d("deploy")}${d("complementarity")}${d("oracle_bound_diagnostic")}
 <h2>COMPETENCE HEATMAP (per net × season, MSE)</h2>
 ${sciTable(["net",...regs],hrows)}${d("competence")}
 <h2>EDGE UTILITY — VALUE, NOT TRAFFIC</h2>
-${sciTable(["edge","removal Δ MSE","msgs sent","w"],erows)}${d("removal_delta")}
+${sciTable(["edge","removal Δ MSE","msgs sent","cost (flops)","Δ per Mflop","w"],erows)}${d("removal_delta")}
 <h2>ERROR STRUCTURE</h2>
 <div class="kv"><span>mean signed-residual r</span><b>${(+sc.correlations.mean_signed).toFixed(3)}</b></div>
 <div class="kv"><span>mean squared-error r</span><b>${(+sc.correlations.mean_sq).toFixed(3)}</b></div>
@@ -534,6 +578,7 @@ ${sciTable(["net","mean gain / flop"],grows)}
 ${d("gain_per_flop")}${d("rho")}
 <h2>GOVERNANCE OUTCOMES (cumulative journal)</h2>
 <p style="font-size:12px">${ghtml}</p>`;}
+function kvList(o,f,top){const e=Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,top||99);return e.length?e.map(([k,v])=>k+" "+(f?fmt(v):v)).join(" · "):"–";}
 let TCache=null;
 async function fetchTelemetry(){try{TCache=await(await fetch("/api/telemetry")).json();if(TCache.goal0_cached)TCache.goal0=await(await fetch("/api/goal0")).json();}catch(e){}}
 async function renderTelemetry(){const el=$("telemetrypanel");const s=S.snap;
@@ -547,10 +592,10 @@ const armrows=TCache&&TCache.goal0?Object.keys(TCache.goal0.arms_agg||{}).map(a=
 el.innerHTML=`<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">TELEMETRY — WHAT'S GOING ON / WHAT'S WRONG</h2>
 <div class="kv"><span>records (ring ${T.records||0}/${T.capacity||600}, dropped ${T.dropped||0})</span><b>cycles ${T.first_cycle??"–"}…${T.last_cycle??"–"}</b></div>
 <div class="kv"><span>kernel: audit balanced / effects pending / journal events / db bytes</span><b>${K.audit_balanced??"–"} / ${K.effects_pending??"–"} / ${K.journal_events??"–"} / ${K.db_bytes??"–"}</b></div>
-<div class="kv"><span>store records</span><b>${JSON.stringify(K.store_records||{})}</b></div>
-<div class="kv"><span>diagnostic totals (window)</span><b>${JSON.stringify(T.diag_counts||{})}</b></div>
-<div class="kv"><span>burn totals</span><b>${JSON.stringify(T.burn_totals||{})}</b></div>
-<div class="kv"><span>event kinds (window)</span><b>${JSON.stringify(T.event_kind_totals||{}).slice(0,300)}</b></div>
+<div class="kv"><span>store records</span><b>${kvList(K.store_records)}</b></div>
+<div class="kv"><span>diagnostic totals (window)</span><b>${kvList(T.diag_counts)}</b></div>
+<div class="kv"><span>burn totals (window)</span><b>${kvList(T.burn_totals,true)}</b></div>
+<div class="kv"><span>event kinds (window, top 12)</span><b>${kvList(T.event_kind_totals,false,12)}</b></div>
 <h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">DIAGNOSTICS (latest cycle)</h2>
 ${sciTable(["sev","code","finding","evidence"],drows)}
 <p class="note">Export: <a href="/api/telemetry/export?format=jsonl" style="color:var(--teal)">JSONL</a> · <a href="/api/telemetry/export?format=csv" style="color:var(--teal)">CSV</a> · <a href="/api/telemetry/export?format=json" style="color:var(--teal)">JSON</a> · <a href="/api/telemetry/history?limit=600" style="color:var(--teal)">history</a> · <a href="/api/diagnostics" style="color:var(--teal)">diagnostics</a> <button onclick="fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'goal0_run'})}).then(()=>fetchTelemetry().then(renderTelemetry))">Run Goal-0 probe</button></p>
@@ -620,6 +665,8 @@ $("sciencepanel").style.display=S.view==="science"?"block":"none";
 $("telemetrypanel").style.display=S.view==="telemetry"?"block":"none";
 $("cyberpanel").style.display=S.view==="cyber"?"block":"none";
 $("intentpanel").style.display=S.view==="intent"?"block":"none";
+$("healthpanel").style.display=S.view==="health"?"block":"none";
+if(S.view==="health")renderHealth();
 if(S.view==="science")renderScience();
 if(S.view==="cyber")renderCyber();
 if(S.view==="telemetry"){fetchTelemetry();renderTelemetry();}
