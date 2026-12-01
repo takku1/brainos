@@ -10,7 +10,10 @@ import path still works.
 | --- | --- | --- |
 | `kernel/` | contracts, store, authority, resources, development | Trusted substrate: errors/encoding, journal, permits, budgets, spending protocol |
 | `ecology/` | cell, medium, scheduler, lifecycle, nets, edges, gating, topology, valuation, complement, seasons, controls, forest, structure | Developmental population substrate + measurement |
-| `cognition/` | goal0_seq | Governed cognitive loop (docs 37+46+47) |
+| `cognition/` | goal0_seq, epistemic, development, regulation, reliability (FROZEN: goal0_seq bytes) | Governed cognitive loop (docs 37+46+47), research service (doc 70), trial pressures (doc 77), per-context reliability |
+| `ecology/` additions (Rev3) | organization, operational, interoception | Generalized structural substrate (doc 80), operational record (doc 72), viable-band regulation (doc 81) |
+| `kernel/` additions (Rev3) | proposals | Proposal lifecycle + knapsack reference (doc 82) |
+| `capabilities/` (NEW, Rev3) | skills | Versioned executable skills (doc 82) |
 | `app/` | runtime | Composition root |
 | `experiments/` | exp1a–exp1f, exp_goal0*, goal0 (deprecated) | Batch evidence runners, not live paths |
 

@@ -510,7 +510,7 @@ function renderHealth(){
     [esc((c.proposed||[]).map(p=>p.op).join(", ")||"–"),""],
     [esc(c.selected||"–"),""],
     [esc(c.outcome||"not measured"),""]
-  ]):[[[`<i>No conditions detected in this window</i>`,""],"","","","","","",""]];
+  ]):[[[`<i>No conditions detected in this window</i>`,""],["",""],["",""],["",""],["",""],["",""],["",""],["",""]]];
   const fhRows=fh.map(r=>[
     [esc(r.label),""],
     [tag(r.status,r.status==="crit"?"crit":r.status==="warn"?"warn":r.status==="not_measured"?"":"ok"),""],
@@ -578,7 +578,7 @@ function renderIntent(){
     [esc(p.originator),""],[esc(p.action),""],[esc(p.trigger),""],[esc(p.intended_outcome),""],
     [p.cost!=null?fmt(p.cost):"unknown","num"],[esc(p.benefit??"unknown"),""],[esc(p.uncertainty??"unknown"),""],
     [stTag(p.status),""],[esc(p.reason),""]
-  ]):[[[`<i>No candidate proposals recorded yet</i>`,""],"","","","","","","",""]];
+  ]):[[[`<i>No candidate proposals recorded yet</i>`,""],["",""],["",""],["",""],["",""],["",""],["",""],["",""],["",""]]];
   const pAttrs=props.map(p=>`class="clickrow" data-prop="${esc(p.id)}"`);
   const ops=(s.nets||[]).map(n=>n.operational).filter(Boolean);
   const oRows=ops.map(o=>[
@@ -748,7 +748,7 @@ function renderScience(){
     const comp=sc.competence||{},regs=Object.keys(comp[Object.keys(comp)[0]]||{});
     const hrows=Object.keys(comp).map(nid=>[[`<b>${esc(nid.toUpperCase())}</b>`,""],...regs.map(r=>{const v=comp[nid][r];return [v==null?"–":v.toFixed(3),"num"];})]);
     const eu=sc.edge_utility||{};
-    const erows=Object.keys(eu).length?Object.keys(eu).sort().map(id=>[[esc(id),""],[(eu[id].delta>=0?"+":"")+eu[id].delta.toFixed(5),"num",eu[id].delta<=0?"color:var(--amber)":""],[fmt(eu[id].sends),"num"],[fmt(eu[id].flops),"num"],[eu[id].flops?(eu[id].delta/(eu[id].flops/1e6)).toExponential(2):"–","num"]]):[[[`<i>no active edges</i>`,""],"","","",""]];
+    const erows=Object.keys(eu).length?Object.keys(eu).sort().map(id=>[[esc(id),""],[(eu[id].delta>=0?"+":"")+eu[id].delta.toFixed(5),"num",eu[id].delta<=0?"color:var(--amber)":""],[fmt(eu[id].sends),"num"],[fmt(eu[id].flops),"num"],[eu[id].flops?(eu[id].delta/(eu[id].flops/1e6)).toExponential(2):"–","num"]]):[[[`<i>no active edges</i>`,""],["",""],["",""],["",""],["",""]]];
     const d=k=>defs[k]?`<details><summary>${esc(k)}</summary>${esc(defs[k])}</details>`:"";
     liveHtml=`<p class="note">Live probe at cycle ${s.science_cycle??"–"} (not a multi-seed controlled experiment).</p>
     <div class="grid2">
@@ -786,7 +786,7 @@ function renderTelemetry(){
   const T=(s&&s.telemetry)||(TCache&&TCache.summary)||{};
   const last=T.latest||{},K=last.kernel||{},rt=(s&&s.runtime)||{},cov=(s&&s.coverage)||(TCache&&TCache.coverage)||[];
   const diags=T.diagnostics||[];
-  const drows=diags.length?diags.map(d=>[[tag(d.severity,d.severity==="crit"?"crit":d.severity==="warn"?"warn":"info"),""],[esc(d.code),""],[esc(d.message),""],[esc(JSON.stringify(d.evidence||{}).slice(0,120)),""]]):[[[`<i>no active diagnostics</i>`,""],"","",""]];
+  const drows=diags.length?diags.map(d=>[[tag(d.severity,d.severity==="crit"?"crit":d.severity==="warn"?"warn":"info"),""],[esc(d.code),""],[esc(d.message),""],[esc(JSON.stringify(d.evidence||{}).slice(0,120)),""]]):[[[`<i>no active diagnostics</i>`,""],["",""],["",""],["",""]]];
   const covTag=st=>tag(st,st==="live"?"ok":st==="probe"?"info":"warn");
   const covrows=cov.map(c=>[[esc(c.module),""],[covTag(c.status),""],[esc(c.detail),""],[esc(c.telemetry),""]]);
   const sm=K.step_ms||{};
@@ -831,7 +831,7 @@ function renderCyber(){
     [esc(x.status),""],[(x.intel_in||0)+"/"+(x.intel_out||0),"num"]
   ]);
   const sAttrs=C.sensors.map(x=>`class="clickrow" data-cell="${esc(x.id)}"`);
-  const frows=C.soc_faults.length?C.soc_faults.map(f=>[[tag(f.severity,f.severity==="crit"?"crit":"warn"),""],[esc(f.code),""],[esc(f.message),""]]):[[[`<i>no SOC faults</i>`,""],"",""]];
+  const frows=C.soc_faults.length?C.soc_faults.map(f=>[[tag(f.severity,f.severity==="crit"?"crit":"warn"),""],[esc(f.code),""],[esc(f.message),""]]):[[[`<i>no SOC faults</i>`,""],["",""],["",""]]];
   el.innerHTML=`<h2>CYBER ECOSYSTEM — SIMULATED ESTATE & EXTERNAL OUTCOME ${tag("SIMULATED","info")}</h2>
   <p class="note">${esc(C.scenario)} · ${esc(est.ground_truth_note||"")}</p>
   <div class="grid2">

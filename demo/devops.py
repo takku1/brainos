@@ -290,10 +290,13 @@ class DevOps:
         return None
 
     # ---- main evaluation ------------------------------------------
-    def evaluate(self, forest, competence):
+    def evaluate(self, forest, competence, allow_growth=True):
         """Decide ONE developmental operation, or None. Pure
         decision except create/divide/prune execution helpers on
-        the registry controllers; the server journals + trains."""
+        the registry controllers; the server journals + trains.
+        When allow_growth is False (e.g. OrganismRegulator defer-growth
+        under reserve depletion), new cell spawns/reactivations are held
+        while cost-reducing ops (merge/prune/suspend/reorganize) run."""
         self._record(competence)
         # 0. Resolve an active competition trial first.
         if self.trial:
@@ -336,7 +339,7 @@ class DevOps:
                     for n in forest.nets]
             vals = sorted(v for v in vals if v is not None)
             deficient = vals and vals[len(vals) // 2] > 0.15
-            if camp and deficient:
+            if allow_growth and camp and deficient:
                 op = {"op": "reactivate", "node": rec["id"],
                       "campaign": camp,
                       "evidence": {"median_mse_now": vals[len(vals) // 2]}}
@@ -361,7 +364,7 @@ class DevOps:
             self.ops.append(op)
             return op
         # 2. Replace: pruned territory still deficient -> create.
-        if self.last_pruned_campaign and self.creation:
+        if allow_growth and self.last_pruned_campaign and self.creation:
             need = self.creation.research(forest, competence)
             if need and need["campaign"] == self.last_pruned_campaign:
                 prop = self.creation.attempt(forest, competence)
@@ -378,7 +381,7 @@ class DevOps:
                     self.ops.append(op)
                     return op
         # 3. Create for a researched, agreed need.
-        if self.creation:
+        if allow_growth and self.creation:
             prop = self.creation.attempt(forest, competence)
             if prop:
                 op = {"op": "create" if prop["spawned"] else
@@ -451,7 +454,7 @@ class DevOps:
             self.ops.append(op)
             return op
         # 9. Divide a capable, strained parent.
-        if self.division:
+        if allow_growth and self.division:
             try:
                 rec = self.division.maybe_divide(forest, competence)
             except Refused as exc:

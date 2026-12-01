@@ -108,6 +108,16 @@ class PoolTest(unittest.TestCase):
         p = R.pool_log_odds({"a": 0.9, "b": 0.1}, {"a": 1.0, "b": 0.0})
         self.assertGreater(p, 0.85)
 
+    def test_lineage_pool_keeps_ungrouped_nodes(self):
+        # A node with no dependency group is its own witness, not dropped.
+        probs = {"a": 0.9, "b": 0.9, "c": 0.1}
+        w = {"a": 1.0, "b": 1.0, "c": 1.0}
+        only_ab = R.lineage_pool(probs, w, {"a": "g1", "b": "g1"})
+        self.assertLess(only_ab, 0.7)      # c still votes
+        self.assertGreater(only_ab, 0.3)
+        self.assertAlmostEqual(R.lineage_pool(probs, w, {}),
+                               R.pool_log_odds(probs, w))
+
     def test_majority_vote_share(self):
         self.assertEqual(R.majority({"a": 0.9, "b": 0.8, "c": 0.1}), 2 / 3)
 

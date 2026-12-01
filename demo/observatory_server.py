@@ -552,7 +552,15 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             # divide / prune / replace / compete, evidence-chosen.
             if self.devops is not None:
                 comp = (self.science or {}).get("competence")
-                op = self.devops.evaluate(f, comp)
+                reg = getattr(self, "organ_reg", None)
+                # Respect OrganismRegulator defer-growth AND avoid spawning a
+                # cell when reserves cannot also afford initial curriculum
+                # training (stops spawn -> creation-training-blocked churn).
+                allow_growth = not (
+                    reg is not None and reg.auto_regulate
+                    and (getattr(reg, "defer_growth", False)
+                         or self._reserves() < 2500))
+                op = self.devops.evaluate(f, comp, allow_growth=allow_growth)
                 if op:
                     self._op("devop-" + op["op"],
                              evidence=str(op.get("evidence"))[:200],
@@ -601,6 +609,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
             del self.step_ms_recent[:-60]
             self._record_telemetry(snap)
+            if f.cycle % 25 == 0:
+                self._reclaim()
             self._broadcast({"type": "snapshot", "snapshot": snap})
             return snap
 

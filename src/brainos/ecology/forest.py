@@ -55,7 +55,8 @@ class Forest:
                  seed=11, n_nets=8, hidden=6, arm="F0", epochs_per_slot=6,
                  lr=0.05, edge_mode="none", clock=time.time,
                  measure_bid=None, seasons=None, growth=False,
-                 growth_units=2, growth_min_samples=3):
+                 growth_units=2, growth_min_samples=3,
+                 require_explicit_measure=False):
         self.store = store
         self.authority = authority
         self.budgets = budgets
@@ -65,10 +66,16 @@ class Forest:
         # When None, a large auto-provisioned measurement budget is used
         # and its spend is still reported in full.
         if measure_bid is None:
+            if require_explicit_measure:
+                raise Refused("measurement budget must be declared "
+                              "(finite-pool discipline, Rev2 S16)")
             measure_bid = budgets.create(
                 principal, {"flops": 10 ** 12},
                 issued_by="operator" if "operator" in budgets.operators
                 else next(iter(budgets.operators)))
+            with store.transaction():
+                store.event("measure-budget-autoprovisioned",
+                            budget=measure_bid)
         self.measure_bid = measure_bid
         self.principal = principal
         self.arm = arm
@@ -87,6 +94,8 @@ class Forest:
                      for i in range(n_nets)]
         self.by_id = {n.id: n for n in self.nets}
         self.edges = {}
+        self._in_index = {}
+        self._edge_dirty = True
         # FIXED_GRAPH is an experimental baseline, not an architectural
         # restriction: "dynamic" mode starts empty and discovers pairs.
         self._retired = set()
@@ -104,6 +113,7 @@ class Forest:
                         eid, self.nets[s].id, self.nets[j].id,
                         seed=edge_seed(seed, eid), fixed=fixed,
                         joint=(edge_mode == "compose"))
+                    self._edge_dirty = True
         self.rho = {n.id: 0.0 for n in self.nets}
         self.last_trained = {n.id: -10 for n in self.nets}
         self.probe = {n.id: float("inf") for n in self.nets}
@@ -172,6 +182,7 @@ class Forest:
                     self.edges[eid] = EdgeAdapter(
                         eid, src, tgt, seed=edge_seed(self.cycle, eid),
                         born_cycle=self.cycle)
+                    self._edge_dirty = True
         self._journal("cell-added", net=net.id, sponsor=sponsor_id)
         return net
 
@@ -197,14 +208,23 @@ class Forest:
         for eid in [e.id for e in self.edges.values()
                     if e.source == net_id or e.target == net_id]:
             del self.edges[eid]
+        self._edge_dirty = True
         self._journal("cell-removed", net=net_id)
         return net
 
     # -- consultation machinery -------------------------------------
+    def _index_edges(self):
+        index = {}
+        for e in self.edges.values():
+            index.setdefault(e.target, []).append(e)
+        self._in_index = index
+        self._edge_dirty = False
+
     def _active_in(self, net_id, stripped=frozenset()):
-        return [e for e in self.edges.values()
-                if e.target == net_id and e.state == "active"
-                and e.id not in stripped]
+        if getattr(self, "_edge_dirty", True):
+            self._index_edges()
+        return [e for e in self._in_index.get(net_id, ())
+                if e.state == "active" and e.id not in stripped]
 
     def _spend(self, flops, what):
         if flops <= 0:
@@ -321,6 +341,7 @@ class Forest:
             self.edges[eid] = EdgeAdapter(
                 eid, src, tgt, seed=edge_seed(self.cycle, eid),
                 born_cycle=self.cycle)
+            self._edge_dirty = True
             made += 1
         if made or skipped:
             self._journal("edge-discovery", proposed=made,
@@ -866,15 +887,19 @@ class Forest:
         # Its sender inference is metered on the measurement budget.
         se = 0.0
         oracle_infer = 0
-        for x, t in qual:
+        # Memoize per-net predictions once: same values, same summation
+        # order as the inline loops below, without repeat inference.
+        _pred = {(n.id, i): n.predict(x) for n in self.nets
+                 for i, (x, _) in enumerate(qual)}
+        for i, (x, t) in enumerate(qual):
             # Overflow-safe per-sample min: an unmeasurable candidate
             # contributes +inf and loses, instead of aborting emergence.
             best_err = float("inf")
             for n in self.nets:
                 try:
-                    d = n.predict(x) - t
+                    d = _pred[(n.id, i)] - t
                     for e in self._active_in(n.id):
-                        m = e.message(self.by_id[e.source].predict(x))
+                        m = e.message(_pred[(e.source, i)])
                         d += e.contribute(x, m)
                     err = d * d
                 except OverflowError:
@@ -897,10 +922,10 @@ class Forest:
         signed = {}
         for n in self.nets:
             res = []
-            for x, t in qual:
-                tot = n.predict(x) - t
+            for i, (x, t) in enumerate(qual):
+                tot = _pred[(n.id, i)] - t
                 for e in self._active_in(n.id):
-                    m = e.message(self.by_id[e.source].predict(x))
+                    m = e.message(_pred[(e.source, i)])
                     tot += e.contribute(x, m)
                 res.append(tot)
             signed[n.id] = res

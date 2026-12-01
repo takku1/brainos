@@ -21,7 +21,8 @@ from ..kernel.contracts import Refused
 
 __all__ = ["CLAIM_KINDS", "GROUNDINGS", "EXTERNAL_GROUNDINGS", "claim",
            "propagate", "verify", "ReliabilityLedger", "effective_n",
-           "error_correlation", "pool_log_odds", "majority"]
+           "error_correlation", "pool_log_odds", "majority",
+           "lineage_pool"]
 
 # Ordered weakest to strongest standing. "synthetic" is internally
 # generated experience; it keeps its provenance and never counts as
@@ -229,3 +230,25 @@ def majority(probs):
     if not n:
         return 0.5
     return sum(1 for p in probs.values() if p >= 0.5) / n  # vote share
+
+
+def lineage_pool(probs, weights, groups):
+    """Source-group-aware pooling (Rev2 Section 10).
+
+    probs: {node: probability}; weights: {node: reliability weight};
+    groups: {node: dependency-group id}. Nodes sharing a group are
+    one witness: only the highest-weight member of each group pools.
+    Falls back to plain log-odds pooling when every node is its own
+    group.
+    """
+    best = {}
+    for node in probs:
+        # A node with no recorded dependency group is its own witness:
+        # dropping it would silence evidence, not discount it.
+        group = groups.get(node, ("own", node))
+        if group not in best or weights.get(node, 0.0) > weights.get(
+                best[group], 0.0):
+            best[group] = node
+    sub_probs = {n: probs[n] for n in best.values()}
+    sub_weights = {n: weights.get(n, 0.0) for n in best.values()}
+    return pool_log_odds(sub_probs, sub_weights)

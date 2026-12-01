@@ -821,8 +821,18 @@ class ReadoutsMixin:
             "disagreement")
         if reg_diag:
             sel = reg_diag.get("selected")
+            executed = bool(reg_diag.get("executed"))
             for c in reg_diag.get("candidates") or []:
                 op = c.get("operation")
+                if op == sel:
+                    status = "committed" if executed else "proposed"
+                    reason = (
+                        reg_diag.get("selection_reason") if executed
+                        else "%s (advisory only; not yet executed)" % (
+                            reg_diag.get("selection_reason") or "selected"))
+                else:
+                    status = "deferred"
+                    reason = "higher cost or not selected"
                 proposals.append({
                     "id": "reg:" + str(op),
                     "originator": "OrganismRegulator (doc 77)",
@@ -833,10 +843,8 @@ class ReadoutsMixin:
                     "cost": c.get("cost_now"),
                     "benefit": c.get("benefit"),
                     "uncertainty": c.get("uncertainty"),
-                    "status": "committed" if op == sel else "deferred",
-                    "reason": (reg_diag.get("selection_reason")
-                               if op == sel
-                               else "higher cost or not selected"),
+                    "status": status,
+                    "reason": reason,
                 })
 
         # 2. CreationController proposals (need -> vote -> spawn/reject)

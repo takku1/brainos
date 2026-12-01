@@ -140,6 +140,8 @@ end the collisions (each file's title keeps its old number).
 | [78](78-prereg-collective-hallucination.md) | Prereg (frozen) | Collective hallucination: majority vote vs earned per-context reliability vs independence; 5 scenarios, seeds 740–747 |
 | [79](79-evidence-collective-hallucination.md) | Evidence | 8 agreeing nodes = 1.8 witnesses; weighted pool fixes majority (0.19→0.76) and finds the correct minority; consensus self-training collapses 6/8 seeds |
 | [80](80-developmental-operations.md) | Implemented (core) + demo | Every way cells change: 31-operation catalogue (27 built) with pressure, effect, acceptance, reversal, analogs; measured pressures → cheapest operations → budget-matched trials |
+| [81](81-rev3-rearchitecture-spec.md) | **Plan (living)** | Rev3 rearchitecture: keep/kill/add per Rev2, F1–F5 first, phases 0–4; frozen evidence untouched |
+| [82](82-rev3-proposal-skill-contracts.md) | Design | Proposal lifecycle + joint knapsack selector (§07/§16), SkillSpec contract (§09), §16 acceptance tests |
 
 ## Track E — Engineering references (new, living)
 

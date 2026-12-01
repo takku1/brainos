@@ -6,8 +6,15 @@ Layout (docs/current/57-package-organization.md):
 - brainos.ecology: cell, medium, scheduler, lifecycle, nets, edges,
   gating, topology, valuation, complement, seasons, controls, forest,
   structure
-- brainos.cognition: goal0_seq (governed cognitive loop), epistemic
-  (research as a service)
+- brainos.cognition: goal0_seq (governed cognitive loop; FROZEN bytes),
+  epistemic (research as a service), development, regulation,
+  reliability
+- brainos.kernel: + proposals (proposal lifecycle, doc 82)
+- brainos.ecology: + organization, operational, interoception
+- brainos.capabilities: skills (versioned executable skills, doc 82)
+  NOTE: flat alias 'development' resolves to kernel.development (the
+  spending protocol), shadowing cognition.development (trial
+  pressures); new code imports canonical paths.
 - brainos.app: runtime (composition root)
 - brainos.experiments: exp1a/1b/1bc/1br/1e/1f, exp_goal0*, goal0 (deprecated)
 
@@ -47,6 +54,7 @@ _ALIASES = {
     "lifecycle": "ecology.lifecycle",
     "medium": "ecology.medium",
     "nets": "ecology.nets",
+    "proposals": "kernel.proposals",
     "resources": "kernel.resources",
     "runtime": "app.runtime",
     "scheduler": "ecology.scheduler",

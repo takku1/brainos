@@ -123,6 +123,75 @@ class ObservatorySpecTest(unittest.TestCase):
         finally:
             e.store.close()
 
+    def test_regulator_pending_persists_and_proposals_stay_honest(self):
+        e = _engine(nets=3, capacity=4_000_000, env_name="cyber",
+                    edge_mode="dynamic")
+        try:
+            e.organ_reg.pending["comm-crowding"] = {
+                "cycle": 1, "before": 0.72, "op": "throttle",
+                "regime": "baseline"}
+            snap_reg = e.organ_reg.snapshot_state()
+            self.assertIn("comm-crowding", snap_reg["pending"])
+            e.control("save", {"name": "regck"})
+            e.organ_reg.pending.clear()
+            e.control("restore", {"name": "regck"})
+            self.assertIn("comm-crowding", e.organ_reg.pending)
+            # Verify restore_state restores defer_growth & streaks directly
+            e.organ_reg.restore_state({
+                "defer_growth": True,
+                "streaks": {"comm-crowding": 4},
+            })
+            self.assertTrue(e.organ_reg.defer_growth)
+            self.assertEqual(e.organ_reg.streaks.get("comm-crowding"), 4)
+            for _ in range(5):
+                snap = e.step_one()
+            reg_props = [p for p in snap["intent_view"]["proposals"]
+                         if p["id"].startswith("reg:")]
+            for p in reg_props:
+                self.assertNotEqual(p["status"], "committed")
+        finally:
+            e.store.close()
+
+    def test_regulator_governed_edge_retirement_and_defer_growth(self):
+        from brainos.ecology.edges import EdgeAdapter
+        e = _engine(nets=1, capacity=8_000_000, env_name="cyber",
+                    edge_mode="dynamic")
+        try:
+            # Governed edge retirement through OrganismRegulator
+            edge = EdgeAdapter("en0->n0", "n0", "n0", seed=1, born_cycle=1)
+            edge.state = "active"
+            e.forest.edges[edge.id] = edge
+            e.organ_reg.streaks["unproductive-edges"] = 3
+            health = {
+                "spend": {"share": {"cell_train": 0.5, "edge_total": 0.2}},
+                "budget": {"reserves": 4_000_000, "fraction": 0.5},
+                "activity": {"learning_fraction": 0.8},
+                "communication": {
+                    "no_value": 1,
+                    "edges": [{"id": edge.id, "delta": -0.05, "flops": 5000}],
+                },
+                "organization": {"diversity": 0.05},
+                "learning": [],
+                "findings": [],
+            }
+            e.organ_reg.step(e, health, probe=None)
+            self.assertEqual(edge.state, "retired")
+            kinds = [json.loads(b)["kind"] for _, b in e.store.db.execute(
+                "SELECT seq, body FROM events")]
+            self.assertIn("edge-retired", kinds)
+
+            # allow_growth=False suppresses creation while permitting cleanup
+            e.science = {"competence": {"n0": {"phishing": 0.9, "baseline": 0.1}}}
+            op = e.devops.evaluate(e.forest, e.science["competence"],
+                                   allow_growth=False)
+            self.assertIsNone(op)
+            self.assertEqual(len(e.forest.nets), 1)
+            # Reclaim cleans terminal holdings without breaking audit
+            e.budgets.reclaim()
+            self.assertTrue(e.budgets.audit(e.budget_id)["balanced"])
+        finally:
+            e.store.close()
+
 
 if __name__ == "__main__":
     unittest.main()

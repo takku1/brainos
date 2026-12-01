@@ -35,9 +35,11 @@ developmental success NOT passed (task −0.035) → formation-only.
 Gate C scoped wiring green (`demo/governed_ops.py` + tests).
 Cyber is the first application ecosystem, not core architecture.
 
-## Immediate Next Action
+## Immediate Next Action (Rev3, docs 81/82)
 
-Goal-0 science has run (doc 56: formation-only). Fresh seeds
+Rev3 spec accepted: F1 multi-unit governance, F2 finite-pool strict mode,
+F3 lineage-aware pooling, F4 perf caches, F5 tooling gates — then phases
+1–4. Goal-0 science has run (doc 56: formation-only). Fresh seeds
 200–279 are spent; any further Goal-0 round needs a new manifest
 and calibration at the post-refactor `goal0_seq` hash (doc 57 —
 never regenerate the old one). Open decisions: (a) next Goal-0
@@ -181,6 +183,10 @@ and seals 9021/9022 stay out of any tuning.
 - `BrainOS_Cognitive_Framework.html` v1: archived at
   `docs/archive/2026-12-01-framework-v1/`; current page carries an
   evidence layer.
+- Rev3 (docs 81/82): Forest auto-mint + release-all-on-failure are
+  deprecated paths (strict mode + explicit `fail_cost` are the contract);
+  `contracts.positive_time`, `valuation.scalar_cost` deprecated;
+  CATALOGUE `implemented=False` entries must Refuse, never AttributeError.
 - Fixed capability vectors, static contracts, task-centric
   execution as primary abstraction: replaced by cells + edges
   + lifecycle.

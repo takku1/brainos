@@ -15,6 +15,8 @@ from brainos.cognition.regulation import (
     diagnose as diagnose_disagreement,
     propose as propose_disagreement,
 )
+from brainos.kernel.contracts import Refused
+from brainos.kernel.governance import governed
 
 
 def _act_bin(v):
@@ -33,11 +35,12 @@ def _format_outcome(out_info):
     if not out_info:
         return "not measured"
     before, after = out_info.get("before"), out_info.get("after")
+    suffix = " [regime shifted]" if out_info.get("regime_changed") else ""
     if before is None or after is None:
         b_txt = "%.3f" % before if before is not None else "–"
         a_txt = "%.3f" % after if after is not None else "cleared"
-        return "%s (%s -> %s)" % (out_info.get("status", "unknown"), b_txt, a_txt)
-    return "%s (%.3f -> %.3f)" % (out_info["status"], before, after)
+        return "%s (%s -> %s)%s" % (out_info.get("status", "unknown"), b_txt, a_txt, suffix)
+    return "%s (%.3f -> %.3f)%s" % (out_info["status"], before, after, suffix)
 
 
 class OrganismRegulator:
@@ -47,9 +50,10 @@ class OrganismRegulator:
         self.auto_regulate = auto_regulate
         self.regulator = Regulator(persist=3, trial_budget_frac=0.1)
         self.organism_comm_share = None   # internal throttle <= operator cap
+        self.defer_growth = False         # active when reserve-depletion persists
         self.streaks = {}                 # condition_id -> consecutive cycles
         self.history = []                 # recent regulation decisions (bounded)
-        self.pending = {}                 # condition_id -> {cycle, before, op}
+        self.pending = {}                 # condition_id -> {cycle, before, op, regime}
         self.outcomes = {}                # condition_id -> latest outcome dict
         self.last_diag = None             # latest doc-77 disagreement diagnosis
         self.last_conditions = []         # latest reconciled conditions list
@@ -58,7 +62,9 @@ class OrganismRegulator:
         return {
             "auto_regulate": self.auto_regulate,
             "organism_comm_share": self.organism_comm_share,
+            "defer_growth": self.defer_growth,
             "streaks": dict(self.streaks),
+            "pending": dict(self.pending),
             "outcomes": dict(self.outcomes),
             "history": list(self.history[-30:]),
             "last_diag": self.last_diag,
@@ -69,7 +75,9 @@ class OrganismRegulator:
             return
         self.auto_regulate = bool(data.get("auto_regulate", True))
         self.organism_comm_share = data.get("organism_comm_share")
+        self.defer_growth = bool(data.get("defer_growth", False))
         self.streaks = dict(data.get("streaks") or {})
+        self.pending = dict(data.get("pending") or {})
         self.outcomes = dict(data.get("outcomes") or {})
         self.history = list(data.get("history") or [])
         self.last_diag = data.get("last_diag")
@@ -95,7 +103,7 @@ class OrganismRegulator:
         except Exception:
             pass
 
-    def _eval_pending(self, cycle, metrics_now):
+    def _eval_pending(self, cycle, metrics_now, regime_now=None):
         for cid in list(self.pending):
             p = self.pending[cid]
             if cycle - p["cycle"] < 5:
@@ -112,9 +120,13 @@ class OrganismRegulator:
                 status = "worsened"
             else:
                 status = "unchanged"
+            reg_before = p.get("regime")
             self.outcomes[cid] = {
                 "status": status, "before": before, "after": after,
-                "action": p["op"], "evaluated_cycle": cycle}
+                "action": p["op"], "evaluated_cycle": cycle,
+                "regime_changed": bool(
+                    reg_before and regime_now and reg_before != regime_now),
+            }
             del self.pending[cid]
 
     def step(self, engine, health, probe=None):
@@ -181,6 +193,7 @@ class OrganismRegulator:
                 } for c in cands],
                 "selected": chosen["operation"] if chosen else None,
                 "selection_reason": reason,
+                "executed": False,
             }
 
         # 2. Internal recognition of systemic health conditions
@@ -306,10 +319,15 @@ class OrganismRegulator:
                 self.streaks[k] = 0
         for k in detected:
             self.streaks[k] = self.streaks.get(k, 0) + 1
-        self._eval_pending(cycle, {k: v["metric"] for k, v in detected.items()})
+        regime_now = getattr(engine, "_current_regime", None)
+        self._eval_pending(
+            cycle, {k: v["metric"] for k, v in detected.items()},
+            regime_now=regime_now)
 
         # 3. Execute bounded internal regulatory responses when persistent
         selected_map = {}
+        self.defer_growth = bool(
+            self.auto_regulate and self.streaks.get("reserve-depletion", 0) >= 2)
         if self.auto_regulate:
             # 3a. Internal communication throttle under crowding or depletion
             need_throttle = (
@@ -337,12 +355,17 @@ class OrganismRegulator:
                         self.pending[cid] = {
                             "cycle": cycle,
                             "before": detected[cid]["metric"],
-                            "op": act_str}
+                            "op": act_str,
+                            "regime": regime_now}
                         self._record_event(engine, cid, "throttle-comm",
                                            act_str)
                     else:
                         selected_map[cid] = (
                             "holding internal comm_share at floor %.2f" % cur)
+                if self.defer_growth and "reserve-depletion" in detected \
+                        and "reserve-depletion" not in selected_map:
+                    selected_map["reserve-depletion"] = (
+                        "defer-growth active (new cell spawns held)")
             elif self.organism_comm_share is not None \
                     and not detected.get("comm-crowding") \
                     and (res_frac is None or res_frac > 0.4):
@@ -358,6 +381,7 @@ class OrganismRegulator:
                         "relaxed internal comm_share %.2f -> %.2f" % (cur, nxt))
 
             # 3b. Retire persistently zero/negative-value edges in dynamic mode
+            # through the governed lifecycle boundary.
             if self.streaks.get("unproductive-edges", 0) >= 3 \
                     and getattr(f, "edge_mode", None) == "dynamic":
                 worst = [e for e in (comm.get("edges") or [])
@@ -367,17 +391,34 @@ class OrganismRegulator:
                     target_eid = worst[0]["id"]
                     edge = f.edges.get(target_eid)
                     if edge is not None and edge.state == "active":
-                        edge.state = "retired"
-                        f._retired.add(edge.id)
-                        act_str = "retired zero-value edge %s (delta=%.4f)" % (
-                            edge.id, worst[0]["delta"])
-                        selected_map["unproductive-edges"] = act_str
-                        self.pending["unproductive-edges"] = {
-                            "cycle": cycle,
-                            "before": detected["unproductive-edges"]["metric"],
-                            "op": act_str}
-                        self._record_event(engine, "unproductive-edges",
-                                           "retire-edge", act_str)
+                        def _retire():
+                            edge.state = "retired"
+                            f._retired.add(edge.id)
+
+                        try:
+                            governed(
+                                engine.store, engine.budgets, engine.auth,
+                                "operator", engine.budget_id,
+                                kind="lifecycle", target=edge.id,
+                                operation="retire-edge", cap=0,
+                                do=_retire,
+                                journal=("edge-retired", {
+                                    "cycle": cycle, "edge": edge.id,
+                                    "source": "organism-regulator",
+                                    "delta": worst[0]["delta"]}))
+                            act_str = "retired zero-value edge %s (delta=%.4f)" % (
+                                edge.id, worst[0]["delta"])
+                            selected_map["unproductive-edges"] = act_str
+                            self.pending["unproductive-edges"] = {
+                                "cycle": cycle,
+                                "before": detected["unproductive-edges"]["metric"],
+                                "op": act_str,
+                                "regime": regime_now}
+                            self._record_event(engine, "unproductive-edges",
+                                               "retire-edge", act_str)
+                        except Refused as exc:
+                            selected_map["unproductive-edges"] = (
+                                "retire-edge refused (%s)" % exc)
 
         # 4. Reconcile external findings vs internal recognition
         ext_to_cond = {
@@ -457,6 +498,7 @@ class OrganismRegulator:
             "organism_comm_share": self.organism_comm_share,
             "effective_comm_share": self.effective_comm_share(
                 engine.comm_share),
+            "defer_growth": self.defer_growth,
             "disagreement": self.last_diag,
             "conditions": reconciled,
             "recent_actions": list(self.history[-12:]),

@@ -345,6 +345,7 @@ class Organization:
         self._next = 0
         self.rng = random.Random(rng_seed)
         self.flops = 0
+        self._by_cell = {}    # cell id -> set of responsibility keys
 
     # ---------------- ids, cells, routing ----------------
     def _id(self):
@@ -358,7 +359,7 @@ class Organization:
             self._next = max(self._next, int(cell_id[1:]) + 1)
         self.cells[cid] = self.factory(cid, self.n_in, n_hidden, seed)
         for k in keys:
-            self.resp[k] = {"cell": cid}
+            self._set_resp(k, {"cell": cid})
         return cid
 
     def owners(self, key):
@@ -369,8 +370,33 @@ class Organization:
             return set(r["weights"])
         return set(r["context"].values()) | {r["default"]}
 
+    def _set_resp(self, key, record):
+        old = self.resp.get(key)
+        if old is not None:
+            for c in self.owners(key):
+                s = self._by_cell.get(c)
+                if s is not None:
+                    s.discard(key)
+        self.resp[key] = record
+        for c in self.owners(key):
+            self._by_cell.setdefault(c, set()).add(key)
+
+    def _rebuild_index(self):
+        self._by_cell = {}
+        for k in self.resp:
+            for c in self.owners(k):
+                self._by_cell.setdefault(c, set()).add(k)
+
     def keys_of(self, cid):
-        return sorted(k for k in self.resp if cid in self.owners(k))
+        s = self._by_cell.get(cid)
+        if s is None:
+            # Index predates this process (unpickled state) or cell
+            # unknown: fall back to the scan, then index the result.
+            found = sorted(k for k in self.resp if cid in self.owners(k))
+            if found:
+                self._by_cell[cid] = set(found)
+            return found
+        return sorted(s)
 
     def predict(self, key, x, context=None):
         r = self.resp[key]
@@ -422,12 +448,13 @@ class Organization:
                              "n_hidden": self.cells[cid].n_hidden,
                              "state": state, "resp": self.keys_of(cid)}
         del self.cells[cid]
+        self._by_cell.pop(cid, None)
         for lk in [lk for lk in self.links if cid in lk]:
             del self.links[lk]
 
     def _move(self, keys, to):
         for k in keys:
-            self.resp[k] = {"cell": to}
+            self._set_resp(k, {"cell": to})
 
     # ---------------- creation ----------------
     def spawn_blank(self, n_hidden, seed, keys=(), parent=None,
@@ -548,36 +575,36 @@ class Organization:
     # ---------------- responsibility ----------------
     def reassign(self, key, to):
         prev = self.resp[key]
-        self.resp[key] = {"cell": to}
+        self._set_resp(key, {"cell": to})
         return self._record("reassign", key=key, to=to, prev=prev)
 
     def specialize(self, key, routing, default):
         prev = self.resp[key]
-        self.resp[key] = {"context": dict(routing), "default": default}
+        self._set_resp(key, {"context": dict(routing), "default": default})
         return self._record("specialize", key=key, routing=dict(routing),
                             prev=prev)
 
     def generalize(self, key, to):
         prev = self.resp[key]
-        self.resp[key] = {"cell": to}
+        self._set_resp(key, {"cell": to})
         return self._record("generalize", key=key, to=to, prev=prev)
 
     def reweight(self, key, weights):
         prev = self.resp[key]
-        self.resp[key] = {"weights": dict(weights)}
+        self._set_resp(key, {"weights": dict(weights)})
         return self._record("reweight", key=key, weights=dict(weights),
                             prev=prev)
 
     def delegate(self, key, to, until):
         self.delegations[key] = (self.resp[key], until)
-        self.resp[key] = {"cell": to}
+        self._set_resp(key, {"cell": to})
         return self._record("delegate", key=key, to=to, until=until)
 
     def expire_delegations(self, now):
         back = []
         for k, (prev, until) in list(self.delegations.items()):
             if now >= until:
-                self.resp[k] = prev
+                self._set_resp(k, prev)
                 del self.delegations[k]
                 back.append(k)
         return back
@@ -625,14 +652,14 @@ class Organization:
         if missing:
             raise ValueError("retire needs an heir for %s" % missing)
         for k in keys:
-            self.resp[k] = {"cell": heirs[k]}
+            self._set_resp(k, {"cell": heirs[k]})
         self._archive(cid, "retired")
         return self._record("retire", cell=cid, heirs=dict(heirs))
 
     def quarantine(self, cid, heirs):
         keys = self.keys_of(cid)
         for k in keys:
-            self.resp[k] = {"cell": heirs[k]}
+            self._set_resp(k, {"cell": heirs[k]})
         for lk in [lk for lk in self.links if cid in lk]:
             del self.links[lk]
         self.quarantined.add(cid)
@@ -701,6 +728,7 @@ class Organization:
             cells[c] = net
         self.cells = cells
         self.resp = copy.deepcopy(st["resp"])
+        self._rebuild_index()
         self.links = dict(st["links"])
         self.archive = copy.deepcopy(st["archive"])
         self.lineage = list(st["lineage"])

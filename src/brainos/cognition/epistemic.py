@@ -73,6 +73,10 @@ class KnowledgeBase:
         self._entries = {r["key"]: r for r in store.find(self.KIND)}
         self._epochs = {r["domain"]: r["epoch"]
                         for r in store.find(self.EPOCH_KIND)}
+        self._valid_cache = None
+
+    def _touch(self):
+        self._valid_cache = None
 
     def epoch(self, domain):
         return self._epochs.get(domain, 0)
@@ -88,22 +92,28 @@ class KnowledgeBase:
         return e
 
     def consolidate(self, key, domain, payload, source, cycle,
-                    confidence=1.0, verified=True):
+                    confidence=1.0, verified=True, dep_group=None):
         """Retain a result. Against a valid entry at the same epoch:
-        same payload + new source -> corroborated; same payload +
-        same source -> repeated (no corroboration credit); different
-        payload -> contested (the entry stops answering). Otherwise
-        a fresh entry is (re-)established."""
+        same payload + new INDEPENDENT source -> corroborated; same
+        payload + same source (or same dependency group) -> repeated
+        (no corroboration credit); different payload -> contested
+        (the entry stops answering). Otherwise a fresh entry is
+        (re-)established. dep_group names the lineage group (Rev2
+        Section 10): two sources sharing a group are one witness."""
         d = digest(payload)
         cur = self.lookup(key)
+        group = dep_group if dep_group is not None else source
         with self.store.transaction():
             if cur is not None and cur.get("digest") == d:
                 sources = cur.setdefault("sources", [cur["source"]])
-                if source in sources:
+                groups = cur.setdefault("dep_groups", [cur.get("dep_group",
+                                                               cur["source"])])
+                if source in sources or group in groups:
                     kind = "knowledge-repeated"
                 else:
                     sources.append(source)
-                    cur["corroborations"] += 1
+                    groups.append(group)
+                    cur["corroborations"] = len(groups)
                     cur["confidence"] = max(cur["confidence"], confidence)
                     cur["verified"] = bool(cur.get("verified", True)
                                            or verified)
@@ -118,6 +128,7 @@ class KnowledgeBase:
                 old = self._entries.get(key)
                 rec = {"key": key, "domain": domain, "payload": payload,
                        "digest": d, "source": source, "sources": [source],
+                       "dep_group": group, "dep_groups": [group],
                        "cycle": cycle, "epoch": self.epoch(domain),
                        "confidence": float(confidence),
                        "verified": bool(verified),
@@ -131,6 +142,7 @@ class KnowledgeBase:
                              source=source, cycle=cycle,
                              epoch=rec["epoch"])
         self._entries[key] = rec
+        self._touch()
         return rec
 
     def record_use(self, key, utility):
@@ -152,10 +164,14 @@ class KnowledgeBase:
             self.store.event("knowledge-invalidated", domain=domain,
                              epoch=ep, reason=reason, cycle=cycle)
         self._epochs[domain] = ep
+        self._touch()
         return ep
 
     def valid_entries(self):
-        return [k for k in self._entries if self.lookup(k) is not None]
+        if self._valid_cache is None:
+            self._valid_cache = [k for k in self._entries
+                                 if self.lookup(k) is not None]
+        return list(self._valid_cache)
 
     def maintenance_cost(self):
         return len(self.valid_entries()) * self.maintenance_per_cycle
@@ -339,9 +355,14 @@ class ResearchService:
         {delivered: [(requester, key, payload)], notifications:
         [(subscriber, domain, kind)], served, capacity}."""
         cap = self._effective_capacity()
+        memo = {}
+        for q in self.queue.values():
+            key = (q["domain"], tuple(q["gains"]))
+            if key not in memo:
+                memo[key] = self.value(q["domain"], q["gains"])
         order = sorted(self.queue.values(), key=lambda q: (
             _PRIORITY[q["direction"]],
-            -self.value(q["domain"], q["gains"]),
+            -memo[(q["domain"], tuple(q["gains"]))],
             q["asked"], q["key"]))
         delivered, notes, served = [], [], 0
         for q in order:
