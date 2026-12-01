@@ -76,14 +76,10 @@ a{color:var(--teal)}
 <div id="views">
 <button data-v="health" class="on">HEALTH</button><button data-v="intent">INTENT</button><button data-v="forest">FOREST</button><button data-v="circuit">CIRCUIT</button><button data-v="cell">CELL</button><button data-v="science">SCIENCE</button><button data-v="telemetry">TELEMETRY</button><button data-v="cyber">CYBER SOC</button>
 </div>
+<div id="viewq" class="note" style="margin:2px 0 6px;color:#8497ad"></div>
 <main>
 <div id="stage"><canvas id="graph"></canvas><div id="sciencepanel" style="display:none"></div><div id="telemetrypanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="cyberpanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div><div id="intentpanel"></div><div id="healthpanel" style="display:none;position:absolute;inset:0;overflow:auto;padding:12px 14px;background:var(--bg)"></div>
-<div id="legend">DEVELOPMENTAL GRAPH
-<i style="background:var(--teal)"></i>g1-focus
-<i style="background:var(--blue)"></i>g2-focus
-<i style="background:var(--lav)"></i>balanced
-<i style="background:var(--amber)"></i>unfocused
-&nbsp;· dashed ring = compute share (width ∝ share) · dot = msg in flight · node size = compute share, or intent deployment share when an intent is active<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift<br>grey dashed = retired relationship · double line = joint nonlinear adapter · select edge-mode + growth + environment under "new pop", then Fresh pop</div></div>
+<div id="legend"></div></div>
 <aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Click a network or connection.</p></div></aside>
 </main>
 <div id="env">
@@ -242,7 +238,7 @@ const H2=t=>`<h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">$
 const pct=v=>v==null?"–":(v*100).toFixed(0)+"%";
 function bar(frac,color){return `<div style="height:10px;background:#1b2530;border-radius:2px;flex:1"><div style="height:10px;width:${Math.max(0,Math.min(100,(frac||0)*100))}%;background:${color};border-radius:2px"></div></div>`;}
 function renderHealth(){const el=$("healthpanel"),s=S.snap,h=s&&s.health;
-if(!h){el.innerHTML=H2("HEALTH")+`<p class="note">Waiting for the first cycles (diagnosis needs telemetry).</p>`;return;}
+if(!h){el.innerHTML=H2("HEALTH")+((s&&s.cycle>2)?`<p class="note"><b>Disconnected, not empty:</b> the running server (cycle ${s.cycle}) does not send a HEALTH block, so it is older than this page. Restart <code>demo/observatory_server.py</code> with Ctrl-C (state and learned connections persist) to load the current code.</p>`:`<p class="note">Waiting for the first cycles (diagnosis needs telemetry).</p>`);return;}
 const sevc={high:"var(--amber)",medium:"var(--lav)",low:"var(--teal)"};
 const F=h.findings||[];
 const fhtml=F.length?F.map(f=>`<div style="border-left:3px solid ${sevc[f.severity]};padding:6px 10px;margin:6px 0;background:#121a22"><b>${f.title}</b> <span class="note">(${f.severity})</span><br><span style="font-size:12px">${f.evidence}</span><br><span style="font-size:12px;color:var(--mint)">→ ${f.lever}</span></div>`).join(""):`<p class="note">No findings: nothing measured is out of bounds in this window.</p>`;
@@ -625,7 +621,7 @@ ${s.devops?`${sciTable(["operation","trigger","quorum","reversible","does"],Obje
 <h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SELF-DIRECTED CREATION — NEED → RESEARCH → AGREEMENT → SPAWN → TRAIN</h2>
 <p style="font-size:12px">${(s.creations&&s.creations.proposals&&s.creations.proposals.length)?s.creations.proposals.map(p=>`cycle ${p.cycle}: need <b>${p.need.campaign}</b> (best-in-pop MSE ${p.need.best_mse.toFixed(3)}) — agreed ${p.agreed}/${p.quorum} required → ${p.spawned?("spawned blank <b>"+p.spawned.toUpperCase()+"</b>, curriculum "+p.curriculum):"<i>rejected, nothing spawned</i>"}`).join("<br>"):"no demonstrated need yet — the population researches its own deficiencies each cycle; creation only follows evidence + n-node agreement"}</p>
 <h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SELF-DIVISION LINEAGE (demo-side; src has no spawn mechanism)</h2>
-<p style="font-size:12px">${(s.lineage&&s.lineage.length)?s.lineage.map(r=>`${r.parent.toUpperCase()} → <b>${r.child.toUpperCase()}</b> @cycle ${r.born} (${r.reason}: ${JSON.stringify(r.evidence)})`).join("<br>"):"single founder sensor — division fires when measured specialization pressure earns it (trained slots + regime/focus spread)"}</p>
+<p style="font-size:12px">${(s.lineage&&s.lineage.length)?s.lineage.map(r=>`${r.parent?String(r.parent).toUpperCase()+" → ":"created (no parent) → "}<b>${String(r.child).toUpperCase()}</b> @cycle ${r.born} (${r.reason}: ${JSON.stringify(r.evidence)})`).join("<br>"):"single founder sensor — division fires when measured specialization pressure earns it (trained slots + regime/focus spread)"}</p>
 <h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">RESPONSE PLAYBOOK — ${C.regime.toUpperCase()}</h2>
 <p style="font-size:12px">${C.response_actions.map(a=>"• "+a).join("<br>")}</p>
 <h2 style="color:var(--mint);font-size:12px;letter-spacing:1.5px">SOC FAULTS (from telemetry diagnostics)</h2>
@@ -658,9 +654,29 @@ const n=prompt("restore which? available: "+(r.join(", ")||"none"),"manual");if(
 $("bReplay").onclick=async()=>{const n=prompt("re-execute how many recorded cycles? (fast, then paused)",""+(S.snap?S.snap.cycle:0));
 if(n!=null)await ctl("replay",{cycles:+n});};
 $("bFresh").onclick=async()=>{if(confirm("Start a fresh population? History clears; the journal keeps going."))await ctl("fresh",{env:$("bEnv").value,edge_mode:$("bEdge").value,growth:$("bGrow").checked});};
+
+const VIEWQ={health:"HEALTH · Is the organism functioning sustainably? Metabolism, pressure, and whether it recognizes its own problems.",
+intent:"INTENT · What is it trying to accomplish, and why? Purpose → objective → action → contribution.",
+forest:"FOREST · How is its intelligence organizing itself? Population, lineage, specialization, structural change.",
+circuit:"CIRCUIT · How does information flow and become useful? Select a cell to see only its relationships.",
+cell:"CELL · What does one cognitive unit understand and do? Select a cell; its network is drawn here.",
+science:"SCIENCE · Do its developmental mechanisms actually work? Measured probes, not live claims.",
+telemetry:"TELEMETRY · Is the computational machinery operating correctly? Runtime, governance, storage, diagnostics.",
+cyber:"CYBER SOC · Is it accomplishing its purpose in the (simulated) world? Outcomes, not network internals."};
+const LEGENDS={forest:`DEVELOPMENTAL GRAPH
+<i style="background:var(--teal)"></i>g1-focus
+<i style="background:var(--blue)"></i>g2-focus
+<i style="background:var(--lav)"></i>balanced
+<i style="background:var(--amber)"></i>unfocused
+&nbsp;· dashed ring = compute share (width ∝ share) · dot = msg in flight · node size = compute share, or intent deployment share when an intent is active<br>amber ring = starving (idle ≥12c) · grey ring = slot refused this cycle · white flash = training now · mint halo = consultation lift<br>grey dashed = retired relationship · double line = joint nonlinear adapter · select edge-mode + growth + environment under "new pop", then Fresh pop`,
+circuit:`CIRCUIT · node = cell · line = relationship (solid = active, grey dashed = retired, double = joint nonlinear adapter) · dot = message in flight<br>With a cell selected, only it and its direct relationships are drawn. Line presence ≠ usefulness: see consultation lift in the inspector.`,
+cell:`CELL NETWORK · left = inputs (brightness = learned input gain) · middle = hidden units · right = output<br>hidden ring colour = activation sign on the sample shown · lines = real weights: teal positive, lavender negative, width and opacity ∝ magnitude`};
+function setViewChrome(){const q=$("viewq");if(q)q.textContent=VIEWQ[S.view]||"";
+const lg=$("legend");if(!lg)return;const L=LEGENDS[S.view];lg.style.display=L?"block":"none";lg.innerHTML=L||"";}
+setTimeout(setViewChrome,0);
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("#views button").forEach(x=>x.classList.remove("on"));
-b.classList.add("on");S.view=b.dataset.v;
+b.classList.add("on");S.view=b.dataset.v;setViewChrome();
 $("sciencepanel").style.display=S.view==="science"?"block":"none";
 $("telemetrypanel").style.display=S.view==="telemetry"?"block":"none";
 $("cyberpanel").style.display=S.view==="cyber"?"block":"none";
