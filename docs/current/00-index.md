@@ -21,7 +21,7 @@ project state; this index is the map of everything else.
 ## Rules that govern all docs
 
 - **Frozen means frozen.** Preregistrations (04, 06, 08, 11, 16, 18,
-  21, 22, 37, 68, 74, 78) are never edited after freezing; corrections go in a
+  21, 22, 37, 68, 74, 78, 84) are never edited after freezing; corrections go in a
   new numbered doc that cites them.
 - **Implemented ≠ certified.** A mechanism exists in code long before
   evidence supports it. See the status key in
@@ -142,6 +142,10 @@ end the collisions (each file's title keeps its old number).
 | [80](80-developmental-operations.md) | Implemented (core) + demo | Every way cells change: 31-operation catalogue (27 built) with pressure, effect, acceptance, reversal, analogs; measured pressures → cheapest operations → budget-matched trials |
 | [81](81-rev3-rearchitecture-spec.md) | **Plan (living)** | Rev3 rearchitecture: keep/kill/add per Rev2, F1–F5 first, phases 0–4; frozen evidence untouched |
 | [82](82-rev3-proposal-skill-contracts.md) | Design | Proposal lifecycle + joint knapsack selector (§07/§16), SkillSpec contract (§09), §16 acceptance tests |
+| [83](83-prereg-development1.md) | Prereg (frozen) | Development-1: MONO, LATENT, FISSION, LOOP, RANDOM-OP on Cyber-1a, seeds 860–867 |
+| [84](84-prereg-critical-inheritance.md) | Prereg (frozen) | Critical inheritance: Rogers' paradox under frozen inheritance; sequential copy-check-reset; seeds 760–767 |
+| [85](85-evidence-critical-inheritance.md) | Evidence | Paradox appears without plasticity (8/8, 1.3×); check catches broken copies 8/8 but not capped ones (2.5×); cost 2.0× |
+| [86](86-evidence-development1.md) | Evidence | General loop SUPPORTED: −26% error vs monolith (8/8), beats random proposals (6/8), AMI 0.33 vs 0.02; full catalogue = fission here; stalls on 2/8 seeds |
 
 ## Track E — Engineering references (new, living)
 

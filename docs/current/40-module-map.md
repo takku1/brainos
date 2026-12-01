@@ -43,6 +43,7 @@ expenditure; journal events are never deleted. See docs 08/09.
 | [complement.py](../../src/brainos/ecology/complement.py) | Measurement apparatus: routing/compositional/developmental indices | `complementarity_index`, `compositional_index`, `developmental_index`, `task_affinity`, `lookahead_affinity` |
 | [organization.py](../../src/brainos/ecology/organization.py) | Organization of cells, responsibilities (owner/ensemble/context), links, archive, lineage; 31-operation CATALOGUE; transactional budget-matched `trial` (doc 80) | `Organization`, `CATALOGUE` |
 | [operational.py](../../src/brainos/ecology/operational.py) | Per-cell operational record: purpose, objective, action + selector, measured contribution (doc 72) | `record`, `competence_leads`, `contribution_from_competence`, `contribution_from_share` |
+| [inheritance.py](../../src/brainos/ecology/inheritance.py) | Critical inheritance: adopt a predecessor's learner, check once, reset to blank on stall; discarded spend stays charged (docs 84/85) | `critical_adopt` |
 | [seasons.py](../../src/brainos/ecology/seasons.py) | Seasonal environment: stationary, shifts, recurrences | `Seasons`, `g1`, `g2` |
 | [controls.py](../../src/brainos/ecology/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
 

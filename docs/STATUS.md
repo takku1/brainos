@@ -45,9 +45,9 @@ and calibration at the post-refactor `goal0_seq` hash (doc 57 —
 never regenerate the old one). Open decisions: (a) next Goal-0
 round vs closing the line, (b) Gate B onward per doc 52, (c)
 application track: build on doc 60's coordination SUPPORT and
-doc 66's specialization result, (d) cumulative track: sequential
-critical learner (inherit, monitor, reset on stall) and Rogers'
-paradox on non-plastic inheritance (doc 69), fresh seeds + prereg,
+doc 66's specialization result, (d) cumulative track: docs 84/85 done; next is a relative,
+continuing check for non-plastic inheritance (capped copies pass a
+one-shot check) and crediting the check step, fresh seeds + prereg,
 (e) epistemic track: cut change-detection false alarms
 (sequential test, calibrated on separate seeds) and test the VOI
 gate where low-value questions exist (doc 70). Observatory data
@@ -110,6 +110,17 @@ and seals 9021/9022 stay out of any tuning.
   pooling; correct minority recovered exactly. Self-training on
   consensus pseudo-labels collapsed 6/8 seeds to chance and
   weighting could not rescue it: gate learning by provenance.
+
+- General developmental loop (docs 80/83/86): from one cell, measured
+  pressures + budget-matched trials cut error 26% vs the monolith
+  (8/8) and beat random proposals through the same gate (6/8; AMI
+  0.33 vs 0.02). Only division was ever kept in Cyber-1a (loop =
+  fission); division stalls on 2/8 seeds; gap to oracle remains.
+
+- Critical inheritance (docs 84/85): Rogers' paradox appears when
+  inheritance is frozen (worse than fresh 8/8 after a shift); a
+  copy-check-reset learner catches broken copies 8/8 but not frozen
+  copies that work early and cap out (2.5× fresh error).
 
 ## Unresolved Questions
 

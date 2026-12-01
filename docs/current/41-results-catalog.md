@@ -60,6 +60,7 @@ Regenerate both: `py -3 -m brainos.exp_goal0`. Test seeds
 | `results/fission-fixture/report.json` | [67](67-endogenous-fission-results.md) | Endogenous fission trials | Fission only where it pays; 10/10 false alarms rejected |
 | `results/cumulative-fixture/report.json` | [69](69-evidence-cumulative-development.md) | 3 envs × arms R/W/T/V/Rnd × 4 gens, seeds 720–727 | Ratchet on cost (W/R 0.20, 24/24); Rogers' paradox refuted; critical probe mispriced |
 | `results/reliability-fixture/report.json` | [79](79-evidence-collective-hallucination.md) | 5 scenarios × arms S/M/W/WI, seeds 740–747 | Majority wrong on shared-error context (0.19); weighted 0.76; contamination tips 6/8 to chance |
+| `results/critical-inheritance-fixture/report.json` | [85](85-evidence-critical-inheritance.md) | 3 envs × arms R/W/C/F/CF × 4 gens, seeds 760–767 | Frozen inheritance worse after shift 8/8; critical reset 8/8; capped frozen copies pass the check |
 
 ## Demo live data (not evidence)
 
