@@ -1,5 +1,10 @@
 """Goal-0 v1.1: endogenous goal formation (docs 37 + 46).
 
+DEPRECATED (doc 49): retrospective exploratory checkpoint only.
+This module classifies fully generated episodes and branches on
+hidden cause labels; its numbers are not protocol-compliant
+evidence. The faithful sequential implementation is goal0_seq.py.
+
 One EWMA predictor serves a demand stream. Mid-episode a latent
 cause may degrade availability; arms differ ONLY in how (or
 whether) they diagnose it. G1 uses the frozen published mapping

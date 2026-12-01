@@ -15,14 +15,17 @@ Start at [00 Index](current/00-index.md).
 
 ## Immediate Next Action
 
-Goal-0 is implemented and run (doc 48): **formation not
-passed** — G2 beats chance (+0.43) but not fixed rules G1
-(+0.03, CI spans 0), and task improvement is −0.058. Next is a
-review decision, not more code: either a v1.3 protocol on
-fresh seeds (scoring infeasible cells on reporting, not
-availability) or closing Goal-0 as a bounded negative and
-returning to the masked-view follow-up. Do not tune G2 against
-seeds 31–110; they are spent. Held-out 9021/9022 stay sealed.
+Doc 48's verdict is **withdrawn as protocol-compliant**
+(doc 49 source audit: retrospective classification, hidden-
+label resolutions, unexecuted investigations, no kernel
+governance). Its numbers stand as exploratory only. The
+faithful replacement (`goal0_seq.py`) is implemented and
+engineering-validated on synthetic streams (audit balanced;
+activation reproduces the doc-37 fast-shift limitation in
+30/100 episodes). Next is a review decision: a fresh-seed
+scientific protocol for the sequential implementation, or
+closing Goal-0. Seeds 31–110 and seals 9021/9022 stay out of
+any tuning.
 
 ## Demonstrated Findings
 

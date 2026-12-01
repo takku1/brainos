@@ -79,7 +79,9 @@ project state; this index is the map of everything else.
 | [37](37-goal-zero-protocol.md) | **Protocol (frozen v1)** | Goal-0 v1: G0–G2 arms, 48 episodes, seeds 9021/9022 |
 | [46](46-goal-zero-amendment-v1.1.md) | **Amendment (frozen v1.1)** | Restores G2>G1+D1 pass bar; arms/mappings/ceilings/scoring specified; n=64 paired |
 | [47](47-goal-zero-amendment-v1.2.md) | **Amendment (frozen v1.2)** | Power on primary denominator (n=80/60); matched-opportunity vs spend; W=2500 conversion; D1 descriptive only; task improvement required |
-| [48](48-evidence-goal0.md) | Evidence | G2 beats random not G1; formation & developmental success NOT passed |
+| [48](48-evidence-goal0.md) | Evidence (exploratory, withdrawn — doc 49) | Retrospective classifier only; not protocol-compliant |
+| [49](49-goal0-source-audit-correction.md) | Correction | Withdraws doc-48 verdicts; faithful sequential replacement specified |
+| [50](50-goal0-traceability.md) | Traceability | goal0_seq implementation ↔ docs 37+46+47, 10 points; scientific execution disabled |
 
 > Intent-0/0.1 headline evidence lives in [STATUS](../STATUS.md) and
 > [41 Results catalog](41-results-catalog.md): monolith C wins at
