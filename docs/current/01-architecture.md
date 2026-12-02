@@ -1,114 +1,120 @@
-# ADNE Architecture (single design)
+# Current BrainOS architecture
 
-ADNE is the current architectural approach within the BrainOS
-research program (resource-bounded developmental intelligence —
-see README). It is not the program's definition: if the ecology
-framing fails its gates, the research question survives it.
+Implemented baseline: `9921573`, verified against source on 2026-12-02.
+BrainOS is a resource-bounded developmental-intelligence research system.
+Its running implementation combines a trusted kernel, a neural ecology,
+cognitive mechanisms and a domain-specific demo through explicit adapters.
 
-## Conceptual map (not a software hierarchy)
+This is the current implementation overview. The proposed next design is
+[109 Unified architecture](109-brainos3-unified-architecture.md), supported
+by the [107 architectural study](107-brainos3-architectural-audit.md).
+That proposal is not a shipped architecture or authorization for a rewrite.
 
-```text
-Authorized purpose            why the organism operates
-Motivation & goal formation   what needs to be accomplished
-Developmental selection       what should change, and is it worth it
-  learning · reasoning* · planning* · communication
-  plasticity · exploration        (* candidate, not implemented)
-Potentially emergent          specialization · cooperation ·
-organization                  hierarchy · reusable capabilities
-Trusted substrate             authority · budgets · journal ·
-                              execution · conservation
+## Owners and boundaries
+
+| Boundary | Current responsibility | Main implementation |
+| --- | --- | --- |
+| Trusted kernel | Authority, finite resource vectors, reservation/charge/release, local durable records and hash-chained events | `src/brainos/kernel/` |
+| Composition and execution | Runtime wires Store/Authority/Budgets/Scheduler/Lifecycle; one Scheduler owns executable Cell attachments | `app/runtime.py`, `ecology/scheduler.py`, `ecology/cell.py` |
+| Neural population | Forest owns live TinyNets, learned neural edges, training allocation and population indices | `ecology/forest.py`, `nets.py`, `edges.py` |
+| Functional development | DevelopmentLoop measures pressures and trials operations in Organization; ForestDevelopment mirrors and commits accepted changes to Forest | `cognition/development.py`, `ecology/organization.py`, `forest_development.py` |
+| Intentional activities | Intentions, attempts, binding-local working state, dependencies and bounded staged jobs | `cognition/activities.py`, `kernel/governance.py` |
+| Acquisition and concepts | Source/action learning and outcome-based abstraction refinement | `cognition/acquisition.py`, `concepts.py` |
+| Knowledge and research | KnowledgeBase owns claims/epochs; ResearchService owns requests, coalescing, calibrated acquisition policy and notifications | `cognition/epistemic.py` |
+| Communication | Exchange owns durable generation-checked messages, receipt, bounded queues, scoped idempotency and evidence lineage | `ecology/exchange.py` |
+| Retained competence and reliability | Skills, contextual developmental memory, compatible recall, provenance and verified-outcome weighting | `capabilities/skills.py`, `cognition/devmemory.py`, `reliability.py` |
+| Application and independent evaluation | Cyber/Estates, primitive/connector adapters, scoring, live policy composition and read-only Observatory | `demo/` |
+
+The [ownership map](110-brainos3-ownership-and-dependencies.md) lists every
+source module and the persistent/working state it owns. Source framework
+code stays independent of demo vocabulary and hidden evaluator truth.
+
+## What the live demo executes
+
+```mermaid
+flowchart TD
+  E[Explicit Engine cycle] --> F[Forest neural training]
+  E --> D[Measured ForestDevelopment window]
+  D --> O[Organization trial copy]
+  O --> C[Governed structural commits into Forest]
+  E --> R[Paid validation research and governed evidence deliveries]
+  R --> A[Producer owned analysis Activities]
+  E --> S[Separate Estate concept learner]
+  E --> B[Companion Cell synchronization and periodic Scheduler ticks]
+  A --> K[Existing Runtime and kernel resources]
+  F --> K
+  C --> K
+  S --> K
+  B --> K
 ```
 
-Layers describe conceptual roles, not mandatory modules. Nothing
-may claim a higher layer's name from a lower layer's mechanism
-(see "Primitives, mechanisms, emergence" in
-[43-glossary-conventions.md](43-glossary-conventions.md)).
+Forest's learning path is synchronous and directly driven by the demo;
+it is not the asynchronous Scheduler path. Companion Cells expose
+operational state and neural descriptors; their `params` are not the
+TinyNet weights. Analysis Activities use the existing Scheduler but do
+not thereby migrate Forest learning to staged competence commits.
 
-## Candidate enabling mechanism families
+Measured development is the default cyber arm. Forest is the live
+population owner; Organization is a trial workspace under
+[ADR 0008](../adr/0008-measured-development-in-the-live-demo.md).
+`development=legacy` preserves the older controllers as a comparison.
 
-Recorded as candidates, none prescribed: activation functions,
-plasticity (synaptic / homeostatic), exploration policies,
-valuation, and regulation (scheduling, oscillatory fields).
-A family enters the architecture only via a preregistered
-experiment showing it earns its cost (docs 12, 45). Implementing
-a member of a family demonstrates a mechanism, never an emergent
-phenomenon: dynamic edges are implemented communication, not
-emergent cooperation; goal records are implemented artifacts,
-not an emergent motivational hierarchy.
+Concept discovery currently runs on a separate governed Estate beside
+the Forest. It is not yet the representation driving Forest decisions.
+The live research adapter measures existing learners, creates summary
+jobs and sends charged epistemic deliveries. Its VOI gate and automatic
+change detection are disabled in that configuration. Learned expertise
+routing and latent alignment remain separately tested candidates, not
+an autonomous live cell-consultation policy.
 
-## Primitive: developmental cell
+## Execution, learning and effects
 
-```text
-h(t+dt) = f_theta(h(t), x(t))      persistent state, trainable params,
-y(t)    = g_theta(h(t))            native period dt_i per cell
-```
+An executable Cell owns persistent state, parameters, a native period
+and bounded input state. Activities separate reusable competence from
+attempt-local Binding state. A Job invokes a trusted named handler on
+immutable inputs and promotes staged owned state only if versions and
+availability remain valid. Kernel admission/settlement supplies durable
+attempt receipts. Callbacks are cooperative trusted Python; this is not
+a preemptive scheduler, code sandbox or distributed runtime.
 
-A cell holds a small net, a recurrent controller, a checkpoint, or a
-deterministic algorithm behind one runtime protocol. It never blocks
-waiting for a global forward pass.
+Immediate `governed()` operations and durable `governed_job()` attempts
+have different recovery contracts. Ordinary message receipt is not
+verification, learning or useful effect. Exactly-once external side
+effects are not established; external reconciliation requires provider
+support. Medium is a bounded semantic/regulatory projection, not a
+second durable message or evidence store.
 
-## Trainable edges (EdgeAdapter: the one edge concept)
+## Resource and evidence contracts
 
-A connection `i -> j` delivers `m = a*z_i + b`, consumed as
-`y_j = f(x) + w*m`. Cells learn (`theta`); the edge learns the
-mapping (`a, b`) and the receiver learns the interface (`w`) —
-consultation, never imitation. Each edge owns identity, contracts,
-versioned checkpoint, metered flops, causal-gate evidence
-(true-message vs shuffled-message loss), and lifecycle state
-(proposed → active → dormant → retired). Promotion needs the gate
-plus an authority permit; density and volume are never evidence.
+Authority and budgets remain distinct from learned value estimates.
+New funding is operator-controlled; holds reserve resources and actual
+attempts must remain paid even when a model or structural trial is
+rejected. Compute, governance overhead and physical cost stay separate.
+The legacy live budget/funding path is not a proof of a strict shared
+lifetime resource ceiling.
 
-## Two planes (never merged)
+Unknown benefit is already represented explicitly in the valuation
+candidate contract. That contract is only partly used across policies;
+current development is not one global purpose optimizer. Qualification
+requires independent outcomes, relevant context/competence versions,
+held-out controls and priced work. Copied or correlated observations
+are not independent confirmation.
 
-| plane      | carries                        | mechanism                    |
-| ---------- | ------------------------------ | ---------------------------- |
-| semantic   | typed values, embeddings       | streams + per-edge adapters  |
-| regulatory | timing, urgency, gain, feeding | scheduler signals, budgets   |
+## Current limits
 
-The semantic plane stays general: predictions, errors, embeddings,
-tokens, representations — whatever typed information cells need. The
-regulatory plane decides who runs and who gets sunlight. An
-oscillatory field may later implement regulation (slice 5) but carries
-no semantics.
+Full-organism continuation and global lifecycle/dependency reconciliation
+remain open. The study also reproduced callable failure-cost reservation
+stranding and joint-selector feasible-alternative loss; see A01-A04 in
+[107](107-brainos3-architectural-audit.md). Passing component tests does
+not establish indefinite liveness, integrated cumulative intelligence or
+that every implemented operation should run by default.
 
-## Valuation (folded-in economics, not a subsystem)
+The next design connects existing owners through common proposal,
+artifact, version, cost and outcome contracts. Its [migration plan](111-brainos3-migration-plan.md),
+[lifetime benchmark](113-brainos3-lifetime-benchmark.md) and
+[acceptance criteria](114-brainos3-decision-criteria.md) remain proposals.
+The trusted kernel and scientific baselines survive that work.
 
-Pure helpers in `valuation.py`, called by the scheduler and lifecycle:
-
-- `scalar_cost(rates, k)` — declared conversion of a cost vector.
-- `marginal_gain(V_with, V_without)` — contribution of a change-set.
-- `voi_net(evsi, cost)` — teaching/exploration priced net of transfer.
-- `lifecycle_costs(...)` — retain / dormant / prune ordering.
-- Allocation by marginal productivity, not precision: rho(a|s) =
-  E[dU|s,a] / C(a). Precision feeds the numerator; it is never the
-  currency. Precision-proportional scheduling is REJECTED — it
-  starves confused cells exactly when compute helps most (see
-  03-alternatives.md). Exploration is mandatory (greedy deadlocks
-  idle arms, per Taxis M-arm finding), with forced canopy gaps for
-  young cells. Stationary bandit guarantees do NOT transfer to the
-  nonstationary ecology; Thompson here is a heuristic with
-  discounted posteriors, not a theorem.
-
-## Lifecycle (contribution-aware)
-
-Spawn, grow, specialize, dormancy (archive, not delete), retire,
-promote validated checkpoints. A cell earns budget by solving,
-improving a neighbor, providing redundancy, catching failures others
-miss, or preserving rare knowledge. First competent cell never eats
-the whole budget: sunlight is capped per cell per period.
-
-## Safety
-
-Kernel owns journal, authority epochs, budgets, mutation, and lifecycle
-transitions. Developmental code mints nothing. Safety-critical motor
-execution stays outside this tree behind an isolated controller.
-
-## Hypotheses
-
-1. Asynchrony: independently scheduled cells beat lockstep execution
-   under latency and contention.
-2. Interoperability: independently trained nets compose usefully via
-   learned edges.
-3. Development: peers improve each other and the topology adapts.
-4. Ecology: a developing population beats a static one at matched
-   budget.
+Historical architecture inputs and superseded plans are retained in the
+[architecture archive](../archive/2026-12-02-architecture-reconciliation/README.md).
+They supply provenance, not the default description of the current system.

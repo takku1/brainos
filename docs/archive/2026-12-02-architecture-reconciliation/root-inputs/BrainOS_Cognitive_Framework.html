@@ -1,0 +1,391 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>BrainOS Cognitive Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;62..125,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research framework document, read by collaborators and reviewers
+   IDEA a lab's program ledger: every claim in the theory carries its evidence stamp, like a timetable carries its platform
+   PICTURE the integrated architecture, each function drawn with the stamp of what the repository has shown about it
+   COLOUR white / black, one signal red reserved for negative results, one grey for untested; night #0e0e0e
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT laptop: title + tally left, architecture right, hypothesis strip full width; sections with hanging numerals and an evidence margin. phone: title, diagram, strip, then sections stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--soft:light-dark(#4a4a4a,#b9b9b9);--rule:light-dark(#d9d9d9,#2c2c2c);--wash:light-dark(#f4f4f4,#181818);--red:light-dark(#e4002b,#ff3b5c);--grey:light-dark(#9a9a9a,#6f6f6f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Archivo,system-ui,sans-serif;font-stretch:100%;overflow-x:clip}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-top:10px solid var(--ink);padding-block:clamp(28px,4vw,56px) 24px}
+.first{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:stretch}
+h1{font-size:clamp(34px,4.6vw,56px);line-height:1.04;letter-spacing:-.02em;font-weight:800;font-stretch:118%;margin:0 0 18px}
+.lede{font-size:18px;color:var(--soft);margin:0 0 22px;max-width:34em}
+.finding{border-top:2px solid var(--ink);padding-top:14px;font-size:17px;margin:0 0 16px}
+.finding b{font-weight:800}
+.tally{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.tally div{border-top:1px solid var(--rule);padding-top:8px;font-size:13px;color:var(--soft)}
+.tally strong{display:block;font-size:34px;line-height:1;font-weight:800;font-stretch:112%;color:var(--ink);font-variant-numeric:tabular-nums}
+.scope{font-size:13.5px;color:var(--soft);margin:0}
+.fig{position:relative;min-height:400px;border:1px solid var(--rule);background:var(--wash)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--wash);stroke-width:4px;font-family:Archivo,system-ui,sans-serif}
+/* status stamps */
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;line-height:1.2}
+.st::before{content:"";width:11px;height:11px;flex:none;border:1.5px solid var(--ink)}
+.st.dem::before{background:var(--ink)}
+.st.par::before{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+.st.ena::before{background:transparent}
+.st.unt{color:var(--grey)}
+.st.unt::before{border-style:dashed;border-color:var(--grey)}
+.st.neg{color:var(--red)}
+.st.neg::before{background:var(--red);border-color:var(--red)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:28px}
+.strip a{display:block;padding:14px 14px 16px 0;border-bottom:1px solid var(--rule);text-decoration:none}
+.strip a:hover .h{text-decoration:underline}
+.strip .h{display:block;font-weight:600;margin:6px 0 4px;line-height:1.3}
+.strip .d{display:block;font-size:13.5px;color:var(--soft);line-height:1.4}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);margin-top:8px}
+nav.toc .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.toc a{flex:none;padding:12px 10px;font-size:13.5px;text-decoration:none;color:var(--soft);display:flex;gap:7px;align-items:center}
+nav.toc a:hover,nav.toc a.on{color:var(--ink)}
+nav.toc a.on{box-shadow:inset 0 -3px 0 var(--ink)}
+nav.toc .st{gap:0;font-size:0}
+section{display:grid;grid-template-columns:110px minmax(0,1fr) 270px;gap:0 clamp(20px,3vw,40px);padding-block:44px;border-bottom:1px solid var(--rule);scroll-margin-top:52px}
+.num{font-size:64px;line-height:.9;font-weight:800;font-stretch:125%;letter-spacing:-.03em}
+.body{max-width:760px}
+h2{font-size:clamp(26px,2.6vw,32px);line-height:1.12;letter-spacing:-.015em;font-weight:800;font-stretch:112%;margin:4px 0 16px}
+h3{font-size:19px;font-weight:600;margin:28px 0 6px}
+p{margin:10px 0}
+aside.ev{border-top:2px solid var(--ink);padding-top:10px;align-self:start;position:sticky;top:64px}
+aside.ev h4{font-size:13px;font-weight:600;color:var(--soft);margin:0 0 10px}
+aside.ev ul{list-style:none;margin:0;padding:0}
+aside.ev li{padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid var(--rule);font-size:14px;line-height:1.45}
+aside.ev li:last-child{border-bottom:0;margin-bottom:0}
+aside.ev li .st{margin-bottom:4px}
+aside.ev .ref{color:var(--soft);font-size:13px}
+.eq,pre{background:var(--wash);border-left:3px solid var(--ink);padding:14px 16px;font:14.5px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-x:auto;margin:14px 0}
+.note{border-left:3px solid var(--ink);padding:4px 0 4px 16px;margin:16px 0}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px;margin:16px 0}
+.cols div{border-top:2px solid var(--ink);padding-top:8px}
+.cols strong{display:block;font-weight:800;font-stretch:112%}
+.prin{grid-template-columns:repeat(3,minmax(0,1fr))}
+.neglist{border-top:2px solid var(--red);padding-top:10px;margin-top:22px}
+.neglist h3{margin-top:0;color:var(--red)}
+ol.src li{margin:0 0 10px}
+footer{padding-block:28px 40px;color:var(--soft);font-size:13.5px}
+@media(max-width:1080px){section{grid-template-columns:90px minmax(0,1fr)}aside.ev{grid-column:2;position:static;margin-top:22px}.num{font-size:52px}}
+@media(max-width:900px){.first{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){section{grid-template-columns:minmax(0,1fr);padding-block:32px}.num{font-size:40px;margin-bottom:4px}aside.ev{grid-column:1}.cols,.prin{grid-template-columns:minmax(0,1fr)}.cols div{margin-bottom:12px}.tally strong{font-size:28px}table{font-size:13px}th,td{padding:8px 6px 8px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--soft)}}
+@media print{nav.toc{display:none}aside.ev{position:static}section{break-inside:auto}}
+</style>
+
+<header class="band top">
+<div class="wrap">
+<div class="first">
+<div>
+<h1>A developmental cognitive organism</h1>
+<p class="lede">A functional theory of resource-bounded intelligence: perception, recurrent cognition, memory, motivation, learning, self-organization and cumulative knowledge. Target-state framework; testable synthesis; not a biological simulation.</p>
+<p class="finding">Of the framework's eight core hypotheses, <b>one is demonstrated</b> in a bounded fixture, four have partial evidence, one is implemented but unmeasured, one is untested, and the integrated organism has <b>not yet beaten a competent fixed baseline</b>.</p>
+<div class="tally" id="tally"></div>
+<p class="scope">Stamps reflect the BrainOS repository on 1 December 2026. Fixtures are small (3–4 seeds, two to five responsibilities). Demonstrated means a measured causal benefit in that fixture, not a general result. Doc numbers refer to <code>docs/current/</code>.</p>
+</div>
+<div class="fig" id="arch" role="img" aria-label="Integrated architecture: environment and purpose feed perception, recurrent working state and memory; development, action selection and research sit below; all run on a resource, authority and evidence substrate. Each function carries its evidence stamp."></div>
+</div>
+<div class="strip" id="strip"></div>
+</div>
+</header>
+
+<nav class="toc band" aria-label="Framework contents"><div class="wrap" id="toc"></div></nav>
+
+<main class="band"><div class="wrap">
+
+<section id="thesis"><div class="num">01</div><div class="body"><h2>Foundational thesis</h2>
+<p>BrainOS is an organism whose enduring authorized purpose shapes how it perceives, learns, acts and reorganizes. Its intelligence is the capacity to construct useful internal models, select and execute appropriate actions, and improve the means by which it does so under finite resources.</p>
+<p>The unit of intelligence is the interacting organism, not an individual prediction, node or message. A cell is a computational population or adaptive functional circuit, not a literal neuron. Functional identity is acquired rather than prescribed. The architecture should allow a single learner to remain sufficient or a complex ecology to develop when justified.</p>
+<div class="note"><strong>Design invariant.</strong> No increase in size, activity, knowledge volume, specialization or autonomy is inherently a success. Each must earn its place through reliable purpose-directed competence.</div>
+<p>Biological inspiration is functional, not anatomical. Marr's distinction between computational objective, algorithm and physical implementation helps avoid treating a metaphor as a mechanism. The framework is a normative engineering synthesis, not a claim about consciousness or a complete theory of human neuroscience. [1]</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st neg">Negative so far</span><br>The minimal-origin line holds: a single competent learner has beaten every population tried on matched compute (Intent-0 monolith ≈0.87 at ~88k FLOPs; live cyber populations ~3.9× FLOPs for worse outcomes). <span class="ref">Docs 22, 51, 65</span></li>
+</ul></aside></section>
+
+<section id="architecture"><div class="num">02</div><div class="body"><h2>Integrated architecture</h2>
+<p>The diagram at the top of this page is the architecture. Arrows describe causal interfaces, not mandatory departments or a central executive. The same circuit may realize several functions; temporary assemblies can span many circuits. A shared trusted substrate constrains action without prescribing cognition.</p>
+<div class="cols"><div><strong>Fast</strong>Activation, inference, attention, recurrent computation.</div><div><strong>Intermediate</strong>Belief revision, local plasticity, task switching, memory encoding.</div><div><strong>Slow</strong>Consolidation, specialization, structural revision, transfer.</div></div>
+<p>Timescales are relative and adaptive. They do not imply fixed clock ratios or a convergence theorem.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st dem">Demonstrated</span><br>The substrate holds under load: reserve before compute, rollback keeps expenditure, explicit-only reclaim (170,633 holdings and 12,139 permits reclaimed, chain re-verified). <span class="ref">Docs 43, 53, 54</span></li>
+<li><span class="st dem">Demonstrated</span><br>Allocation by marginal productivity beats fixed scheduling; the monolith forgets (1.39×), the population does not. <span class="ref">Docs 05, 09</span></li>
+</ul></aside></section>
+
+<section id="formal"><div class="num">03</div><div class="body"><h2>Formal organism model</h2>
+<p>Let the environment be partially observable, with state x, observations o, authorized actions a and outcome feedback y. The organism maintains a graph G of adaptive circuits and a persistent knowledge substrate K. A cell carries local activation h, parameters θ, belief b, objective g, competence estimates q and resources r.</p>
+<div class="eq">S(t) = (G, K, {hᵢ, θᵢ, bᵢ, gᵢ, qᵢ, rᵢ}, commitments, authority)
+hᵢ(t+1) = Fᵢ(hᵢ(t), oᵢ(t), Σⱼ Mⱼᵢ(t), recallᵢ(t), uᵢ(t))
+θᵢ(t+1) = θᵢ(t) + Δθᵢ(t)
+G(t+1) = T(G(t), accepted structural operation)</div>
+<p>Messages M may be structured rather than additive; the sum is schematic. u denotes contextual modulation. Activation can change with fixed parameters; learning can change without graph mutation. None requires a human-readable objective for every elementary computation.</p>
+<p>Define purpose outcomes U over a specified horizon, resource vector C, and feasible actions A under authority and risk constraints. Compare candidate response a against a credible continuation a₀:</p>
+<div class="eq">ΔU(a) = E[U | do(a), evidence] − E[U | do(a₀), evidence]
+Choose from feasible responses using benefit, uncertainty, cost and risk.
+If valid prices exist: V(a) = ΔU(a) − λᵀ ΔC(a) − R(a).</div>
+<p>Do denotes an intervention, not an observed correlation. λ has explicit utility-per-resource units; without justified prices use constraints or Pareto comparisons. Unmeasured contribution remains unknown. A bounded exploration allowance handles uncertain opportunities without pretending they have known value.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st par">Partial</span><br>Valuing a response against a credible continuation: Goal-0 scored diagnosis beats random (+0.45) and fixed rules (+0.30), but task improvement did not pass (−0.035). Formation only. <span class="ref">Doc 56</span></li>
+<li><span class="st neg">Negative</span><br>An availability-only objective is degenerate (max allocation scores 0.997–1.000); waste must be priced. <span class="ref">Doc 29</span></li>
+</ul></aside></section>
+
+<section id="cognition"><div class="num">04</div><div class="body"><h2>Perception, recurrent cognition and thought</h2>
+<p>Perception constructs hypotheses from incomplete observations. Prediction and residual error help prioritize evidence, but a surprise may indicate noise, environmental change, missing information or an inadequate model. Prediction error is not itself a diagnosis. Predictive processing is a candidate computational family, not a settled universal account.</p>
+<p>Recurrent assemblies maintain an evolving working state. A thought is operationally a temporally extended sequence of evidence integration, intermediate representation, hypothesis revision and possible action. Multiple cells can participate without each needing the full state. Recurrence is bounded by convergence, deadline, resource limits or sufficient evidence; oscillation is not reasoning.</p>
+<h3>Attention and access</h3>
+<p>Selective routing should amplify task-relevant information, suppress redundant activity and allow limited cross-domain access for novel problems. Candidate mechanisms include learned gates, associative retrieval, sparse recurrent routing and temporary workspace broadcast. Global neuronal workspace theory motivates testing selective accessibility, not claiming consciousness. [2]</p>
+<h3>Reasoning</h3>
+<p>Combine simulation, analogy, causal inference, constraint solving and learned heuristics. Represent claims with premises, provenance, scope, confidence and possible disconfirmation. A fluent explanation is not proof. Test whether intermediate state causally improves decisions using equal-compute feedforward, retrieval-only and recurrence-ablation controls.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st unt">Untested</span><br>No recurrence, attention-routing or workspace experiment exists yet. Learned input gains (attention masks) exist in cells but have not been tested as a cognitive mechanism.</li>
+<li><span class="st neg">Negative</span><br>Routing complementarity is not a general property: all five control environments fail the four-gate rule. <span class="ref">Doc 13</span></li>
+</ul></aside></section>
+
+<section id="memory"><div class="num">05</div><div class="body"><h2>Memory and representation</h2>
+<p>Complementary learning systems motivate fast experience storage coupled to gradual extraction of stable structure. The balance should respond to predictability, novelty and interference rather than fixed replay quotas. [3,4]</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Functional memory</th><th>Behavioral contract</th></tr></thead><tbody>
+<tr><td data-l="Memory">Working</td><td data-l="Contract">Maintain and revise bounded active context; release it when no longer useful.</td></tr>
+<tr><td data-l="Memory">Episodic</td><td data-l="Contract">Retrieve contextual experiences, including failed attempts and consequences.</td></tr>
+<tr><td data-l="Memory">Semantic</td><td data-l="Contract">Generalize stable relationships with provenance, uncertainty and validity scope.</td></tr>
+<tr><td data-l="Memory">Procedural</td><td data-l="Contract">Retain executable competencies, strategies and learned transformations.</td></tr>
+<tr><td data-l="Memory">Prospective</td><td data-l="Contract">Remember commitments, conditions, expiry and unfinished objectives.</td></tr>
+</tbody></table></div>
+<p>These are functional distinctions, not a requirement for five databases. The audit journal is immutable evidence; cognitive memory is a selective, revisable interpretation of experience. Consolidation must preserve exceptions and avoid assimilating misinformation simply because it is frequent.</p>
+<h3>Abstraction</h3>
+<p>Represent recurring patterns as reusable concepts or operations. A concept must generalize beyond its originating examples and enable useful discrimination, prediction or action. Hierarchical composition should retain context and dependencies. Compare chunking, learned latent representations, symbolic rules and hybrid representations against matched alternatives. Statistical learning research supports multiple interacting mechanisms rather than a single pathway. [5]</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st par">Partial</span><br>Retention: a population does not forget where a monolith does (1.39×). No complementary fast/slow memory test yet. <span class="ref">Doc 05</span></li>
+<li><span class="st ena">Enabled</span><br>Semantic memory with provenance, epochs and staleness exists as the research knowledge substrate. <span class="ref">Doc 70</span></li>
+<li><span class="st neg">Negative</span><br>Bilinear composition is unit-verified but shows no deployable advantage under full views. <span class="ref">Doc 17</span></li>
+</ul></aside></section>
+
+<section id="purpose"><div class="num">06</div><div class="body"><h2>Motivation, agency and intent</h2>
+<p>The organism's enduring purpose is authorized externally. Intermediate objectives are revisable hypotheses about how to satisfy it, not immutable drives. Operational autonomy means selecting justified actions within authority, not acquiring uncontrolled authority or resisting shutdown.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Axis</th><th>Meaning</th></tr></thead><tbody>
+<tr><td data-l="Axis">Purpose</td><td data-l="Meaning">Enduring authorized outcome direction.</td></tr>
+<tr><td data-l="Axis">Objective</td><td data-l="Meaning">A desired outcome with evaluation conditions.</td></tr>
+<tr><td data-l="Axis">Intent</td><td data-l="Meaning">A selected objective or course of action, with evidence and revision conditions.</td></tr>
+<tr><td data-l="Axis">Activity</td><td data-l="Meaning">Actual operation performed; may be automatic without explicit intent.</td></tr>
+<tr><td data-l="Axis">Competence</td><td data-l="Meaning">Demonstrated ability under defined contexts.</td></tr>
+<tr><td data-l="Axis">Worldview</td><td data-l="Meaning">Locally accessible observations, memory and peer information.</td></tr>
+<tr><td data-l="Axis">Authority</td><td data-l="Meaning">Permitted operations, independently of competence.</td></tr>
+</tbody></table></div>
+<p>Goals form reactively from current discrepancies, prospectively from expected requirements and exploratorily from bounded opportunities. A cell may remain uncertain, defer, consult or relinquish an objective. Intent records describe causal selections; natural-language summaries must not invent motives.</p>
+<h3>Regulatory signals</h3>
+<p>Homeostatic inspiration motivates distributed modulation of activation, exploration and plasticity by resource sufficiency, urgency, surprise, learning progress and confidence. Signals are context-dependent and bounded; no literal dopamine variable is assumed. Regulation must prevent runaway excitation, indiscriminate training and self-reinforcing resource monopolies.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st par">Partial</span><br>Endogenous goal formation passes; developmental success does not. <span class="ref">Doc 56</span></li>
+<li><span class="st dem">Demonstrated</span><br>Intent as an organizational signal: confidence-weighted commitments with expiry remove herding (22/24 → 0). <span class="ref">Doc 60</span></li>
+<li><span class="st neg">Negative</span><br>Observed developmental triggers were schedule or local-gain driven, never intent-driven. <span class="ref">Doc 22</span></li>
+</ul></aside></section>
+
+<section id="development"><div class="num">07</div><div class="body"><h2>Developmentally plastic cellular ecology</h2>
+<p>A newborn circuit is functionally uncommitted but may inherit validated general mechanisms, knowledge and access to reusable operations. Differentiation arises through experience, local demand and selective training, not an assigned job title. Specialization is retained only where useful; polyvalence remains legitimate.</p>
+<h3>Local coordination</h3>
+<p>Cells exchange evidence about demonstrated competence and prospective commitments. A commitment is uncertain coverage, not proof of success. Local views distinguish direct, peer-mediated and unavailable information. Marginal value depends on other capabilities, including complements and useful redundancy; raw unmet demand can cause herding.</p>
+<h3>Internal pressure and fission</h3>
+<p>Internal conflict, capacity saturation, maintenance burden and concurrent workload can justify investigating structural separation. For differentiable tasks, gradient cosine is one diagnostic:</p>
+<div class="eq">Aᵢⱼ = (∇Lᵢ · ∇Lⱼ) / (||∇Lᵢ|| ||∇Lⱼ||)
+Tᵢ→ⱼ = Lⱼ(θ) − Lⱼ(θ − η∇Lᵢ)</div>
+<p>Negative T indicates an adverse cross-task update. Measure on held-out batches and repeat across states; zero gradients make cosine undefined. Neither statistic proves fission is optimal. Compare task-conditioned generalists, shared trunks, expansion, scheduling, gradient mitigation, delegation and candidate fission under comparable opportunity.</p>
+<h3>Consolidation and structural reversibility</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Operation</th><th>Criterion</th></tr></thead><tbody>
+<tr><td data-l="Operation">Birth / expansion</td><td data-l="Criterion">Unmet capability or capacity with promising marginal value.</td></tr>
+<tr><td data-l="Operation">Fission</td><td data-l="Criterion">Separation improves joint performance after transition and coordination costs.</td></tr>
+<tr><td data-l="Operation">Absorption / fusion</td><td data-l="Criterion">Combined capability retains required behavior and reduces lifetime cost or improves utility.</td></tr>
+<tr><td data-l="Operation">Factorization</td><td data-l="Criterion">Shared computation can be extracted without losing necessary context-specific behavior.</td></tr>
+<tr><td data-l="Operation">Dormancy / retirement</td><td data-l="Criterion">Maintenance not justified; preserve unique competence and reversible recovery where warranted.</td></tr>
+</tbody></table></div>
+<p>Compare behavior, not raw weight similarity. Candidate structural changes remain isolated until validated; parents retain critical responsibilities until transfer succeeds. Physical resource accounting includes failed trials. Structural growth is not an intrinsic reward.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st dem">Demonstrated</span><br>Coordination: credible commitments match assigned and oracle allocation in separable environments. <span class="ref">Doc 60</span></li>
+<li><span class="st dem">Demonstrated</span><br>Fission: a cell divides on its own measured interference only where division pays (4/4 separable, 0/16 homogeneous or entangled; the trial gate rejected 10/10 false alarms). Two responsibilities only. <span class="ref">Doc 67</span></li>
+<li><span class="st par">Partial</span><br>Differentiation follows asymmetric training, not information masks; it is not discovered under symmetric conditions, and gave no gain over solo on cyber campaigns. <span class="ref">Docs 13, 65, 66</span></li>
+<li><span class="st ena">Enabled</span><br>Governed consolidation (absorption, fusion, factorization, rejection) is implemented as a trial; no evidence doc yet. <span class="ref">Doc 59</span></li>
+</ul></aside></section>
+
+<section id="research"><div class="num">08</div><div class="body"><h2>Epistemic development and research economy</h2>
+<p>Research acquires missing evidence, develops models and discovers new reusable knowledge. It is both demand-driven and capable of generating new questions from discrepancies and prospective opportunities. Research competence can differentiate into several circuits when workload or incompatible methods justify it, but no permanent research department is required.</p>
+<div class="eq">EVSI(q) = Eₑ[maxₐ E(U(a) | evidence, e)] − maxₐ E(U(a) | evidence)
+Research when expected decision benefit exceeds acquisition and validation cost,
+subject to bounded exploration and legitimate access.</div>
+<p>Information value depends on whether it can change decisions; curiosity can also be guided by learning progress under bounded budgets. Noise and irreducible uncertainty must not attract unlimited attention. Curiosity and progress provide complementary signals, not interchangeable measures. [6,7]</p>
+<h3>Load and maturity</h3>
+<p>Track request arrival, service time, unresolved value, freshness, duplication and latency. Sustained utilization near capacity may indicate congestion, but workload alone cannot justify division. Compare caching, deduplication, better retrieval, delegation and additional research capacity. Research findings are consolidated into a versioned substrate; repeated questions should increasingly be answered from retained knowledge. Research intensity can decline in stable domains and rise when new evidence invalidates prior assumptions.</p>
+<p>Research records preserve question, source, method, uncertainty, applicability, contradictions, expiry and downstream use. Source claims cannot grant authority or override constraints. Independent verification matters most when consequences or uncertainty are high.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st dem">Demonstrated</span><br>Retained knowledge matches researching every question at about one seventh of the spend (13k vs 90k FLOPs). <span class="ref">Doc 70</span></li>
+<li><span class="st dem">Demonstrated</span><br>Detecting contradiction rescues stale knowledge: without it, ransomware error after a mutation is 0.494 vs 0.128. <span class="ref">Doc 70</span></li>
+<li><span class="st par">Partial</span><br>Intensity falls unscheduled (1.0 → ~0.4) as retrieval answers more; the rise after change is weak because of false invalidations. <span class="ref">Doc 70</span></li>
+<li><span class="st unt">Untested</span><br>Value-of-information gating saved nothing where almost every question was worth asking. <span class="ref">Doc 70</span></li>
+<li><span class="st ena">Enabled</span><br>Research capacity scales by adding slots that share one investigation method; independent research cells that specialize are not built yet. <span class="ref">Docs 70, 71</span></li>
+</ul></aside></section>
+
+<section id="inheritance"><div class="num">09</div><div class="body"><h2>Cumulative intelligence and education</h2>
+<p>The organism should amortize expensive discovery by retaining results, transferring competence and improving the methods of acquisition. Cultural inheritance is a societal analogy beyond individual neurobiology. A developing cell should begin with access to verified foundations without inheriting a compulsory specialization.</p>
+<p>Transfer may use examples, curricula, distilled behavior, reusable operations, parameter initialization or delegation. Copying an existing solution is preferred only when its applicability and adaptation costs support it.</p>
+<div class="eq">Total independent cost = N × C_discover
+Shared cost = C_discover + C_consolidate + N × (C_transfer + C_validate) + C_maintain</div>
+<p>For equivalent competence, inheritance pays when shared cost is lower. Evaluate time to competence and novel achievement under equal total lifecycle resources, not merely initial accuracy. Count the original discovery cost, transfer failures and upkeep. Credit teaching for enabling independent capability rather than maintaining dependence.</p>
+<h3>Communication as learned compression</h3>
+<p>Repeated exchanges may develop shared abstractions or shorter protocols. Compare full exchanges, compressed representations and learned interfaces at equivalent downstream usefulness. Minimize communication plus interpretation and correction cost subject to semantic fidelity, interoperability and safety. Terms and encodings are versioned; novel shorthand requires receiver validation. Compression is not a reward in itself.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st par">Partial</span><br>The ratchet pays on cost (0.20×, 24/24); Rogers' paradox refuted here; the critical parallel probe was mispriced. <span class="ref">Docs 68, 69</span></li>
+<li><span class="st par">Partial</span><br>Peer teaching: 14/20 taught under asymmetric histories, correctly absent under symmetric training. <span class="ref">Doc 19</span></li>
+<li><span class="st unt">Untested</span><br>Communication as learned compression.</li>
+</ul></aside></section>
+
+<section id="cycle"><div class="num">10</div><div class="body"><h2>The complete cognitive-developmental loop</h2>
+<pre>Observe → activate relevant circuits → retrieve context
+  → integrate recurrently → predict / reason → select action
+  → execute within authority → observe consequence
+  → revise beliefs → compare outcome to purpose
+  → if sufficient: continue or rest
+  → if deficient: diagnose possible causes
+      → compare information, learning, coordination,
+        representation, strategy and structural responses
+      → select bounded trial → execute → evaluate
+      → retain, revise, reverse or abstain
+  → consolidate reusable discoveries → support future learning</pre>
+<p>This is a logical causal loop, not a requirement for serial centralized execution. Ordinary action, learning, research and development can interleave. Deficiency types include knowledge gaps, uncertain observation, competence limits, representation errors, planning problems, coordination failures, resource constraints, infeasibility and no actual deficiency.</p>
+<p>The organism may reach a stable practical phase in familiar environments, with sparse monitoring and selective updates. Novel contexts can reactivate developmental processes. There is no fixed graduation point or guarantee of monotonic improvement.</p></div>
+<aside class="ev"><h4>What the repository shows</h4><ul>
+<li><span class="st par">Partial</span><br>The diagnose → trial → retain/reverse leg runs governed in Goal-0 (formation only) and in the fission and consolidation trials. <span class="ref">Docs 56, 59, 67</span></li>
+<li><span class="st par">Partial</span><br>A stable practical phase with reactivation on change appears for research intensity only. <span class="ref">Doc 70</span></li>
+</ul></aside></section>
+
+<section id="validation"><div class="num">11</div><div class="body"><h2>Research program and falsification</h2>
+<p>Test functions separately and jointly using causal interventions, matched opportunity and strong alternatives. These are target-state research questions, not implementation milestones. The status column is the repository's current standing against each.</p>
+<div class="scroll"><table class="stack" id="hyp"><thead><tr><th>Hypothesis</th><th>Discriminating test / failure condition</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+<div class="neglist"><h3>Negative results kept on the record</h3>
+<p>Routing complementarity is contradicted as a general property (doc 13). Composition shows no deployable advantage under full views (doc 17). The availability-only objective is degenerate (doc 29). Doc 48's Goal-0 verdict was withdrawn as protocol non-compliant (doc 49). Live cyber populations cost ~3.9× FLOPs for worse outcomes (doc 51).</p></div>
+<h3>Measurement discipline</h3>
+<p>Report task utility, calibration, robustness, time to competence, actual compute, latency, memory, communication, energy where measured, recovery and resource frontier. Measure differentiation, message volume and population size only as explanatory variables. Use paired independent seeds, frozen protocols, sufficiently powered primary comparisons, held-out contexts and uncertainty estimates. Preserve negative results and separate exploratory from confirmatory inference.</p>
+<h3>Scientific boundaries</h3>
+<p>A mechanism is enabled when it exists, demonstrated when its causal benefit is measured, and emergent only when the phenomenon arises from interactions without directly prescribing that outcome. None establishes subjective experience. Local cognition must remain inspectable through causal records; uncertainty must not be filled with invented narrative.</p></div>
+<aside class="ev"><h4>Stamp key</h4><ul>
+<li><span class="st dem">Demonstrated</span><br>Causal benefit measured in a fixture with controls.</li>
+<li><span class="st par">Partial</span><br>Some predictions held; others failed, are weak, or are narrow.</li>
+<li><span class="st ena">Enabled</span><br>The mechanism exists; its benefit is unmeasured.</li>
+<li><span class="st unt">Untested</span><br>No experiment yet, or the test could not discriminate.</li>
+<li><span class="st neg">Negative</span><br>Tested and failed, or refuted so far.</li>
+</ul></aside></section>
+
+<section id="invariants"><div class="num">12</div><div class="body"><h2>End-state acceptance principles</h2>
+<div class="cols prin">
+<div><strong>Adaptive sufficiency</strong>Use existing competence before paying for new development.</div>
+<div><strong>Causal accountability</strong>Trace evidence, actions, costs and outcomes.</div>
+<div><strong>Bounded agency</strong>Authority never follows automatically from competence.</div>
+<div><strong>Reversible plasticity</strong>Preserve valuable acquired behavior during changes.</div>
+<div><strong>Epistemic humility</strong>Unknown remains unknown; beliefs can be revised.</div>
+<div><strong>Cumulative advantage</strong>Inherit verified achievements and test improvements.</div>
+</div>
+<p>The mature BrainOS organism perceives and acts continuously when useful, learns selectively, retains experience, develops abstractions, forms justified objectives and reorganizes when evidence supports it. It can shift from intensive education to practical competence and renew investigation when necessary. Its organization is a consequence of cognitive demands, not a proxy for intelligence.</p></div></section>
+
+<section id="sources"><div class="num">13</div><div class="body"><h2>Scientific foundations and reading</h2>
+<p>Sources 1–7 were located in the literature search supporting this framework. The remaining references are additional established research leads, not independently inspected in that session. Equations and architectural synthesis above are proposals unless explicitly attributed.</p>
+<ol class="src">
+<li><a href="https://www.nature.com/articles/s41593-018-0210-5">Kriegeskorte &amp; Douglas (2018), Cognitive computational neuroscience.</a> Integrating task-level and neural computational explanations.</li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8770991/">Mashour et al. (2020), Conscious Processing and the Global Neuronal Workspace Hypothesis.</a> Recurrent amplification and global accessibility; theoretical rather than definitive.</li>
+<li><a href="https://pubmed.ncbi.nlm.nih.gov/27315762/">Kumaran, Hassabis &amp; McClelland (2016), What Learning Systems do Intelligent Agents Need?</a> Updated complementary learning systems.</li>
+<li><a href="https://www.nature.com/articles/s41593-023-01382-9">Organizing memories for generalization in complementary learning systems (2023).</a> Adaptive consolidation under varying predictability.</li>
+<li><a href="https://www.nature.com/articles/s41583-026-01100-x">Conway et al. (2026), The what, how and where of statistical learning.</a> Prediction and chunking across interacting circuits.</li>
+<li><a href="https://pubmed.ncbi.nlm.nih.gov/27926442/">Oudeyer, Gottlieb &amp; Lopes (2016), Intrinsic motivation, curiosity, and learning.</a> Learning progress and developmental curricula.</li>
+<li><a href="https://doi.org/10.1016/j.tics.2024.02.001">Curiosity and the dynamics of optimal exploration (2024).</a> Integrating uncertainty and learning progress.</li>
+<li><a href="https://proceedings.mlr.press/v119/standley20a.html">Standley et al. (2020), Which Tasks Should Be Learned Together in Multi-task Learning?</a> Task grouping and compatibility.</li>
+<li><a href="https://arxiv.org/abs/2001.06782">Yu et al. (2020), Gradient Surgery for Multi-Task Learning.</a> Alternative to separation for conflicting gradients.</li>
+<li><a href="https://doi.org/10.1016/j.neuron.2012.09.034">Friston et al. (2012), Perceptions as hypotheses: saccades as experiments.</a> Active perception and inference.</li>
+<li><a href="https://doi.org/10.1017/S0140525X09000943">Anderson (2010), Neural reuse: a fundamental organizational principle of the brain.</a> Reuse rather than one-to-one functional modules.</li>
+<li>Lieder &amp; Griffiths, <a href="https://doi.org/10.1017/S0140525X1900061X">Resource-rational analysis (2020)</a>.</li>
+<li><a href="https://doi.org/10.1017/S0140525X00003230">Tomasello, Kruger &amp; Ratner (1993), Cultural learning.</a> Social transmission as a distinct level of explanation.</li>
+<li><a href="https://arxiv.org/abs/1503.02531">Hinton, Vinyals &amp; Dean (2015), Distilling the Knowledge in a Neural Network.</a> Transfer of learned behavior.</li>
+<li><a href="https://arxiv.org/abs/2109.04617">Fifty et al. (2021), Efficiently Identifying Task Groupings for Multi-Task Learning.</a> Lookahead inter-task affinity, used by the fission controller.</li>
+<li>Russell &amp; Wefald (1991), <em>Do the Right Thing: Studies in Limited Rationality</em>. Value of computation and information, used by the research service.</li>
+</ol>
+<p class="note">Scope: target-state architecture plus a repository status layer. This is a selective interdisciplinary research synthesis, not a systematic review, biological equivalence proof or full repository audit. No numerical parameters or mechanism choices are asserted to be universally optimal.</p></div></section>
+
+</div></main>
+<footer class="band"><div class="wrap">BrainOS · Functional architecture for a developmental cognitive organism · status layer 1 December 2026</div></footer>
+
+<script>
+{
+const S={dem:"Demonstrated",par:"Partial",ena:"Enabled",unt:"Untested",neg:"Negative"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const stamp=(k,label)=>`<span class="st ${k}">${esc(label||S[k])}</span>`;
+const H=[
+["Recurrent thought improves flexible action","Delayed cues, multi-step reasoning and changing context; compare feedforward and external-memory controls at equal cost. Reject if recurrence adds no reliable utility.","unt","No experiment yet","cognition"],
+["Complementary memory improves retention and generalization","Rare episodes, stable concepts, contradictory updates; compare replay, retrieval and single learner; measure forgetting and false recall.","par","Retention only · doc 05","memory"],
+["Local coordination discovers useful niches","Separable, homogeneous, entangled and shifting demands; compare random, assigned, centralized and task-conditioned generalists; test stale commitments and sparse topology.","par","Coordination yes, discovery no · docs 13, 60, 66","development"],
+["Internal pressure predicts useful fission","Interference, capacity and workload manipulated independently; include false alarms and no-split alternatives; report trial cost and net benefit.","dem","Interference arm, 2 tasks · doc 67","development"],
+["Consolidation extracts transferable structure","Equivalent, partially shared and deceptively similar tasks; test rare contexts, distribution shift and rollback; reject if savings depend on lost competence.","ena","Trial implemented · doc 59","development"],
+["Research reaches efficient maturity","Stable domain followed by novel changes; compare fixed research, retrieval-only and adaptive investigation; test duplicate requests and misinformation.","par","Retention + change detection · doc 70","research"],
+["Cumulative inheritance accelerates innovation","Independent lineages and successive novel tasks; compare no inheritance, facts, procedures and learning methods; count full lineage costs and error propagation.","par","Ratchet on cost · docs 19, 69","inheritance"],
+["Integrated organism exceeds isolated mechanisms","Persistent environment with changing authorized objectives; compare competent fixed, modular and adaptive baselines; ablate mechanisms and measure actual external outcomes.","neg","Monolith still wins · docs 22, 51, 65","thesis"]];
+document.querySelector("#hyp tbody").innerHTML=H.map(h=>`<tr><td data-l="Hypothesis"><strong>${esc(h[0])}</strong></td><td data-l="Test">${esc(h[1])}</td><td data-l="Status">${stamp(h[2])}<br><span style="font-size:13px;color:var(--soft)">${esc(h[3])}</span></td></tr>`).join("");
+document.getElementById("strip").innerHTML=H.map(h=>`<a href="#${h[4]}">${stamp(h[2])}<span class="h">${esc(h[0])}</span><span class="d">${esc(h[3])}</span></a>`).join("");
+const counts={};H.forEach(h=>counts[h[2]]=(counts[h[2]]||0)+1);
+document.getElementById("tally").innerHTML=["dem","par","ena","unt","neg"].map(k=>`<div><strong>${counts[k]||0}</strong>${stamp(k)}</div>`).join("");
+const secs=[...document.querySelectorAll("main section")];
+const worst=s=>{const ks=[...s.querySelectorAll("aside.ev .st")].map(e=>[...e.classList].find(c=>S[c]));return ks[0]||null};
+document.getElementById("toc").innerHTML=secs.map(s=>{const k=worst(s);const t=s.querySelector("h2").textContent;return `<a href="#${s.id}" data-id="${s.id}">${k?stamp(k,""):""}${esc(s.querySelector(".num").textContent)} ${esc(t.split(/[ ,]/)[0])}</a>`}).join("");
+const links=[...document.querySelectorAll("#toc a")];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle("on",a.dataset.id===e.target.id))}})},{rootMargin:"-30% 0px -60% 0px"});
+secs.forEach(s=>io.observe(s));
+const A=[
+{id:"env",t:"Environment / purpose",s:"Authorized externally",k:null},
+{id:"per",t:"Perception",s:"Evidence and prediction",k:"unt",to:"cognition"},
+{id:"rec",t:"Recurrent working state",s:"Attention and integration",k:"unt",to:"cognition"},
+{id:"mem",t:"Memory",s:"Recall and abstraction",k:"par",to:"memory"},
+{id:"dev",t:"Development",s:"Learning and structure",k:"par",to:"development"},
+{id:"act",t:"Action selection",s:"Intent and consequence",k:"par",to:"purpose"},
+{id:"res",t:"Research / teaching",s:"Knowledge economy",k:"par",to:"research"},
+{id:"sub",t:"Resource, authority and evidence substrate",s:"Constraints apply to every causal operation",k:"dem",to:"architecture"}];
+const fig=document.getElementById("arch");
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const draw=()=>{
+const W=fig.clientWidth,Hh=fig.clientHeight,narrow=W<520,m=16,g=narrow?10:18;
+const pos={};
+if(!narrow){const cw=(W-2*m-2*g)/3,rh=(Hh-2*m-3*g)/4;
+pos.env=[m+cw*.5+g*.5,m,cw*2+g,rh*.8];
+pos.per=[m,m+rh+g,cw,rh];pos.rec=[m+cw+g,m+rh+g,cw,rh];pos.mem=[m+2*(cw+g),m+rh+g,cw,rh];
+pos.dev=[m,m+2*(rh+g),cw,rh];pos.act=[m+cw+g,m+2*(rh+g),cw,rh];pos.res=[m+2*(cw+g),m+2*(rh+g),cw,rh];
+pos.sub=[m,m+3*(rh+g),W-2*m,rh];}
+else{const cw=(W-2*m-g)/2,rh=(Hh-2*m-4*g)/5;
+pos.env=[m,m,W-2*m,rh];pos.per=[m,m+rh+g,cw,rh];pos.rec=[m+cw+g,m+rh+g,cw,rh];
+pos.mem=[m,m+2*(rh+g),cw,rh];pos.dev=[m+cw+g,m+2*(rh+g),cw,rh];
+pos.act=[m,m+3*(rh+g),cw,rh];pos.res=[m+cw+g,m+3*(rh+g),cw,rh];pos.sub=[m,m+4*(rh+g),W-2*m,rh];}
+const ink=css("--ink")||"#111",grey=css("--grey")||"#999",wash=css("--wash")||"#f4f4f4",bg=css("--bg")||"#fff";
+const c=id=>{const p=pos[id];return [p[0]+p[2]/2,p[1]+p[3]/2]};
+const edge=(a,b)=>{const pa=pos[a],pb=pos[b];const [ax,ay]=c(a),[bx,by]=c(b);
+let x1=ax,y1=ay,x2=bx,y2=by;
+if(Math.abs(ay-by)<4){x1=ax<bx?pa[0]+pa[2]:pa[0];x2=ax<bx?pb[0]:pb[0]+pb[2]}else{y1=ay<by?pa[1]+pa[3]:pa[1];y2=ay<by?pb[1]:pb[1]+pb[3];x1=x2=Math.max(Math.max(pa[0],pb[0])+12,Math.min(pa[0]+pa[2],pb[0]+pb[2])-12)<Math.max(pa[0],pb[0])+12?ax:(Math.max(pa[0],pb[0])+Math.min(pa[0]+pa[2],pb[0]+pb[2]))/2}
+return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-width="1.5" marker-end="url(#ah)"/>`};
+const E=narrow?[["env","per"],["per","rec"],["rec","dev"],["mem","act"],["res","dev"]]:[["env","rec"],["per","rec"],["rec","mem"],["rec","act"],["dev","per"],["res","mem"],["act","dev"]];
+const box=a=>{const [x,y,w,h]=pos[a.id];const fill=a.k==="dem"?ink:a.k==="par"?`url(#half)`:a.k?bg:wash;
+const txt=a.k==="dem"?bg:ink,dash=a.k==="unt"?' stroke-dasharray="5 4"':'',stroke=a.k==="unt"?grey:ink;
+const big=narrow?13:15,small=narrow?11.5:13,sw=Math.min(16,h*.28);
+const label=a.k?`<rect x="${x+w-sw-8}" y="${y+8}" width="${sw*.7}" height="${sw*.7}" fill="${a.k==="dem"?bg:a.k==="par"?"url(#half)":"none"}" stroke="${a.k==="dem"?bg:a.k==="unt"?grey:ink}"${dash} stroke-width="1.3"/>`:"";
+const ty=y+h/2-(narrow?2:4);
+const fg=a.k==="par"?`<rect x="${x+10}" y="${ty-big}" width="${Math.min(w-20,a.t.length*big*.56+6)}" height="${big+small+12}" fill="${bg}" opacity=".92"/>`:"";
+const inner=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${dash}/>${fg}${label}<text x="${x+14}" y="${ty}" font-size="${big}" font-weight="700" fill="${txt}" style="stroke:${a.k==="dem"?ink:bg}">${esc(a.t)}</text><text x="${x+14}" y="${ty+small+6}" font-size="${small}" fill="${txt}" style="stroke:${a.k==="dem"?ink:bg}">${esc(a.s)}</text>`;
+return a.to?`<a href="#${a.to}">${inner}</a>`:inner};
+fig.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="${ink}"/></marker><pattern id="half" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="${bg}"/><rect width="3.2" height="8" fill="${ink}"/></pattern></defs>${E.map(e=>edge(...e)).join("")}${A.map(box).join("")}</svg>`};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+}
+</script>

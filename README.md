@@ -24,10 +24,13 @@ architectural approach — one package (`src/brainos`) holding the
 trusted kernel and the ecology — not the definition of the whole
 research program.
 
-Start with [STATUS](docs/STATUS.md), then the
-[documentation index](docs/current/00-index.md),
-[architecture](docs/current/01-architecture.md) and
-[slices](docs/current/02-slices.md).
+Start with the [current architecture](docs/current/01-architecture.md)
+and [STATUS](docs/STATUS.md). The
+[BrainOS 3 architectural study](docs/current/107-brainos3-architectural-audit.md)
+contains the proposed consolidation, ownership map, migration plan and
+lifetime benchmark. It is a design study, not a shipped rewrite.
+Use the [documentation index](docs/current/00-index.md) for research and
+historical evidence; superseded architecture inputs are in the archive.
 
 ## Where the project stands
 

@@ -1,0 +1,82 @@
+[
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/root-inputs/BrainOS_Cognitive_Framework.html",
+    "original": "BrainOS_Cognitive_Framework.html",
+    "original_sha256": "c8ac1ac5ba42ac5a2c9fc93f589fe0c7fc0a776b4036c099183453ecb0bf775c",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "c8ac1ac5ba42ac5a2c9fc93f589fe0c7fc0a776b4036c099183453ecb0bf775c",
+    "relocation_changes": "none; original bytes"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/root-inputs/BrainOS_Cumulative_Cognitive_Architecture_Rev2.html",
+    "original": "BrainOS_Cumulative_Cognitive_Architecture_Rev2.html",
+    "original_sha256": "47f6fbf4ee73475dd03c040652a41f89a7b396955dab8985933bf23c519e83cf",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "47f6fbf4ee73475dd03c040652a41f89a7b396955dab8985933bf23c519e83cf",
+    "relocation_changes": "none; original bytes"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/root-inputs/BrainOS_Cumulative_Cognitive_Architecture_Rev3.html",
+    "original": "BrainOS_Cumulative_Cognitive_Architecture_Rev3.html",
+    "original_sha256": "5c1e92af94ff0c2b96559e62d5255692b01c2d99609d72782803f014a2a2429a",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "5c1e92af94ff0c2b96559e62d5255692b01c2d99609d72782803f014a2a2429a",
+    "relocation_changes": "none; original bytes"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/root-inputs/BrainOS_Adaptive_Cognitive_Communication_Rev2.html",
+    "original": "BrainOS_Adaptive_Cognitive_Communication_Rev2.html",
+    "original_sha256": "59e8a5f139d5b633158e150da06f7ec03ada64f8ceb417fe8210d0937c4b184e",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "59e8a5f139d5b633158e150da06f7ec03ada64f8ceb417fe8210d0937c4b184e",
+    "relocation_changes": "none; original bytes"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/root-inputs/BrainOS_Observatory_Architecture.html",
+    "original": "BrainOS_Observatory_Architecture.html",
+    "original_sha256": "b37d88033cb062a86b1801bd609291a7d20647bb98a4da73802980bcc0eae4aa",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "b37d88033cb062a86b1801bd609291a7d20647bb98a4da73802980bcc0eae4aa",
+    "relocation_changes": "none; original bytes"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/design-notes/01-architecture.md",
+    "original": "docs/current/01-architecture.md",
+    "original_sha256": "c8d348902e1a53f4208da0c7385c259ec7d4c8cd6bd0909ddd92e144b2c11e71",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "f49397aae5ea11419f2539eb0c1c420a5e9f59716750f3ad17008c89e4df4ff2",
+    "relocation_changes": "archive notice and local link rebasing only"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/design-notes/02-slices.md",
+    "original": "docs/current/02-slices.md",
+    "original_sha256": "1c71d5d4ac594dd987eb047ed86644ed12d57afa6b2dd1d6f8d122aa964e812e",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "f8ea70e8cd552c65ae1c4f0bfc9fe91c4516f56c9f032df1396aa25b18c270d0",
+    "relocation_changes": "archive notice and local link rebasing only"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/design-notes/03-alternatives.md",
+    "original": "docs/current/03-alternatives.md",
+    "original_sha256": "35c03206e6596d7be192b2bf8f00e512045520497857ea30ea96540a1e1d11a3",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "60ec6a1cbc5b2b3a530a4603a23b9cb843481bbc6713b95094480ecf8ccfc554",
+    "relocation_changes": "archive notice and local link rebasing only"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/design-notes/81-rev3-rearchitecture-spec.md",
+    "original": "docs/current/81-rev3-rearchitecture-spec.md",
+    "original_sha256": "6b7c29bd591086400ace729eaf6d345ab9ea1430d34c302595478758e23484ee",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "efe53f7fbeb434ace279639d6c702cf345a5cddb36d85ec442a5b679d0789b15",
+    "relocation_changes": "archive notice and local link rebasing only"
+  },
+  {
+    "archived": "docs/archive/2026-12-02-architecture-reconciliation/design-notes/82-rev3-proposal-skill-contracts.md",
+    "original": "docs/current/82-rev3-proposal-skill-contracts.md",
+    "original_sha256": "b62c5d8e5995d2f2ffc8741cc0ad8fa9f890bee1d61ec13df885a1bb3b4a2fa7",
+    "baseline": "9921573db20c1b2817c17b0f7d9e8042b47a36bf",
+    "archived_sha256": "3f1242923390f3435d904b53c581e1447ea6e235ab731db684b4b04e84a6b513",
+    "relocation_changes": "archive notice and local link rebasing only"
+  }
+]

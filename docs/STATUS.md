@@ -16,6 +16,16 @@ mentored fission) is the active framework: D0 passed, D1 partial
 
 ## Active Focus
 
+- **Architectural reconciliation study completed; design proposed.** [Current implemented design](current/01-architecture.md)
+  is the architecture entry point. [Docs 107-114](current/107-brainos3-architectural-audit.md)
+  provide the audit, research traceability, proposed unified design,
+  ownership map, staged migration, mechanism disposition, draft lifetime
+  benchmark and acceptance criteria. [ADR 0009](adr/0009-proposed-cognitive-economy-consolidation.md)
+  is proposed, not accepted. The study confirms two additional contract
+  defects (callable failure-cost settlement and joint feasible-alternative
+  selection); source implementations are unchanged and repairs remain open.
+  Historical architecture material is [archived](archive/2026-12-02-architecture-reconciliation/README.md).
+  Scientific evidence, frozen protocols and accepted ADRs are preserved.
 - **Live demo on src (ADR 0008).** Cyber runs develop through
   `ecology.forest_development` by default (legacy controllers are an
   explicit `--development legacy` arm), with window compute metered and

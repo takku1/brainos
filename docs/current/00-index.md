@@ -1,7 +1,12 @@
 # BrainOS Documentation Index
 
-Start here. [STATUS](../STATUS.md) is the single source of truth for
-project state; this index is the map of everything else.
+Read [01 Current architecture](01-architecture.md) for the implemented
+design. [STATUS](../STATUS.md) is the single source of truth for project
+state. [107 Architectural study](107-brainos3-architectural-audit.md)
+and [109 proposed unified design](109-brainos3-unified-architecture.md)
+describe the proposed next consolidation, not a deployed replacement.
+
+## Current integration and research references
 
 P0 engineering: [97 Cross-system correctness and liveness audit](97-cross-system-correctness-audit.md)
 records confirmed defects, fixes, stateful tests and the remaining continuation blocker.
@@ -12,7 +17,7 @@ defines the separate discovery environment and the generic source acquisition co
 Proposed next framework: [99 Discovery, competence and mentored functional fission](99-discovery-competence-mentored-fission.md)
 (gates D0–D6; proposed, not validated). Integration status: [98 Source-first, then demo integration audit](98-src-demo-integration-audit.md).
 
-Communication: root `BrainOS_Adaptive_Cognitive_Communication_Rev2.html` (proposal) is audited in
+Communication: the [archived Rev2 proposal](../archive/2026-12-02-architecture-reconciliation/root-inputs/BrainOS_Adaptive_Cognitive_Communication_Rev2.html) is audited in
 [101 G0 audit, source review and slice contract](101-communication-rev2-audit-and-review.md); the
 minimal slice and its gates G1–G4 are in [102 Evidence](102-evidence-communication-slice-g1-g4.md); freshness, the learned
 whom-to-ask directory (G5) and live research-delivery wiring (G6) are in [103 Evidence](103-evidence-communication-freshness-directory-live.md). The latent
@@ -26,8 +31,10 @@ findings, exact reproductions, the measured refactor and open gates.
 | If you want | Read |
 | --- | --- |
 | Current state, next step | [STATUS](../STATUS.md) |
-| System design in one pass | [01 Architecture](01-architecture.md), [02 Slices](02-slices.md) |
-| What was tried and ruled out | [03 Alternatives](03-alternatives.md) |
+| Implemented system design | [01 Current architecture](01-architecture.md) |
+| Proposed next design and migration | [109](109-brainos3-unified-architecture.md), [111](111-brainos3-migration-plan.md) |
+| Research findings and architectural consequences | [108](108-brainos3-research-traceability.md) |
+| Historical architecture and rejected alternatives | [Architecture archive](../archive/2026-12-02-architecture-reconciliation/README.md) |
 | Every experiment, in order | Tracks A–E below |
 | Code layout | [40 Module map](40-module-map.md) |
 | Evidence files on disk | [41 Results catalog](41-results-catalog.md) |
@@ -35,6 +42,22 @@ findings, exact reproductions, the measured refactor and open gates.
 | Terms, seeds, verdict words | [43 Glossary & conventions](43-glossary-conventions.md) |
 | Contribute / add an experiment | [44 Developer guide](44-developer-guide.md) |
 | Open questions & literature | [45 Research frontier](45-research-frontier.md), [38 Relational track](38-relational-learning-track.md) |
+
+## Architectural reconciliation study
+
+| Doc | Deliverable | Status |
+| --- | --- | --- |
+| [107](107-brainos3-architectural-audit.md) | Current-state audit and confirmed contract findings | Study; source baseline 9921573 |
+| [108](108-brainos3-research-traceability.md) | Research-to-architecture traceability | Recorded evidence and corrections |
+| [109](109-brainos3-unified-architecture.md) | Unified architecture and ontology | Proposed |
+| [110](110-brainos3-ownership-and-dependencies.md) | Complete source ownership/dependency map | Current owners and proposed deltas |
+| [111](111-brainos3-migration-plan.md) | Staged migration preserving validated behavior | Proposed; no implementation dispatch |
+| [112](112-brainos3-mechanism-disposition.md) | Retain/consolidate/isolate/remove recommendations | No implementation deletion approved |
+| [113](113-brainos3-lifetime-benchmark.md) | Lifetime benchmark specification | Draft; not frozen or executed |
+| [114](114-brainos3-decision-criteria.md) | Consolidation acceptance and stop criteria | Proposed |
+
+The remaining track tables are the historical research catalog. They
+preserve evidence and protocol IDs, not competing current architectures.
 
 ## Rules that govern all docs
 
@@ -55,9 +78,9 @@ findings, exact reproductions, the measured refactor and open gates.
 
 | Doc | Kind | One-line verdict |
 | --- | --- | --- |
-| [01](01-architecture.md) | Design | Cells + learned edges + valuation; two planes, never merged |
-| [02](02-slices.md) | Plan | Vertical slices with falsifiable gates; stop on red |
-| [03](03-alternatives.md) | Decision log | Precision-as-currency, codebooks, homology: rejected with reasons |
+| [01](01-architecture.md) | Current design | Implemented owners, execution paths, resource/evidence contracts and limits |
+| [02](02-slices.md) | Historical plan pointer | Earlier slice plan archived; proposed migration is doc 111 |
+| [03](03-alternatives.md) | Historical alternatives pointer | Original rejected approaches preserved in architecture archive |
 | [04](04-prereg.md) | Prereg (frozen) | Slice-1A: 8 micronets, arms A/C/F0 |
 | [05](05-evidence-1a.md) | Evidence | H1–H5 supported; monolith forgets (1.39×), F0 does not |
 | [06](06-prereg-1b.md) | Prereg (frozen) | Learned edges: does consultation help? |
@@ -158,8 +181,8 @@ end the collisions (each file's title keeps its old number).
 | [78](78-prereg-collective-hallucination.md) | Prereg (frozen) | Collective hallucination: majority vote vs earned per-context reliability vs independence; 5 scenarios, seeds 740–747 |
 | [79](79-evidence-collective-hallucination.md) | Evidence | 8 agreeing nodes = 1.8 witnesses; weighted pool fixes majority (0.19→0.76) and finds the correct minority; consensus self-training collapses 6/8 seeds |
 | [80](80-developmental-operations.md) | Implemented (core) + demo | Every way cells change: 31-operation catalogue (27 built) with pressure, effect, acceptance, reversal, analogs; measured pressures → cheapest operations → budget-matched trials |
-| [81](81-rev3-rearchitecture-spec.md) | **Plan (living)** | Rev3 rearchitecture: keep/kill/add per Rev2, F1–F5 first, phases 0–4; frozen evidence untouched |
-| [82](82-rev3-proposal-skill-contracts.md) | Design | Proposal lifecycle + joint knapsack selector (§07/§16), SkillSpec contract (§09), §16 acceptance tests |
+| [81](81-rev3-rearchitecture-spec.md) | Historical plan pointer | Rev2-derived build plan archived; current architecture is doc 01 |
+| [82](82-rev3-proposal-skill-contracts.md) | Historical contract pointer | Original proposal/skill plan archived; current code contracts and A04 audit linked |
 | [83](83-prereg-development1.md) | Prereg (frozen) | Development-1: MONO, LATENT, FISSION, LOOP, RANDOM-OP on Cyber-1a, seeds 860–867 |
 | [84](84-prereg-critical-inheritance.md) | Prereg (frozen) | Critical inheritance: Rogers' paradox under frozen inheritance; sequential copy-check-reset; seeds 760–767 |
 | [85](85-evidence-critical-inheritance.md) | Evidence | Paradox appears without plasticity (8/8, 1.3×); check catches broken copies 8/8 but not capped ones (2.5×); cost 2.0× |
@@ -208,15 +231,17 @@ Run instructions: [benchmark README](../../demo/spiral_bench/README.md).
 | [105](105-platos-key-application.md) | Design + engineering fixture | Closed-form latent key exchange between cells; gates K0–K6; not evidence |
 | [106](106-platos-key-final-report.md) | Final engineering report | All Plato's Key findings, limitations, reproducibility, SVD optimization and open research gates |
 
-The root [Rev3 architecture](../../BrainOS_Cumulative_Cognitive_Architecture_Rev3.html)
-contains the working-tree reconciliation. Doc 81 remains the historical
-Rev2-derived build plan; the new execution slice does not migrate Forest.
+The [current architecture](01-architecture.md) describes implementation.
+The original Rev3 HTML input and Rev2-derived doc 81 plan are preserved
+in the [architecture archive](../archive/2026-12-02-architecture-reconciliation/README.md).
+Accepted ADRs remain in force; the activity execution slice does not
+itself migrate Forest learning.
 
 ## Archive policy
 
 Superseded docs move to `docs/archive/YYYY-MM-DD-<reason>/` and
-STATUS is updated in the same change. Nothing is archived yet:
-every numbered doc above is cited by a later doc or a frozen
-protocol. Candidates for future archiving once Goal-0 evidence
-lands: 24–26 (superseded by 35–37) — keep until then, because
-37 cites the chain.
+STATUS is updated in the same change. Superseded architecture inputs
+and plans are archived under `2026-12-02-architecture-reconciliation`;
+short current-path entry files preserve existing citations. Frozen
+protocols, scientific evidence and accepted ADRs are unchanged. Historical
+research links do not make an old architecture the current design.
