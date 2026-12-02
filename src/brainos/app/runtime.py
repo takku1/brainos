@@ -20,15 +20,27 @@ __all__ = ["Runtime", "Scope"]
 class Runtime:
     def __init__(self, path, *, clock=time.time,
                  operators=frozenset({"operator"}), principal="operator",
-                 capacity=None, flops_capacity=None):
+                 capacity=None, flops_capacity=None, resume_budget_id=None):
         self.store = Store(path)
         self.authority = Authority(self.store, clock)
         self.budgets = Budgets(self.store, clock, operators)
         self.principal = principal
         self.clock = clock
-        self.budget_id = self.budgets.create(
-            principal, dict(capacity or {"ticks": 10000}),
-            issued_by="operator" if "operator" in operators else next(iter(operators)))
+        if resume_budget_id is not None:
+            from ..kernel.contracts import Refused, require_owner
+            if capacity is not None or flops_capacity is not None:
+                self.store.close()
+                raise Refused("resume cannot issue a fresh capacity")
+            try:
+                require_owner(self.store.get("budget", resume_budget_id), principal)
+            except BaseException:
+                self.store.close()
+                raise
+            self.budget_id = resume_budget_id
+        else:
+            self.budget_id = self.budgets.create(
+                principal, dict(capacity or {"ticks": 10000}),
+                issued_by="operator" if "operator" in operators else next(iter(operators)))
         # Optional finite parent pool for developmental flops.
         # Population budgets carve from here instead of being minted
         # beside it, so training, communication, evolution, and
@@ -49,6 +61,15 @@ class Runtime:
 
     def close(self):
         self.store.close()
+
+    def open_activities(self, handlers):
+        """Opt-in Rev3 jobs on this runtime's existing worker registry."""
+        from ..cognition.activities import Activities
+        if getattr(self.scheduler, "activities", None) is not None:
+            raise ValueError("activity execution already attached")
+        activities = Activities(self, handlers)
+        self.scheduler.activities = activities
+        return activities
 
     def permit(self, kind, target, operation, ttl=300):
         return self.authority.issue(

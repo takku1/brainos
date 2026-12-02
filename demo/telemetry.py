@@ -331,6 +331,7 @@ def record_from_snapshot(snap, kernel=None):
         "fail_streak": snap.get("fail_streak"),
         "avg_mse": _f(metrics.get("avg_mse")),
         "best_mse": _f(metrics.get("best_mse")),
+        "best_owner_mse": _f(metrics.get("best_owner_mse")),
         "active_edges": metrics.get("active_edges"),
         "deliveries": metrics.get("deliveries"),
         "spent": metrics.get("spent"),

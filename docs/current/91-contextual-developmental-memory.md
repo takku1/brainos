@@ -68,6 +68,87 @@ archived traces, 13 low-value traces evicted, state checkpointed.
 
 ## Limits and next experiment
 
+### Audit follow-up: evidence and bookkeeping
+
+The core memory, responsibility router and Organization developmental loop
+now carry explicit trial identifiers. Re-reporting a retained evidence id
+does not refresh failure confidence or its decay clock; an unattributed
+repeat cannot refresh it either. Each failure remembers at most 64 ids.
+This is bounded replay deduplication, **not proof of statistical independence**:
+callers must still ensure distinct trials do not reuse the same observations.
+Replays older than the retained id window cannot be detected here.
+
+A success still weakens matching failures, but counts as a false suppression
+only when its exact operation, key signature, epoch and attempt id link it
+to an admitted periodic retest. Tokens are single-use; a failed retest
+consumes its token too. Router pending trials and memory retests survive JSON
+checkpoints. Old checkpoints load with no attributed pending retests.
+The historical smoke's reported **3 false suppressions were counted under
+the broader old rule and do not establish successful suppressed retests**.
+
+Query counters and pending retests are each capped at trace capacity, with
+oldest entries discarded first, and orphan metadata is pruned on trace
+eviction and checkpoint restore. Forgetting a counter can restart its
+exploration schedule under capacity pressure; the default four-query retest
+schedule is otherwise unchanged. Trial/evidence ids are caller-supplied
+strings, scoped to that memory's run; they are not global provenance proofs.
+
+Failure matching now indexes candidates by kind, operation and epoch,
+retaining insertion order and the original Jaccard context filter. A skip
+decision reuses one match list for strength, attribution and usage accounting.
+The index rebuilds on restore/eviction and does not change checkpoint format
+for existing traces. Unit recall scans unit candidates; no general retrieval
+speedup or learned retention economics is claimed.
+
+The regression checks cover unrelated successes, duplicate evidence, exact
+and single-use retest attribution, failed retests, bounded metadata, eviction,
+legacy/JSON restore, indexed context matching and router confirmation across
+a checkpoint. These are engineering checks, not Memory-1 evidence.
+
+Verification: 23 memory/router/development-loop tests passed. A broader
+469-test run had one acquisition-policy floating-point equality failure in
+concurrently added code; it was not a green full-suite result. After that
+test was corrected on disk, 61 focused acquisition, discovery, memory,
+development-loop, checkpoint, Observatory specification and telemetry tests
+passed. Raw logs: `results/dark-memory-audit-tests.log` and
+`results/dark-memory-focused-tests.log`. `git diff --check` passed. The
+running Observatory was not restarted, and no confirmatory experiment was
+run for this change.
+
+### Recall and credit follow-up
+
+[ADR 0003](../adr/0003-memory-recall-and-credit.md) records the selection and
+credit contract. Recall now filters an optional caller compatibility
+predicate before ranking. Key similarity and explicitly requested profile
+closeness retain their scores; ties favor greater valid error coverage,
+lower archived error, fresher evidence, then stable identifiers. NaN,
+infinite, negative, boolean and missing error values do not count as measured
+competence. Without a caller profile, archived competence now resolves equal
+key matches instead of insertion order. These errors can still be stale or
+measured on different probes; this is a selection heuristic, not proof of
+future transfer.
+
+The live created-child path supplies its existing weight-dimension check as
+the predicate. A high-ranked incompatible ancestor no longer hides a usable
+one. The trace is still followed by governed training, and no reuse savings
+are credited merely for copying weights. Unit recall uses the existing index
+to exclude failure/success buckets. Eviction keeps the index when it removes
+nothing, avoiding an unnecessary rebuild and orphan scan.
+
+Avoidance credit now divides one caller-estimated saving among matching
+failures, conserving the total. A missing match or missing/non-unit reuse id
+earns no credit. Negative/nonfinite savings are rejected before mutation.
+The core developmental loop's avoided-trial cost is still an estimate based
+on earlier trial expenditure. The live router supplies no counterfactual
+trial or reacquisition estimate, so its retention economics remain prior-led.
+
+This slice passed 28 memory/router/development-loop tests and 21 isolated
+checkpoint, Observatory specification and telemetry tests. The live fixture
+confirms a usable ancestor is selected past an incompatible candidate and
+that no unmeasured reuse credit is created. Integration log:
+`results/memory-recall-integration.log`. These are focused checks; no new
+full-suite or confirmatory Memory-1 result is claimed.
+
 - The demo does not yet CREDIT savings (reuse and avoidance), so
   retention runs on the prior; crediting needs a counterfactual
   estimate of reacquisition and trial cost.

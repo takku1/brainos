@@ -46,6 +46,7 @@ and an optional `epoch` (environment version; doc 70 epochs). This
 module never sees a domain.
 """
 import json
+import math
 
 __all__ = ["DevelopmentalMemory", "compress", "decompress"]
 
@@ -91,8 +92,10 @@ class DevelopmentalMemory:
         self.prior_value = prior_value
         self.horizon = horizon
         self.traces = {}
+        self._index = {}           # (kind, operation, epoch) -> ordered candidates
         self._next = 0
         self.queries = {}          # signature -> count (explore schedule)
+        self.retests = {}          # attempt id -> exact context and failure ids
         self.stats = {"recorded": 0, "recalls": 0, "recall_hits": 0,
                       "skips": 0, "explores": 0, "false_suppressions": 0,
                       "evicted": 0, "reuse_saved": 0.0,
@@ -108,6 +111,7 @@ class DevelopmentalMemory:
         t.update(fields)
         t["size"] = _size(t)
         self.traces[tid] = t
+        self._index.setdefault((kind, t.get("op"), t.get("epoch")), {})[tid] = t
         self.stats["recorded"] += 1
         return t
 
@@ -120,36 +124,72 @@ class DevelopmentalMemory:
                          profile=dict(profile or {}), epoch=epoch)
 
     def record_failure(self, op, keys, cycle, rel_change=None,
-                       epoch=None, detail=None):
+                       epoch=None, detail=None, evidence_id=None):
         """An operation did not pay in this context."""
+        retest = self.retests.get(evidence_id)
+        if retest and retest["signature"] == self._signature(op, keys, epoch):
+            del self.retests[evidence_id]
         for t in self._matching("failure", op, keys, epoch):
+            # Provenance deduplicates observations; it does not establish
+            # statistical independence. Unattributed reports cannot refresh.
+            seen = t.setdefault("evidence", [])
+            if evidence_id is None or evidence_id in seen:
+                return t
+            seen.append(evidence_id)
+            del seen[:-64]
             t["confidence"] = min(1.0, t["confidence"] + 0.5)
             t["cycle"] = cycle               # refresh: seen again
             return t
         return self._add("failure", keys, cycle, op=op, epoch=epoch,
-                         rel_change=rel_change, detail=detail)
+                         rel_change=rel_change, detail=detail,
+                         evidence=[] if evidence_id is None else [evidence_id])
 
     def record_success(self, op, keys, cycle, rel_change=None,
-                       epoch=None):
+                       epoch=None, attempt_id=None):
         """An operation paid in this context. Weakens matching failure
         traces (reconsolidation); a success right after a penalty-
         driven explore counts as a false suppression."""
-        weakened = 0
-        for t in self._matching("failure", op, keys, epoch):
-            if self._strength(t, cycle) > 0:
-                weakened += 1
+        fails = self._matching("failure", op, keys, epoch)
+        retest = self.retests.get(attempt_id)
+        linked = (retest is not None and retest["signature"] ==
+                  self._signature(op, keys, epoch) and
+                  cycle >= retest["cycle"])
+        if linked:
+            del self.retests[attempt_id]
+        for t in fails:
             t["confidence"] *= 0.25
-        if weakened:
+        if linked and any(t["id"] in retest["failures"] for t in fails):
             self.stats["false_suppressions"] += 1
         return self._add("success", keys, cycle, op=op, epoch=epoch,
                          rel_change=rel_change)
 
     # ---------------- use ----------------
+    @staticmethod
+    def _signature(op, keys, epoch):
+        return (op, tuple(sorted(keys)), epoch)
+
+    def _prune_metadata(self):
+        # A shared bounded cleanup path for runtime use and checkpoint restore.
+        self.queries = {sig: count for sig, count in self.queries.items()
+                        if self._matching("failure", sig[0], sig[1], sig[2])}
+        self.retests = {token: r for token, r in self.retests.items()
+                        if any(tid in self.traces for tid in r["failures"])}
+        self._trim_metadata()
+
+    def _trim_metadata(self):
+        for mapping in (self.queries, self.retests):
+            while len(mapping) > self.capacity:
+                del mapping[next(iter(mapping))]
+
+    def _rebuild_index(self):
+        self._index = {}
+        for tid, t in self.traces.items():
+            self._index.setdefault((t["kind"], t.get("op"),
+                                    t.get("epoch")), {})[tid] = t
+
     def _matching(self, kind, op, keys, epoch):
-        return [t for t in self.traces.values()
-                if t["kind"] == kind and t.get("op") == op
-                and t.get("epoch") == epoch
-                and _jaccard(t["keys"], keys) >= self.match]
+        return [t for t in self._index.get((kind, op, epoch), {}).values()
+                if _jaccard(t["keys"], keys) >= self.match]
 
     def _strength(self, t, cycle):
         age = max(0, cycle - t["cycle"])
@@ -160,52 +200,86 @@ class DevelopmentalMemory:
         fails = self._matching("failure", op, keys, epoch)
         return max((self._strength(t, cycle) for t in fails), default=0.0)
 
-    def should_skip(self, op, keys, cycle, epoch=None):
+    def should_skip(self, op, keys, cycle, epoch=None, attempt_id=None):
         """True when a fresh failure says this is likely futile here,
         except on every explore_every-th query (periodic re-test)."""
-        p = self.penalty(op, keys, cycle, epoch)
+        fails = self._matching("failure", op, keys, epoch)
+        p = max((self._strength(t, cycle) for t in fails), default=0.0)
         if p <= self.skip_above:
             return False
-        sig = (op, tuple(sorted(keys)), epoch)
+        sig = self._signature(op, keys, epoch)
         n = self.queries.get(sig, 0) + 1
         self.queries[sig] = n
         if n % self.explore_every == 0:
             self.stats["explores"] += 1
+            if attempt_id is not None:
+                self.retests[attempt_id] = dict(
+                    signature=sig, cycle=cycle,
+                    failures=[t["id"] for t in fails])
+            self._trim_metadata()
             return False
         self.stats["skips"] += 1
-        for t in self._matching("failure", op, keys, epoch):
+        for t in fails:
             t["uses"] += 1
             t["last_used"] = cycle
+        self._trim_metadata()
         return True
 
     def credit_avoid(self, op, keys, saved, epoch=None):
-        """Caller credits the compute a skip saved (S_avoid)."""
-        for t in self._matching("failure", op, keys, epoch):
-            t["saved"] += float(saved)
-        self.stats["avoid_saved"] += float(saved)
+        """Allocate one caller-estimated saving across matching traces."""
+        saved = self._saving(saved)
+        fails = self._matching("failure", op, keys, epoch)
+        if not fails:
+            return 0.0
+        share = saved / len(fails)
+        for i, t in enumerate(fails):
+            t["saved"] += share if i < len(fails) - 1 else saved - share * i
+        self.stats["avoid_saved"] += saved
+        return saved
 
-    def recall(self, keys, cycle, profile=None, epoch=None):
-        """Best latent unit for `keys` (key overlap, then profile
-        closeness), or None. Counts a retrieval either way."""
+    @staticmethod
+    def _errors(profile, keys):
+        return {k: profile[k] for k in keys if k in profile
+                and isinstance(profile[k], (int, float))
+                and not isinstance(profile[k], bool)
+                and math.isfinite(profile[k]) and profile[k] >= 0}
+
+    def recall(self, keys, cycle, profile=None, epoch=None, compatible=None):
+        """Best compatible unit by similarity, then measured competence.
+
+        Explicit profile closeness keeps its existing score; ties prefer
+        coverage, lower error, freshness and stable identifiers. Counts a
+        retrieval either way. The optional predicate receives the payload.
+        """
         self.stats["recalls"] += 1
-        best, score = None, -1.0
-        for t in self.traces.values():
-            if t["kind"] != "unit" or t.get("payload") is None:
+        keys = set(keys)
+        best, score = None, None
+        candidates = (t for (kind, _, ep), bucket in self._index.items()
+                      if kind == "unit" and (epoch is None or ep in (None, epoch))
+                      for t in bucket.values())
+        for t in candidates:
+            if t.get("payload") is None:
                 continue
-            if epoch is not None and t.get("epoch") not in (None, epoch):
+            if compatible is not None and not compatible(t["payload"]):
                 continue
             j = _jaccard(t["keys"], keys)
             if j < self.match:
                 continue
             s = j
+            errors = self._errors(t.get("profile", {}), keys)
             if profile and t.get("profile"):
-                common = [k for k in profile if k in t["profile"]]
+                target = self._errors(profile, profile)
+                archived = self._errors(t["profile"], target)
+                common = list(archived)
                 if common:
-                    d = sum(abs(profile[k] - t["profile"][k])
-                            for k in common) / len(common)
+                    d = sum(abs(target[k] - archived[k]) / len(common)
+                            for k in common)
                     s += 1.0 / (1.0 + d)
-            if s > score:
-                best, score = t, s
+            mean_error = sum(e / len(errors) for e in errors.values()) if errors else math.inf
+            rank = (s, len(errors) / max(1, len(keys)), -mean_error,
+                    t["cycle"], str(t.get("unit", "")), t["id"])
+            if score is None or rank > score:
+                best, score = t, rank
         if best is not None:
             self.stats["recall_hits"] += 1
             best["uses"] += 1
@@ -214,10 +288,20 @@ class DevelopmentalMemory:
 
     def credit_reuse(self, trace_id, saved):
         """Caller credits the reacquisition cost a recall saved."""
+        saved = self._saving(saved)
         t = self.traces.get(trace_id)
-        if t is not None:
-            t["saved"] += float(saved)
-        self.stats["reuse_saved"] += float(saved)
+        if t is None or t["kind"] != "unit":
+            return 0.0
+        t["saved"] += saved
+        self.stats["reuse_saved"] += saved
+        return saved
+
+    @staticmethod
+    def _saving(saved):
+        saved = float(saved)
+        if not math.isfinite(saved) or saved < 0:
+            raise ValueError("savings must be finite and nonnegative")
+        return saved
 
     # ---------------- retention ----------------
     def value(self, t, cycle):
@@ -247,6 +331,11 @@ class DevelopmentalMemory:
                 del self.traces[tid]
             gone += extra
         self.stats["evicted"] += len(gone)
+        if gone:
+            self._rebuild_index()
+            self._prune_metadata()
+        else:
+            self._trim_metadata()
         return gone
 
     # ---------------- reporting / persistence ----------------
@@ -266,13 +355,22 @@ class DevelopmentalMemory:
 
     def snapshot_state(self):
         return {"traces": self.traces, "next": self._next,
+                "retests": self.retests,
                 "queries": [[list(k[:1]) + [list(k[1]), k[2]], v]
                             for k, v in self.queries.items()],
                 "stats": self.stats}
 
     def restore_state(self, d):
         self.traces = dict(d.get("traces") or {})
+        self._rebuild_index()
         self._next = d.get("next", len(self.traces))
         self.queries = {(k[0], tuple(k[1]), k[2]): v
                         for k, v in d.get("queries") or []}
+        self.retests = {}
+        for token, saved in (d.get("retests") or {}).items():
+            r = dict(saved)
+            op, keys, epoch = r["signature"]
+            r["signature"] = self._signature(op, keys, epoch)
+            self.retests[token] = r
+        self._prune_metadata()
         self.stats.update(d.get("stats") or {})

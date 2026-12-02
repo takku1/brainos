@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
+test = ["hypothesis>=6.0,<7"]
 # Track G only (doc 88). CUDA build: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 spiral = ["torch", "torchvision", "numpy", "scipy", "sympy"]
 

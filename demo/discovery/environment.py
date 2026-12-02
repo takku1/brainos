@@ -4,11 +4,11 @@ Private simulator attributes are not a Python security sandbox. Run untrusted
 policies in a separate process before offering this interface to arbitrary code.
 """
 import copy
-import math
 import random
+from typing import ClassVar
 
+from brainos.capabilities.primitives import Primitive, PrimitiveExecutor
 from brainos.kernel.contracts import Refused
-from brainos.kernel.governance import governed
 
 
 class Estate:
@@ -19,8 +19,8 @@ class Estate:
             raise ValueError("need at least one endpoint and two sources")
         self._seed = seed
         self.tick = 0
-        self.endpoints = ["e%d" % i for i in range(size)]
-        self.sources = ["r%d" % i for i in range(sources)]
+        self.endpoints = [f"e{i}" for i in range(size)]
+        self.sources = [f"r{i}" for i in range(sources)]
         rng = random.Random(seed)
         self._useful = rng.choice(self.sources)
         self._codes = rng.sample(range(4), 4)
@@ -31,7 +31,7 @@ class Estate:
 
     def _rng(self, *parts):
         # Policy actions never consume the exogenous random stream.
-        return random.Random("%s:%s:%s" % (self._seed, self.tick, parts))
+        return random.Random(f"{self._seed}:{self.tick}:{parts}")
 
     def _arrivals(self):
         for e in self.endpoints:
@@ -74,29 +74,40 @@ class Estate:
 class PrimitivePort:
     """Operator-authorized operations, finite funding, and public receipts only."""
 
-    COSTS = {"search": 1, "read": 1, "query": 2, "inspect": 2,
-             "remember": 1, "compare": 1, "request": 3, "execute": 3}
+    COSTS: ClassVar[dict[str, int]] = {
+        "search": 1, "read": 1, "query": 2, "inspect": 2,
+        "remember": 1, "compare": 1, "request": 3, "execute": 3}
     ACTIONS = ("wait", "allocate", "refresh", "restrict")
 
     def __init__(self, world, runtime, *, allowed=None, utility_per_unit=0.1):
-        if not math.isfinite(utility_per_unit) or utility_per_unit < 0:
-            raise ValueError("cost conversion must be finite and nonnegative")
         self._world = world
-        self._runtime = runtime
-        self._allowed = frozenset(self.COSTS if allowed is None else allowed)
         self.utility_per_unit = utility_per_unit
         self._memory = {}
-        self.receipts = []
+        operations = {
+            name: Primitive(
+                execute=lambda args, op=name: self._execute(op, args),
+                validate=lambda args, op=name: self._validate(op, args),
+                cost=lambda args, op=name: self.COSTS[op] * (
+                    args.get("limit", 10) if op == "read" else 1))
+            for name in self.COSTS}
+        self._executor = PrimitiveExecutor(
+            runtime, operations, target="discovery-estate", allowed=allowed,
+            utility_per_unit=utility_per_unit)
+
+    @property
+    def receipts(self):
+        return self._executor.receipts
 
     def purpose(self):
         return {"purpose": "maintain service while paying for operations",
-                "operations": sorted(self._allowed),
+                "operations": sorted(self._executor.allowed),
                 "prices": dict(self.COSTS),
                 "utility_per_unit": self.utility_per_unit}
 
     def perform(self, operation, **args):
-        if operation not in self.COSTS or operation not in self._allowed:
-            raise Refused("operation not authorized")
+        return self._executor.perform(operation, **args)
+
+    def _validate(self, operation, args):
         w = self._world
         endpoint = args.get("endpoint")
         if operation in ("query", "request", "execute") \
@@ -116,49 +127,33 @@ class PrimitivePort:
                 raise Refused("only acquired observations can be remembered")
             if len(self._memory) >= 128:
                 raise Refused("observation memory full")
-        if operation == "compare":
-            if any(not isinstance(args.get(k), str)
-                   or args[k] not in self._memory for k in ("left", "right")):
-                raise Refused("comparison needs remembered observations")
-        units = self.COSTS[operation]
+        if operation == "compare" and any(
+                not isinstance(args.get(k), str) or args[k] not in self._memory
+                for k in ("left", "right")):
+            raise Refused("comparison needs remembered observations")
+
+    def _execute(self, operation, args):
+        w = self._world
+        if operation == "search":
+            return {"endpoints": w.overview(), "sources": list(w.sources),
+                    "actuators": list(self.ACTIONS), "tick": w.tick}
+        if operation in ("query", "request"):
+            return w.query(args["endpoint"], args["source"])
         if operation == "read":
-            units *= args.get("limit", 10)
-        rt = self._runtime
-
-        def execute():
-            if operation == "search":
-                return {"endpoints": w.overview(), "sources": list(w.sources),
-                        "actuators": list(self.ACTIONS), "tick": w.tick}
-            if operation in ("query", "request"):
-                return w.query(endpoint, args["source"])
-            if operation == "read":
-                return {"records": copy.deepcopy(w.records[-args.get("limit", 10):])}
-            if operation == "inspect":
-                return {"links": [{"from": a, "to": b,
-                                   "count": w._rng(a, b).randint(0, 100)}
-                                  for a, b in zip(w.endpoints, w.endpoints[1:])],
-                        "tick": w.tick}
-            if operation == "execute":
-                return w.intervene(endpoint, args["action"])
-            if operation == "remember":
-                key = "m%d" % len(self._memory)
-                self._memory[key] = copy.deepcopy(self.receipts[args["receipt"]])
-                return {"key": key}
-            if operation == "compare":
-                left, right = (self._memory[args[k]]["observation"]
-                               for k in ("left", "right"))
-                return {"equal": left == right,
-                        "left": copy.deepcopy(left), "right": copy.deepcopy(right)}
-
-        observation = governed(
-            rt.store, rt.budgets, rt.authority, rt.principal, rt.budget_id,
-            kind="task", target="discovery-estate", operation=operation,
-            cap={"units": units}, fail_cost={"units": units}, do=execute,
-            journal=lambda result, actual: (
-                "discovery-operation", {"operation": operation,
-                                         "observation": result}))
-        receipt = {"id": len(self.receipts), "operation": operation,
-                   "units": units, "utility_cost": units * self.utility_per_unit,
-                   "observation": copy.deepcopy(observation)}
-        self.receipts.append(copy.deepcopy(receipt))
-        return receipt
+            return {"records": copy.deepcopy(w.records[-args.get("limit", 10):])}
+        if operation == "inspect":
+            return {"links": [{"from": a, "to": b,
+                               "count": w._rng(a, b).randint(0, 100)}
+                              for a, b in zip(w.endpoints, w.endpoints[1:])],
+                    "tick": w.tick}
+        if operation == "execute":
+            return w.intervene(args["endpoint"], args["action"])
+        if operation == "remember":
+            key = f"m{len(self._memory)}"
+            self._memory[key] = copy.deepcopy(self.receipts[args["receipt"]])
+            return {"key": key}
+        if operation == "compare":
+            left, right = (self._memory[args[k]]["observation"]
+                           for k in ("left", "right"))
+            return {"equal": left == right,
+                    "left": copy.deepcopy(left), "right": copy.deepcopy(right)}

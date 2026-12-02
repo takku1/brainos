@@ -17,6 +17,7 @@ from brainos.cognition.regulation import (
 )
 from brainos.kernel.contracts import Refused
 from brainos.kernel.governance import governed
+from brainos.cognition.control import CycleGate
 
 
 def _act_bin(v):
@@ -57,6 +58,7 @@ class OrganismRegulator:
         self.outcomes = {}                # condition_id -> latest outcome dict
         self.last_diag = None             # latest doc-77 disagreement diagnosis
         self.last_conditions = []         # latest reconciled conditions list
+        self.cycle_gate = CycleGate()
 
     def snapshot_state(self):
         return {
@@ -68,6 +70,8 @@ class OrganismRegulator:
             "outcomes": dict(self.outcomes),
             "history": list(self.history[-30:]),
             "last_diag": self.last_diag,
+            "last_conditions": self.last_conditions,
+            "control_cycle": self.cycle_gate.last_cycle,
         }
 
     def restore_state(self, data):
@@ -80,6 +84,11 @@ class OrganismRegulator:
         self.pending = dict(data.get("pending") or {})
         self.outcomes = dict(data.get("outcomes") or {})
         self.history = list(data.get("history") or [])
+        self.last_conditions = list(data.get("last_conditions") or [])
+        self.cycle_gate = CycleGate(data.get("control_cycle"))
+        if "control_cycle" not in data:
+            # Legacy counters counted render calls, not certified cycles.
+            self.streaks = {}
         self.last_diag = data.get("last_diag")
 
     def effective_comm_share(self, operator_share):
@@ -137,6 +146,8 @@ class OrganismRegulator:
         """
         f = engine.forest
         cycle = f.cycle
+        if not self.cycle_gate.claim(cycle):
+            return self.block(engine)
         sp = health.get("spend") or {}
         sh = sp.get("share") or {}
         b = health.get("budget") or {}
@@ -195,6 +206,16 @@ class OrganismRegulator:
                 "selection_reason": reason,
                 "executed": False,
             }
+            if self.auto_regulate and chosen and chosen['operation'] == 'seek-information':
+                services = getattr(engine, 'framework', None)
+                if services is not None:
+                    try:
+                        ticket = services.request(getattr(engine, '_current_regime', None)
+                            or engine._regime(), probe, requester='regulator')
+                        self.last_diag.update(executed=ticket['status'] in ('queued', 'coalesced', 'answered'),
+                                              research_ticket=ticket)
+                    except Refused as exc:
+                        self.last_diag['actuator_refused'] = str(exc)
 
         # 2. Internal recognition of systemic health conditions
         tr = sh.get("cell_train") or 0.0
@@ -271,9 +292,9 @@ class OrganismRegulator:
                     len(starving), ", ".join(starving[:4])),
                 "metric": float(len(starving)),
                 "proposals": [
-                    {"op": "canopy-floor-rely", "cost": 0,
-                     "benefit": "scheduler floor/Thompson rescue",
-                     "uncertainty": "high"},
+                    {"op": "fair-admission", "cost": None,
+                     "benefit": "bounded exploration via routed admission",
+                     "uncertainty": "opportunity scheduled; outcome unmeasured"},
                 ],
             }
         if div is not None and div < 1e-3 and len(f.nets) > 1:
@@ -426,6 +447,7 @@ class OrganismRegulator:
             "Budget exhausted": "reserve-depletion",
             "Cells are mostly not learning": "learning-starvation",
             "Campaigns not improving": "campaign-stagnation",
+            "Cells lack learning opportunities": "cell-starvation",
             "Cells are near-clones": "population-cloning",
             "Edges with no measured value": "unproductive-edges",
             "Structural churn without resolution": "structural-churn",
@@ -474,7 +496,9 @@ class OrganismRegulator:
             sel = selected_map.get(cid) or (
                 "monitoring (%d/3)" % self.streaks.get(cid, 0)
                 if self.streaks.get(cid, 0) < 3
-                else "observing / protected by invariants")
+                else ("awaiting routed admission; no outcome measured"
+                      if cid == "cell-starvation"
+                      else "observing; no actuator executed"))
             out_info = self.outcomes.get(cid)
             out_status = (
                 "evaluating (since c%d)" % self.pending[cid]["cycle"]
@@ -493,6 +517,10 @@ class OrganismRegulator:
                 "lever": intern["proposals"][0]["benefit"] if intern["proposals"] else "–",
             })
         self.last_conditions = reconciled
+        return self.block(engine)
+
+    def block(self, engine):
+        """Observe committed regulation state; never advance its clock."""
         return {
             "auto_regulate": self.auto_regulate,
             "organism_comm_share": self.organism_comm_share,
@@ -500,6 +528,6 @@ class OrganismRegulator:
                 engine.comm_share),
             "defer_growth": self.defer_growth,
             "disagreement": self.last_diag,
-            "conditions": reconciled,
+            "conditions": list(self.last_conditions),
             "recent_actions": list(self.history[-12:]),
         }

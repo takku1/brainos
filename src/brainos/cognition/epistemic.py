@@ -40,6 +40,7 @@ expenditure. Structural responses (adding/removing researchers) are
 governed the same way; WHEN to apply them is caller policy.
 """
 import math
+from copy import deepcopy
 
 from ..kernel.contracts import Refused, digest
 from ..kernel.governance import governed
@@ -67,13 +68,34 @@ class KnowledgeBase:
     KIND = "knowledge"
     EPOCH_KIND = "knowledge-epoch"
 
-    def __init__(self, store, maintenance_per_cycle=1.0):
+    def __init__(self, store, maintenance_per_cycle=1.0, max_entries=None):
+        if max_entries is not None and (type(max_entries) is not int or max_entries < 1):
+            raise Refused("positive active knowledge capacity required")
         self.store = store
         self.maintenance_per_cycle = float(maintenance_per_cycle)
+        self.max_entries = max_entries
         self._entries = {r["key"]: r for r in store.find(self.KIND)}
+        if max_entries is not None:
+            self._entries = {k: v for k, v in self._entries.items() if v["status"] != "retired"}
         self._epochs = {r["domain"]: r["epoch"]
                         for r in store.find(self.EPOCH_KIND)}
         self._valid_cache = None
+        self._trim()
+
+    def _trim(self):
+        if self.max_entries is None or len(self._entries) <= self.max_entries:
+            return
+        ranked = sorted(self._entries, key=lambda k: (self._entries[k]["cycle"], k))
+        gone = ranked[:len(ranked) - self.max_entries]
+        with self.store.transaction():
+            for key in gone:
+                record = deepcopy(self._entries[key])
+                record["status"] = "retired"
+                self.store.put(self.KIND, key, record)
+                self.store.event("knowledge-retired", key=key, reason="active-cache-capacity")
+        for key in gone:
+            del self._entries[key]
+        self._touch()
 
     def _touch(self):
         self._valid_cache = None
@@ -89,7 +111,7 @@ class KnowledgeBase:
             return None
         if require_verified and not e.get("verified", True):
             return None
-        return e
+        return deepcopy(e)
 
     def consolidate(self, key, domain, payload, source, cycle,
                     confidence=1.0, verified=True, dep_group=None):
@@ -143,16 +165,18 @@ class KnowledgeBase:
                              epoch=rec["epoch"])
         self._entries[key] = rec
         self._touch()
-        return rec
+        self._trim()
+        return deepcopy(rec)
 
     def record_use(self, key, utility):
-        e = self._entries.get(key)
+        e = deepcopy(self._entries.get(key))
         if e is None:
             return
         e["uses"] += 1
         e["utility"] += float(utility)
         with self.store.transaction():
             self.store.put(self.KIND, key, e)
+        self._entries[key] = e
 
     def invalidate_domain(self, domain, reason, cycle):
         """Environmental change: bump the epoch so every entry of the
@@ -247,6 +271,25 @@ class ResearchService:
         self.history = []
 
     # ---------------- governance ----------------
+    def snapshot_state(self):
+        """Policy state only; callbacks, authority and knowledge stay external."""
+        fields = ("queue", "latent", "intensity", "calibration", "est_cost",
+                  "lam", "lam_all", "mu", "_cycle_req", "_cycle_miss", "_cycle_dup",
+                  "_cycle_unique", "hits", "misses", "dups", "declined", "completed",
+                  "latency", "_err", "lp", "_lp_max", "invalidations", "history", "researchers")
+        state = {k: deepcopy(getattr(self, k)) for k in fields}
+        state["subscribers"] = {k: sorted(v) for k, v in self.subscribers.items()}
+        return dict(version=1, state=state)
+
+    def restore_state(self, saved):
+        if saved.get("version") != 1:
+            raise Refused("unsupported research state version")
+        allowed = set(self.snapshot_state()["state"]) - {"subscribers"}
+        for key, value in saved["state"].items():
+            if key in allowed:
+                setattr(self, key, deepcopy(value))
+        self.subscribers = {k: set(v) for k, v in saved["state"].get("subscribers", {}).items()}
+
     def _governed(self, operation, target, cap, do):
         """Kernel governed boundary; do() -> (result, actual_cost).
         A failed investigation charges its cap (attempted work is
@@ -340,7 +383,8 @@ class ResearchService:
         self._cycle_unique += 1
         self.queue[key] = {"key": key, "domain": domain,
                            "waiters": waiters, "gains": gains,
-                           "asked": cycle, "direction": direction}
+                           "asked": cycle, "direction": direction,
+                           "epoch": self.kb.epoch(domain)}
         return {"status": "queued", "key": key, "value": v}
 
     def _effective_capacity(self):
@@ -369,14 +413,34 @@ class ResearchService:
             if served >= cap:
                 break
             key, dom = q["key"], q["domain"]
+            epoch = self.kb.epoch(dom)
+            if q.get("epoch", epoch) != epoch:
+                del self.queue[key]
+                self.store.event("research-invalidated", key=key, domain=dom,
+                                 cycle=cycle, reason="context-changed-before-acquisition")
+                continue
+            attempted = False
 
             def do(key=key, dom=dom):
+                nonlocal attempted
+                attempted = True
                 return self.investigate(key, dom)
             try:
                 payload, actual = self._governed("investigate", key,
                                                  self.cost_cap, do)
             except Refused:
+                if attempted:
+                    del self.queue[key]
+                    self.store.event("research-terminal", key=key, cycle=cycle,
+                                     status="failed", reason="source-refused")
+                    raise
                 break  # unfunded: nothing else can run this cycle
+            except BaseException:
+                if attempted:
+                    del self.queue[key]
+                    self.store.event("research-terminal", key=key, cycle=cycle,
+                                     status="failed", reason="acquisition-failed")
+                raise
             served += 1
             del self.queue[key]
             prev = self.est_cost.get(dom, self.cost_prior)
@@ -384,6 +448,10 @@ class ResearchService:
             slot = self.researchers[(served - 1) % len(self.researchers)]
             verified = self.verify is not None
             conf = 1.0 if not verified else self.verify(key, dom, payload)
+            if self.kb.epoch(dom) != epoch:
+                self.store.event("research-invalidated", key=key, domain=dom,
+                                 cycle=cycle, reason="context-changed-during-acquisition")
+                continue
             if conf is None:
                 self.store.event("research-rejected", key=key,
                                  domain=dom, cycle=cycle)

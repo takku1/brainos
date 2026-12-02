@@ -30,6 +30,21 @@ expenditure; journal events are never deleted. See docs 08/09.
 
 ## Ecology (learned; evidence-gated)
 
+Progress contracts (docs 94/97): `cognition/control.py` supplies `CycleGate` and
+`EvidenceTrial`; `ecology/admission.py` supplies bounded fair admission alongside
+preferred work. Domain adapters declare evidence identity and experimental
+horizons; observation never advances these controllers.
+
+Experimental acquisition mechanisms (doc 93):
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [acquisition.py](../../src/brainos/cognition/acquisition.py) | Domain-free acquisition and conditional action values; outcome credit and reusable policy state | `AcquisitionLearner` |
+| [primitives.py](../../src/brainos/capabilities/primitives.py) | Trusted operation registration, allowlists, finite metering and public receipts through kernel governance | `Primitive`, `PrimitiveExecutor` |
+
+The estate, incidents, endpoint vocabulary and actuator semantics for this line
+remain in `demo/discovery/`; the separate runner is `demo/epistemic_development.py`.
+
 | Module | Role | Key symbols |
 | --- | --- | --- |
 | [cell.py](../../src/brainos/ecology/cell.py) | Single execution primitive: persistent state, native period | `Cell` |
@@ -50,6 +65,19 @@ expenditure; journal events are never deleted. See docs 08/09.
 | [controls.py](../../src/brainos/ecology/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
 
 ## Experiment runners (thin; each cites its prereg)
+
+Rev3 opt-in execution additions (docs 95/96):
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [activities.py](../../src/brainos/cognition/activities.py) | Store-backed intentions, attempts, bindings and staged jobs on the existing Scheduler cell registry | `Activities` |
+| [governance.py](../../src/brainos/kernel/governance.py) | Immediate operations plus durable staged-job admission, settlement and unknown-outcome reconciliation | `governed`, `governed_job`, `reconcile_job` |
+| [runtime.py](../../src/brainos/app/runtime.py) | Activity wiring and owner-checked budget reattachment on restart | `Runtime.open_activities`, `resume_budget_id` |
+| [rev3_execution.py](../../demo/rev3_execution.py) | Scripted raw-operation controls; serial/interleaved and observer variants | `run_case` |
+
+These additions do not migrate the live Observatory or replace frozen
+Forest/Organization experimental policies. Periodic `Scheduler.step` retains
+its behavior; new bounded jobs use the same instance's `step_jobs`.
 
 | Runner | Protocol | Output |
 | --- | --- | --- |

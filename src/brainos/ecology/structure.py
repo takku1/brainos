@@ -80,6 +80,8 @@ def retire_cell(store, budgets, authority, principal, budget_id,
         cell = forest.by_id.get(cell_id)
         if cell is None:
             raise Refused("no such registered cell")
+        if len(forest.nets) <= 1:
+            raise Refused("cannot remove the last net")
         snap = cell.snapshot() if hasattr(cell, "snapshot") else None
         edges = [e.snapshot() for e in forest.edges.values()
                  if e.source == cell_id or e.target == cell_id]
@@ -89,15 +91,8 @@ def retire_cell(store, budgets, authority, principal, budget_id,
                                            "edges": edges,
                                            "reason": reason})
             store.event("cell-retired", cell=cell_id, reason=reason)
-        removed_edges = [eid for eid, e in forest.edges.items()
-                         if e.source == cell_id or e.target == cell_id]
-        for eid in removed_edges:
-            del forest.edges[eid]
-        forest.nets.remove(cell)
-        del forest.by_id[cell_id]
-        for table in (forest.rho, forest.last_trained, forest.probe,
-                      forest.slot_counts):
-            table.pop(cell_id, None)
+        # One population API owns all dependent indices and cache invalidation.
+        forest.remove_net(cell_id)
         return {"id": cell_id, "reason": reason,
                 "edges_removed": len(edges)}
 

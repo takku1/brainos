@@ -24,7 +24,7 @@ Journal entries are written only after a successful charge.
 from .authority import Scope
 from .contracts import Refused
 
-__all__ = ["governed", "permit"]
+__all__ = ["governed", "permit", "governed_job", "reconcile_job"]
 
 
 def permit(authority, principal, kind, target, operation, ttl=600):
@@ -125,3 +125,79 @@ def governed(store, budgets, authority, principal, budget_id, *,
         with store.transaction():
             store.event(ev, **meta)
     return result
+
+
+def governed_job(runtime, key, *, target, operation, cap, inputs, do,
+                 commit, deadline=None):
+    """Durable staged job, with one terminal receipt per scoped input key.
+
+    Unlike legacy governed(), admission is committed before invoking do().
+    commit(result) may mutate this Store only; external effects are unsupported.
+    Interrupted attempts remain running/unknown until explicit reconciliation.
+    All attempted work is conservatively priced at cap, including failures.
+    """
+    from .contracts import digest, quantities
+    cap = quantities(cap)
+    store, budgets = runtime.store, runtime.budgets
+    identity = digest(dict(principal=runtime.principal, budget=runtime.budget_id,
+                           target=target, operation=operation, cap=cap,
+                           inputs=inputs, deadline=deadline))
+    with store.transaction():
+        rows = store.db.execute("SELECT 1 FROM records WHERE kind=? AND id=?",
+                                ("governed-job", key)).fetchone()
+        if rows:
+            saved = store.get("governed-job", key)
+            if saved["identity"] != identity:
+                raise Refused("job key reused with different scope or inputs")
+            if saved["status"] == "completed":
+                return saved["result"]
+            raise Refused("job already attempted: " + saved["status"])
+        if deadline is not None and runtime.clock() > deadline:
+            raise Refused("job deadline expired")
+        token = permit(runtime.authority, runtime.principal, "task", target, operation)
+        hold = budgets.hold(runtime.budget_id, runtime.principal, cap)
+        saved = dict(id=key, identity=identity, status="running", hold=hold,
+                     cap=cap, token=token, target=target, operation=operation,
+                     principal=runtime.principal, budget=runtime.budget_id)
+        store.put("governed-job", key, saved)
+        store.event("job-admitted", job=key, hold=hold, target=target)
+    try:
+        result = do()
+        # Refuse unserializable results before any staged promotion.
+        digest(result)
+        with store.transaction():
+            current = store.get("governed-job", key)
+            if current["status"] != "running":
+                raise Refused("job no longer owns its attempt")
+            runtime.authority.check(token, runtime.principal, "task", target, operation)
+            if deadline is not None and runtime.clock() > deadline:
+                raise Refused("job deadline expired before promotion")
+            commit(result)
+            budgets.charge(hold, cap)
+            saved.update(status="completed", result=result)
+            store.put("governed-job", key, saved)
+            store.event("job-completed", job=key, charged=cap)
+        return result
+    except Exception as exc:
+        with store.transaction():
+            current = store.get("governed-job", key)
+            if current["status"] == "running":
+                budgets.charge(hold, cap)
+                current.update(status="failed", error=str(exc))
+                store.put("governed-job", key, current)
+                store.event("job-failed", job=key, charged=cap, error=str(exc))
+        raise
+
+
+def reconcile_job(runtime, key):
+    """Record crash uncertainty without invoking an unknown effect again."""
+    with runtime.store.transaction():
+        saved = runtime.store.get("governed-job", key)
+        if saved["principal"] != runtime.principal or saved["budget"] != runtime.budget_id:
+            raise Refused("job reconciliation scope mismatch")
+        if saved["status"] == "running":
+            runtime.budgets.charge(saved["hold"], saved["cap"])
+            saved.update(status="unknown", error="interrupted attempt; no automatic retry")
+            runtime.store.put("governed-job", key, saved)
+            runtime.store.event("job-unknown", job=key, charged=saved["cap"])
+        return saved

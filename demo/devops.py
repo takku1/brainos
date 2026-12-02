@@ -29,6 +29,8 @@ with too little measurement are never pruned or out-competed.
 """
 import statistics
 
+from brainos.cognition.control import EvidenceTrial
+
 from brainos.kernel.contracts import Refused
 
 MAX_POP = 8
@@ -100,9 +102,10 @@ OPERATIONS = {
 
 
 class DevOps:
-    def __init__(self, creation, division):
+    def __init__(self, creation, division, *, trial_horizon=None):
         self.creation = creation
         self.division = division
+        self.trial_horizon = trial_horizon
         self.history = []        # competence snapshots (bounded)
         self.trial = None        # {a, b, campaign, samples: {id: []}}
         self.archive = []        # pruned node records (weights in ckpt)
@@ -176,8 +179,11 @@ class DevOps:
 
     def _compete_candidate(self, forest, competence):
         latest = competence or {}
+        live = {n.id for n in forest.nets}
         best_by = {}
         for nid, per in latest.items():
+            if nid not in live:
+                continue
             per = {c: v for c, v in (per or {}).items() if v is not None}
             if per:
                 best_by[nid] = min(per, key=per.get)
@@ -290,7 +296,7 @@ class DevOps:
         return None
 
     # ---- main evaluation ------------------------------------------
-    def evaluate(self, forest, competence, allow_growth=True):
+    def evaluate(self, forest, competence, allow_growth=True, *, evidence_id=None):
         """Decide ONE developmental operation, or None. Pure
         decision except create/divide/prune execution helpers on
         the registry controllers; the server journals + trains.
@@ -301,12 +307,33 @@ class DevOps:
         # 0. Resolve an active competition trial first.
         if self.trial:
             t = self.trial
-            for nid in (t["a"], t["b"]):
-                v = ((competence or {}).get(nid) or {}).get(t["campaign"])
-                if v is not None:
-                    t["samples"].setdefault(nid, []).append(v)
-            if all(len(t["samples"].get(n, [])) >= COMPETE_WINDOW
-                   for n in (t["a"], t["b"])):
+            cycle = forest.cycle
+            measurement_id = (evidence_id.get(t["campaign"])
+                              if isinstance(evidence_id, dict) else evidence_id)
+            if not t.get("progress") and "evidence_origin" not in t:
+                t["evidence_origin"] = measurement_id
+            progress = (EvidenceTrial.restore(t["progress"]) if t.get("progress")
+                        else EvidenceTrial([t["a"], t["b"]], started=cycle,
+                                           required=COMPETE_WINDOW,
+                                           deadline=(cycle + self.trial_horizon
+                                                     if self.trial_horizon is not None
+                                                     else None)))
+            status = progress.advance(
+                cycle=cycle, live=[n.id for n in forest.nets],
+                evidence={nid: ((competence or {}).get(nid) or {}).get(t["campaign"])
+                          for nid in progress.participants},
+                evidence_id=(measurement_id if measurement_id != t.get("evidence_origin")
+                             else None))
+            t["progress"] = progress.snapshot()
+            t["samples"] = progress.samples
+            if status in ("invalidated", "cancelled", "failed"):
+                self.trial = None
+                op = {"op": "compete-cancelled", "evidence": {
+                    "participants": progress.participants, "reason": progress.reason,
+                    "status": status, "campaign": t["campaign"]}}
+                self.ops.append(op)
+                return op
+            if status == "completed":
                 ma = statistics.mean(t["samples"][t["a"]])
                 mb = statistics.mean(t["samples"][t["b"]])
                 loser = t["a"] if ma > mb else t["b"]
@@ -397,6 +424,9 @@ class DevOps:
         if op:
             self.trial = {"a": op["a"], "b": op["b"],
                           "campaign": op["campaign"],
+                          "evidence_origin": (evidence_id.get(op["campaign"])
+                                              if isinstance(evidence_id, dict)
+                                              else evidence_id),
                           "samples": {op["a"]: [], op["b"]: []}}
             self.ops.append(op)
             return op

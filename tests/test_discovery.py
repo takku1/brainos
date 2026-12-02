@@ -1,19 +1,20 @@
 """Behavioral contracts for the isolated doc-93 discovery environment."""
 import copy
 import json
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "demo"))
-from brainos.app.runtime import Runtime
-from brainos.kernel.contracts import Refused
 from discovery.environment import Estate, PrimitivePort
 from discovery.learner import AcquisitionLearner
 from epistemic_development import run_arm
+
+from brainos.app.runtime import Runtime
+from brainos.kernel.contracts import Refused
 
 
 class DiscoveryTest(unittest.TestCase):
@@ -29,7 +30,7 @@ class DiscoveryTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def port(self, seed=7101, capacity=1000, allowed=None):
-        rt = Runtime(str(self.path / ("test%d.db" % len(self.runtimes))),
+        rt = Runtime(str(self.path / f"test{len(self.runtimes)}.db"),
                      capacity={"units": capacity})
         self.runtimes.append(rt)
         world = Estate(seed)
@@ -86,7 +87,7 @@ class DiscoveryTest(unittest.TestCase):
         _, b, _ = self.port()
         for i in range(8):
             for op, args in [("search", {}),
-                             ("query", {"endpoint": "e0", "source": "r%d" % (i % 6)}),
+                             ("query", {"endpoint": "e0", "source": f"r{i % 6}"}),
                              ("execute", {"endpoint": "e0", "action": "wait"})]:
                 self.assertEqual(a.perform(op, **args), b.perform(op, **args))
 
@@ -135,6 +136,11 @@ class DiscoveryTest(unittest.TestCase):
             self.assertTrue(result["audit_balanced"])
             self.assertLessEqual(result["spent_units"], 10)
             self.assertTrue((self.path / result["trace"]).exists())
+            trace = [json.loads(line) for line in
+                     (self.path / result["trace"]).read_text().splitlines()]
+            self.assertAlmostEqual(result["net_improvement"],
+                                   sum(r["improvement"] for r in trace)
+                                   - result["spent_units"] * 0.1)
 
 
 if __name__ == "__main__":

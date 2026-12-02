@@ -357,6 +357,8 @@ class Organization:
 
     def add_cell(self, n_hidden, seed, keys=(), cell_id=None):
         cid = cell_id or self._id()
+        if cid in self.cells or cid in self.archive:
+            raise ValueError("cell identity already exists")
         if cell_id:
             self._next = max(self._next, int(cell_id[1:]) + 1)
         self.cells[cid] = self.factory(cid, self.n_in, n_hidden, seed)
@@ -365,7 +367,10 @@ class Organization:
         return cid
 
     def owners(self, key):
-        r = self.resp[key]
+        return self._record_owners(self.resp[key])
+
+    @staticmethod
+    def _record_owners(r):
         if "cell" in r:
             return {r["cell"]}
         if "weights" in r:
@@ -446,6 +451,11 @@ class Organization:
         return rec
 
     def _archive(self, cid, state):
+        for key, (previous, _) in list(self.delegations.items()):
+            if cid in self._record_owners(previous):
+                del self.delegations[key]
+                self._record("delegation-invalidated", key=key, cell=cid,
+                             reason="return-owner-archived")
         mem = getattr(self, "memory", None)
         if mem is not None:
             # latent trace (doc 91): compressed weights + served keys +
@@ -662,6 +672,10 @@ class Organization:
         missing = [k for k in keys if k not in heirs]
         if missing:
             raise ValueError("retire needs an heir for %s" % missing)
+        if cid not in self.cells or any(
+                heirs[k] == cid or heirs[k] not in self.cells
+                or heirs[k] in self.quarantined for k in keys):
+            raise ValueError("retirement requires live, distinct heirs")
         for k in keys:
             self._set_resp(k, {"cell": heirs[k]})
         self._archive(cid, "retired")

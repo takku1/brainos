@@ -38,6 +38,8 @@ move is returned as a request; applying it (governed) is the
 caller's job.
 """
 
+from .admission import admit_fairly
+
 __all__ = ["ResponsibilityRouter"]
 
 
@@ -110,7 +112,12 @@ class ResponsibilityRouter:
     def _blocked(self, kind, regime, cycle):
         m = self.memory
         return m is not None and m.should_skip("route-" + kind, [regime],
-                                               cycle)
+                                               cycle, attempt_id=self._attempt_id(
+                                                   kind, regime, cycle))
+
+    @staticmethod
+    def _attempt_id(kind, regime, cycle):
+        return "router:%r" % ((kind, regime, cycle),)
 
     def _move(self, cycle, kind, regime, new, why, world, baseline=True):
         prev = list(self.owners.get(regime, []))
@@ -125,7 +132,9 @@ class ResponsibilityRouter:
                 self.pending.append({"regime": regime, "prev": prev,
                                      "new": list(new), "baseline": base,
                                      "after": [], "cycle": cycle,
-                                     "op": kind})
+                                     "op": kind,
+                                     "attempt_id": self._attempt_id(
+                                         kind, regime, cycle)})
         return rec
 
     def _best_owner_err(self, world, regime, owners):
@@ -134,12 +143,43 @@ class ResponsibilityRouter:
         return min(errs) if errs else None
 
     # ---------------- per cycle ----------------
-    def trainees(self, world, regime):
+    def reconcile(self, world, cycle):
+        """Reconcile lifecycle dependencies before routing or evaluating work."""
+        live = set(world.live())
+        valid = []
+        for p in self.pending:
+            if (set(p["prev"]) | set(p["new"])) - live \
+                    or self.owners.get(p["regime"], []) != p["new"]:
+                self.log.append({"cycle": cycle, "op": "invalidated",
+                                 "regime": p["regime"], "why": "participants-or-owners-changed"})
+            else:
+                valid.append(p)
+        self.pending = valid
+        for key, owners in list(self.owners.items()):
+            remaining = [c for c in owners if c in live]
+            if not remaining and live:
+                known = {c: self._err(world, key, c) for c in sorted(live)}
+                measured = {c: e for c, e in known.items() if e is not None}
+                remaining = [min(measured, key=measured.get) if measured else sorted(live)[0]]
+            if remaining != owners:
+                self.owners[key] = remaining
+                self.log.append({"cycle": cycle, "op": "inherit", "regime": key,
+                                 "from": owners, "to": remaining,
+                                 "why": "owner left the live population"})
+        del self.log[:-200]
+
+    def trainees(self, world, regime, *, cycle=None, last_trained=None):
         """Owners of this campaign that are alive; None = let the
         scheduler pick (router off, or no owner known yet)."""
         if not self.enabled:
             return None
+        if cycle is not None:
+            self.reconcile(world, cycle)
         live = [c for c in self.owners.get(regime, []) if c in set(world.live())]
+        if live and cycle is not None and last_trained is not None:
+            candidates = [c for c in world.live() if self._load(c) == 0]
+            live = admit_fairly(live, candidates, cycle=cycle,
+                                last_served=last_trained)
         return live or None
 
     def observe(self, world, regime, cycle, trained):
@@ -147,6 +187,7 @@ class ResponsibilityRouter:
         owner training, and verify pending moves on this campaign."""
         if not self.enabled:
             return
+        self.reconcile(world, cycle)
         own = [c for c in self.owners.get(regime, []) if c in set(world.live())]
         self.owner_cycles += len(own)
         self.owner_trained += sum(1 for c in own if c in trained)
@@ -169,7 +210,8 @@ class ResponsibilityRouter:
             if mean > p["baseline"] * (1 + self.revert_margin):
                 if self.memory is not None:
                     self.memory.record_failure("route-" + p["op"],
-                                               [regime], cycle, rel)
+                                               [regime], cycle, rel,
+                                               evidence_id=p.get("attempt_id"))
                 self.owners[regime] = list(p["prev"])
                 self.log.append({"cycle": cycle, "op": "revert",
                                  "regime": regime, "from": p["new"],
@@ -179,7 +221,8 @@ class ResponsibilityRouter:
             else:
                 if self.memory is not None:
                     self.memory.record_success("route-" + p["op"],
-                                               [regime], cycle, rel)
+                                               [regime], cycle, rel,
+                                               attempt_id=p.get("attempt_id"))
                 self.log.append({"cycle": cycle, "op": "confirm",
                                  "regime": regime, "to": p["new"],
                                  "why": "error %.3f vs %.3f before"
@@ -188,7 +231,10 @@ class ResponsibilityRouter:
 
     def rebalance(self, world, regimes, cycle):
         """At most one ownership move per call, cheapest first."""
-        if not self.enabled or cycle % self.rebalance_every:
+        if not self.enabled:
+            return None
+        self.reconcile(world, cycle)
+        if cycle % self.rebalance_every:
             return None
         live = list(world.live())
         if not live:

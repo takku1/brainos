@@ -19,6 +19,35 @@ Start at [00 Index](current/00-index.md).
 
 ## Roadmap
 
+Next framework (proposed, not validated): [99 Discovery, competence and mentored functional fission](current/99-discovery-competence-mentored-fission.md), gates D0–D6.
+
+P0 correctness track: [97 Cross-system correctness and liveness audit](current/97-cross-system-correctness-audit.md).
+Shared trial progress, fair admission, observer purity, lifecycle references,
+fault recovery, research epoch guards and native clock validation have targeted
+regressions and stateful/metamorphic coverage. **Full Observatory continuation
+equivalence and global atomic dependency reconciliation remain open**; passing
+bounded tests is not indefinite-liveness certification. The live store/source
+baseline is preserved under `results/correctness-audit-20261201/`.
+
+The supplied root `BrainOS_Cumulative_Cognitive_Architecture_Rev3.html` is now
+reconciled with the implementation in [doc 95](current/95-rev3-execution-consolidation.md),
+with a [primary-source gap review](current/96-rev3-primary-research-gap-review.md).
+The opt-in activity path uses the existing Runtime/Scheduler/cell registry,
+binding-local working state, immutable inputs, version-checked staged updates,
+and durable kernel job receipts. `demo/rev3_execution.py` exercises scripted
+raw operations in serial/interleaved controls with observer-count invariance.
+This is an engineering foundation, not unified Forest/Organization development
+or evidence of autonomous research. No live Observatory migration was made.
+
+Endogenous Epistemic Development now has an experimental acquisition foundation
+([doc 93](current/93-endogenous-epistemic-development.md)). Generic source/action
+learning is in `src/brainos/cognition/acquisition.py`; governed primitive
+registration is in `src/brainos/capabilities/primitives.py`. The simulated estate,
+its observations and interventions remain in `demo/discovery/`, with a separate
+`demo/epistemic_development.py` runner. This preserves the existing cyber benchmark.
+Problem discovery, research-method invention and emergent specialization remain
+unproved; the initial source channel and tabular learner are engineering controls.
+
 [52 Unified core roadmap](current/52-unified-core-roadmap.md)
 is the integration plan (parallel tracks per Gate A review:
 cognitive research × runtime engineering). [53 Gate A

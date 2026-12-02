@@ -1,0 +1,248 @@
+"""Thin live adapters for source research, skills, reliability and sensing.
+
+Only explicit Engine transitions call advance/request. block() is a pure
+projection. No real connector, scientific oracle or fabricated VOI is used.
+"""
+from copy import deepcopy
+import math
+
+from brainos.capabilities.skills import SkillExecutor, SkillRegistry, SkillSpec
+from brainos.cognition.control import CycleGate
+from brainos.cognition.epistemic import KnowledgeBase, ResearchService
+from brainos.cognition.reliability import ReliabilityLedger
+from brainos.ecology.interoception import band_error, filter_pressure, shadow_price_step
+from brainos.kernel.contracts import Refused, digest
+
+import tasks as TSK
+
+
+class FrameworkServices:
+    MAX_PENDING = 8
+
+    def __init__(self, engine):
+        self.engine = engine
+        self.gate = CycleGate()
+        self.kb = KnowledgeBase(engine.store, maintenance_per_cycle=0, max_entries=64)
+        self.research = ResearchService(
+            engine.store, engine.budgets, engine.auth, 'operator', engine.budget_id,
+            self.kb, self._investigate, capacity=1, cost_cap=100_000,
+            retrieval_cost=5, voi_gate=False, detect_change=False,
+            researchers=('validation-adapter',))
+        self.descriptors = {}
+        self.recent = []
+        self.last_delivery = None
+        self.pressure = {'cycle': None, 'reserve_gap_flops': 0.0,
+                         'filtered_gap_flops': 0.0, 'shadow_price': 0.0}
+        self.reliability = ReliabilityLedger(window=40)
+        self.registry = SkillRegistry(engine.store)
+        self.skill_executor = self._skills()
+        self.task_scores = 0
+        self.blocked = None
+        self.analysis_recent = []
+        self.activities = engine.runtime.open_activities({'summarize-validation': self._analyze})
+        self.analysis_intention = 'framework:' + engine.runtime.budget_id
+        try:
+            self.activities._get('intention', self.analysis_intention)
+        except Refused:
+            self.activities.intention(self.analysis_intention, purpose='analyze paid validation evidence',
+                                      resolution='measurement summaries delivered to the regulator')
+
+    @staticmethod
+    def _analyze(context):
+        errors = context['args']['mse']
+        best = min(errors, key=lambda k: (errors[k], k)) if errors else None
+        return {'value': {'best_cell': best, 'observed_error': errors.get(best) if best else None,
+                          'evidence_id': context['args']['evidence_id']},
+                'working_state': {'evidence_id': context['args']['evidence_id']}}
+
+    def _analyze_delivery(self, payload):
+        key = self.analysis_intention + ':' + payload['key']
+        worker = next(iter(sorted(self.engine.runtime.scheduler.cells)), None)
+        if worker is None:
+            return
+        try:
+            self.activities.activity(key, self.analysis_intention)
+            try:
+                stored = self.activities._get('competence', worker)
+            except Refused:
+                stored = None
+            current = self.engine.runtime.scheduler.cells[worker]
+            if stored is not None and stored['version'] != digest(current.params):
+                self.activities.import_competence(worker, stored['version'])
+            self.activities.bind(key, key, worker)
+            self.activities.submit(key, key, 'summarize-validation',
+                args={'mse': payload['mse'], 'evidence_id': payload['key']}, cost={'ticks': 1})
+            result = self.engine.runtime.scheduler.step_jobs(1)
+            rec = result[0] if result else {'status': 'waiting'}
+            self.analysis_recent.append({'job': key, 'status': rec['status'], 'result': rec.get('result')})
+            if rec['status'] in ('completed', 'failed', 'unknown', 'invalidated'):
+                self.activities.reclaim(key)
+        except Refused as exc:
+            self.analysis_recent.append({'job': key, 'status': 'blocked', 'reason': str(exc)})
+            try:
+                self.activities.transition(key, 'cancel')
+                self.activities.reclaim(key)
+            except Refused:
+                pass
+        del self.analysis_recent[:-16]
+
+    def _skills(self):
+        bindings = {
+            'receipt': lambda c, r: isinstance(r, dict) and type(r.get('ok')) is bool,
+            'simulation-rollback': lambda c, r: None,
+        }
+        if self.engine.task_learner is not None:
+            for task, spec in TSK.TASKS.items():
+                bindings['ready:' + task] = lambda c, task=task: (
+                    self.engine.task_learner.unlocked(task)
+                    and self.engine.task_connector.kind == 'simulated')
+                bindings['connector:' + task] = lambda c, task=task: self.engine.task_connector.execute(
+                    task, c['regime'], c['detection'], salt=c['cycle'])
+                self.registry.register(SkillSpec(
+                    name=task, version=1, initiation='ready:' + task,
+                    policy='connector:' + task, termination='receipt', validation='receipt',
+                    rollback='simulation-rollback', cost={'flops': int(spec['flops'])},
+                    authority=dict(kind='effect', target='cyber-task', operation=task)), tested=True)
+        return SkillExecutor(self.registry, self.engine.store, self.engine.budgets,
+                             self.engine.auth, 'operator', self.engine.budget_id, bindings)
+
+    def execute_task(self, task, regime, detection):
+        self.skill_executor.budget_id = self.engine.budget_id
+        p = float(self.engine.task_learner.stats[task]['skill'])
+        result = self.skill_executor.execute(task, dict(
+            regime=regime, detection=detection, cycle=self.engine.forest.cycle))
+        # The connector's event is an observed simulated outcome, not consensus.
+        ctx = 'task:' + task
+        self.reliability.record('task-policy-ema', ctx, p, int(result['ok']))
+        self.reliability.observe_outcome(ctx, int(result['ok']))
+        self.reliability.rows['task-policy-ema', ctx] = self.reliability.rows['task-policy-ema', ctx][-40:]
+        self.task_scores += 1
+        self.engine.store.event('task-executed', cycle=self.engine.forest.cycle,
+                                task=task, regime=regime, ok=result['ok'], skill_version=1)
+        return result
+
+    def _versions(self):
+        return {n.id: digest(n.snapshot()) for n in self.engine.forest.nets}
+
+    def request(self, regime, probe=None, *, requester='operator'):
+        if regime not in self.engine.forest.seasons.schedule():
+            raise Refused('unknown research regime')
+        if probe is None and getattr(self.engine, '_current_regime', None) != regime:
+            _, probe = self.engine.forest.seasons.train_block(
+                regime, self.engine.seed_start + self.engine.forest.cycle,
+                salt=self.engine.forest._regime_counts.get(regime, 0))
+        probe = list(probe or getattr(self.engine, '_last_probe_samples', None) or [])[:8]
+        if not probe:
+            raise Refused('no learner-visible validation evidence available')
+        cost = 2 * len(probe) * sum(n.n_params() for n in self.engine.forest.nets)
+        if cost > min(100_000, self.engine._reserves() // 10):
+            raise Refused('investigation exceeds the bounded 10% reserve allowance')
+        descriptor = dict(regime=regime, cycle=self.engine.forest.cycle,
+                          versions=self._versions(), probe=deepcopy(probe), cost=cost)
+        key = 'validation:' + digest(descriptor)
+        if key not in self.research.queue and len(self.research.queue) >= self.MAX_PENDING:
+            raise Refused('research queue at capacity')
+        self.descriptors[key] = descriptor
+        self.research.budget_id = self.engine.budget_id
+        ticket = self.research.request(requester, key, regime, 0.0,
+                                       self.engine.forest.cycle, direction='exploratory')
+        self.recent.append(dict(cycle=self.engine.forest.cycle, key=key,
+                                requester=requester, status=ticket['status']))
+        del self.recent[:-32]
+        self.descriptors = {k: v for k, v in self.descriptors.items()
+                            if k in self.research.queue}
+        return ticket
+
+    def _investigate(self, key, domain):
+        d = self.descriptors[key]
+        if d['versions'] != self._versions():
+            raise Refused('measurement assumptions changed')
+        errors = {n.id: n.evaluate(d['probe'])['mse'] for n in self.engine.forest.nets}
+        if not all(math.isfinite(v) for v in errors.values()):
+            raise Refused('nonfinite validation measurement')
+        self.engine.forest.measure_flops += d['cost']
+        return dict(key=key, regime=domain, cycle=d['cycle'], mse=errors,
+                    n=len(d['probe']), versions=d['versions'],
+                    provenance='learner-visible-validation', verified=False), d['cost']
+
+    def serve_pending(self):
+        """Run before the next training mutation, on the current budget."""
+        self.research.budget_id = self.engine.budget_id
+        versions = self._versions() if self.research.queue else None
+        for key in list(self.research.queue):
+            d = self.descriptors.get(key)
+            if d is None or d['versions'] != versions:
+                del self.research.queue[key]
+                self.descriptors.pop(key, None)
+                self.engine.store.event('research-invalidated', key=key,
+                    cycle=self.engine.forest.cycle, reason='live-model-version-changed')
+        try:
+            self.research.cost_cap = max((d['cost'] for d in self.descriptors.values()), default=0)
+            delivery = self.research.step(self.engine.forest.cycle)
+            self.blocked = None
+        except Refused as exc:
+            self.blocked = str(exc)
+            delivery = dict(delivered=[], served=0)
+        if delivery['delivered']:
+            self.last_delivery = deepcopy(delivery['delivered'][-1][2])
+            unique = {key: payload for _, key, payload in delivery['delivered']}
+            for payload in unique.values():
+                self._analyze_delivery(payload)
+        self.descriptors = {k: v for k, v in self.descriptors.items() if k in self.research.queue}
+        del self.research.history[:-200]
+        del self.research.latency[:-200]
+        return delivery
+
+    def advance(self, regime, burn):
+        e = self.engine
+        if not self.gate.claim(e.forest.cycle):
+            return
+        reserve = e._reserves()
+        cap = max(1, e.reserve_cap)
+        gap = band_error(reserve, 0.1 * cap, cap)
+        self.pressure = dict(cycle=e.forest.cycle, reserve_gap_flops=gap,
+            filtered_gap_flops=filter_pressure(self.pressure['filtered_gap_flops'], gap, 4),
+            shadow_price=shadow_price_step(self.pressure['shadow_price'],
+                max(0, sum(burn.values())), max(0, e.income), eta=1.0/(cap*cap), lam_max=1.0))
+
+    def block(self):
+        scores = [{'context': ctx, 'n': self.reliability.n(node, ctx),
+                   'brier': self.reliability.brier(node, ctx, last=40)}
+                  for node, ctx in sorted(self.reliability.rows)]
+        return dict(research=dict(queued=len(self.research.queue), completed=self.research.completed,
+            hits=self.research.hits, coalesced=self.research.dups, blocked=self.blocked,
+            mode='bounded exploratory measurement; benefit unknown',
+            verification='observations; independent knowledge verification not claimed',
+            recent=deepcopy(self.recent), last_delivery=deepcopy(self.last_delivery)),
+            skills=dict(registered=len(self.registry._skills), executed=self.task_scores,
+                        connector='simulated only'),
+            reliability=dict(role='diagnostic pre-outcome task EMA forecast; not routing weights',
+                             verified_events=self.task_scores, scores=scores),
+            interoception=dict(self.pressure, unit='flops',
+                shadow_price_unit='declared utility/flop; uncalibrated diagnostic', role='diagnostic'),
+            activities=dict(role='validation analysis on companion cells; Forest training unchanged',
+                            recent=deepcopy(self.analysis_recent)))
+
+    def snapshot_state(self):
+        return dict(version=1, last_cycle=self.gate.last_cycle,
+            research=self.research.snapshot_state(), descriptors=deepcopy(self.descriptors),
+            recent=deepcopy(self.recent), last_delivery=deepcopy(self.last_delivery),
+            pressure=dict(self.pressure), task_scores=self.task_scores,
+            analysis_recent=deepcopy(self.analysis_recent),
+            reliability_rows=[[node, ctx, rows] for (node, ctx), rows in self.reliability.rows.items()],
+            reliability_base=deepcopy(self.reliability.base))
+
+    def restore_state(self, state):
+        if state.get('version') != 1:
+            raise Refused('unsupported framework adapter state')
+        self.gate.last_cycle = state.get('last_cycle')
+        self.research.restore_state(state['research'])
+        self.descriptors = deepcopy(state.get('descriptors', {}))
+        self.recent = deepcopy(state.get('recent', []))[-32:]
+        self.last_delivery = deepcopy(state.get('last_delivery'))
+        self.pressure.update(state.get('pressure', {}))
+        self.task_scores = state.get('task_scores', 0)
+        self.analysis_recent = deepcopy(state.get('analysis_recent', []))[-16:]
+        self.reliability.rows = {(node, ctx): list(rows)[-40:]
+                                 for node, ctx, rows in state.get('reliability_rows', [])}
+        self.reliability.base = deepcopy(state.get('reliability_base', {}))

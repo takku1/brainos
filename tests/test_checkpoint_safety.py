@@ -11,6 +11,23 @@ import observatory_server as O
 
 
 class CheckpointSafetyTest(unittest.TestCase):
+    def test_child_recall_skips_incompatible_ancestor(self):
+        f = self.e.forest
+        campaign = f.seasons.schedule()[0]
+        created = self.e.division.divide(f, f.by_id['n0'], 'test', {})
+        child = f.by_id[created['child']]
+        wrong = child.snapshot()
+        wrong['w2'] = wrong['w2'] + [0.0]
+        bad = self.e.devmem.archive_unit('bad-shape', wrong, [campaign], 0,
+                                        'pruned', profile={campaign: 0.01})
+        good = self.e.devmem.archive_unit('usable', child.snapshot(), [campaign], 0,
+                                         'pruned', profile={campaign: 0.2})
+        self.e._train_created_child(child.id, campaign)
+        self.assertEqual(bad['uses'], 0)
+        self.assertEqual(good['uses'], 1)
+        self.assertEqual(self.e.devmem.stats['recall_hits'], 1)
+        self.assertEqual(self.e.devmem.stats['reuse_saved'], 0)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)

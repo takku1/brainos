@@ -275,10 +275,13 @@ class DevopsMixin:
             # Recall before relearning (doc 91): a latent trace that
             # served this campaign seeds the child instead of blank
             # weights (inherit); the child still trains below.
-            t = mem.recall([campaign], f.cycle)
+            def compatible(payload):
+                return (len(payload.get("w2", [])) == child.n_hidden
+                        and len((payload.get("w1") or [[]])[0]) == child.n_in)
+
+            t = mem.recall([campaign], f.cycle, compatible=compatible)
             snap = t.get("payload") if t else None
-            if snap and len(snap.get("w2", [])) == child.n_hidden \
-                    and len((snap.get("w1") or [[]])[0]) == child.n_in:
+            if snap:
                 flops, exp = child.flops, child.experience
                 child.restore(snap)
                 child.flops, child.experience = flops, exp
@@ -324,17 +327,7 @@ class DevopsMixin:
         rec = {"cycle": f.cycle, "regime": regime, "task": task_id,
                "connector": self.task_connector.name, "blocked": False}
         try:
-            from brainos.kernel.governance import governed
-            result = governed(
-                self.store, self.budgets, self.auth, "operator",
-                self.budget_id, kind="effect", target="cyber-task",
-                operation=task_id, cap=int(spec["flops"]),
-                do=lambda: self.task_connector.execute(
-                    task_id, regime, det, salt=f.cycle),
-                journal=lambda r, a: (
-                    "task-executed",
-                    {"cycle": f.cycle, "task": task_id, "ok": r["ok"],
-                     "regime": regime}))
+            result = self.framework.execute_task(task_id, regime, det)
             reward = self.task_learner.observe(
                 task_id, result, spec["flops"])
             rec.update({"ok": result["ok"],

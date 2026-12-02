@@ -84,6 +84,7 @@ class IntentMixin:
             nflops_before = {n.id: n.flops for n in f.nets}
             eflops_before = {e.id: e.flops for e in f.edges.values()}
             meas_before = f.measure_flops
+            self.framework.serve_pending()
             trained = []
             if I["tick"] == 0:
                 seed = self.seed_start + I["block"]
@@ -160,10 +161,14 @@ class IntentMixin:
             }
             for k in self.life:
                 self.life[k] += burn[k]
+            self.framework.advance(regime, burn)
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "tick": I["ticks"], "regime": regime,
                  "seed": self.seed_start + I["block"]})
-            snap = self._snapshot(regime, trained, deliveries, burn)
+            self._last_events = self._tail_events()
+            snap = self._snapshot(regime, trained, deliveries, burn, committed=True)
+            self.net_status = {n["id"]: n["status"] for n in snap["nets"]}
+            self._regulate_snapshot(snap)
             self._record_telemetry(snap)
             for n in f.nets:
                 self.prev_snaps[n.id] = n.snapshot()

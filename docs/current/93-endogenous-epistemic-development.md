@@ -10,8 +10,15 @@ or research responsibilities.
 
 ## Design contract
 
-`demo/discovery/` contains a persistent simulated estate and a separate agent
-interface. A finite kernel budget and an explicit operation allowlist govern
+Reusable mechanisms live in `src/brainos`: `cognition/acquisition.py` learns
+source and conditional action values over arbitrary observations and utility;
+`capabilities/primitives.py` registers, validates, meters and journals arbitrary
+operator-authorized operations. Neither module imports the demo or knows about
+cybersecurity, endpoints, incidents or service availability.
+
+`demo/discovery/` supplies the persistent simulated estate and thin adapters:
+domain-specific observations, prices, target selection and actuator mechanics.
+A finite kernel budget and an explicit operation allowlist govern
 search, reading records, endpoint queries, network inspection, storing and
 comparing observations, requesting observations, and interventions. No network
 connector or real operation is available. Source identifiers and numerical
@@ -23,7 +30,9 @@ Entities and unresolved incidents persist between decisions. Exogenous arrivals
 are generated independently of policy randomness, enabling matched-seed
 controls. Read operations do not advance world time; their price includes a
 fixed synthetic acquisition cost. One intervention or wait completes a tick.
-This is an explicit discrete-time approximation, not a latency model.
+This is an explicit discrete-time approximation, not a latency model. Costs are
+synthetic operation units with an explicit utility conversion. Learner compute
+and governance runtime are not yet priced into that synthetic currency.
 
 The first positive-control world has one informative source among distractors.
 It is intentionally learnable: the source reports an opaque numerical channel
@@ -48,6 +57,8 @@ be saved and reloaded; this is consolidated procedural memory, not cell fission.
   existing kernel governance primitive; the finite budget audit balances.
 - Interventions have observable effects; extra records alone earn no reward.
 - A saved learner retains its counts and decision values on reload.
+- Source contracts are tested without importing the demo, including a separate
+  laboratory capability and domain-free instrument/action choices.
 - The unattended runner reports raw results and seed/step configuration for
   learned, no-information and random controls. A smoke run is engineering
   evidence only. No threshold is retroactively made into a scientific gate.
@@ -71,3 +82,32 @@ would add pretrained knowledge and confound the birth condition, so the first
 control uses a small transparent learner. Selection bias, hand-engineered
 observability and synthetic utility limit any conclusions. There is no claim
 of autonomous cybersecurity competence or a new established scientific field.
+
+## Run
+
+```powershell
+py demo/epistemic_development.py --steps 250 --seeds 7101 7102 7103
+py -m unittest discover -s tests -p test_acquisition.py -v
+py -m unittest discover -s tests -p test_discovery.py -v
+```
+
+Each run creates a new directory under `results/epistemic-development/` with
+raw decision traces, kernel journals, reusable policy snapshots and a summary.
+The original Observatory and its live database are not opened by this runner.
+
+## Engineering observations (2026-12-01)
+
+The source split passed 9 source-only acquisition/capability tests, 9 estate
+integration tests and 6 existing governance tests. Ruff passed for the new
+source modules, demo adapters, runner and tests. A matched control run used
+seeds 7101/7102/7103, 250 decisions per arm, capacity 10,000 synthetic units
+per arm and conversion 0.1 utility per unit. All nine budget audits balanced;
+all 2,250 public decision traces matched the pre-extraction implementation.
+Artifacts: `results/epistemic-development/engineering-003/`.
+
+Mean service utility after operation costs was 19.0624 for learned acquisition,
+9.9189 for random acquisition and 5.7880 without extra information. These three
+development seeds are exploratory engineering cases, not held-out evidence.
+The positive control shows that source selection can exploit the engineered
+informative channel; it does not establish research-method invention, emergent
+specialization, domain transfer, or the general VOI formulation.

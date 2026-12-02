@@ -66,3 +66,24 @@ claimed as implemented by this update.
 Frozen experiment runners remain standalone. Their results are not live
 observatory evidence. Source mechanisms should retain their own tests
 and experiment contracts when adapters are added.
+
+## Consolidation boundary confirmed by follow-up
+
+`Engine.step_one` first calls the core router's `observe`/`rebalance`, may
+apply a governed growth request, then calls the separate demo
+`DevOps.evaluate` and applies its proposals. The Organization
+`DevelopmentLoop` uses its own transactional `Organization.trial`; it is
+not the live population's structural owner. Thus sharing a memory class or
+governance kernel does not unify developmental execution.
+
+The bounded follow-up consolidates context signatures, metadata cleanup and
+failure-candidate indexing inside `DevelopmentalMemory`, and passes trial
+identifiers through both existing callers. It does not replace either
+developmental policy. Before a Forest adapter, specify one proposal/trial
+owner, one before/after held-out evaluation contract, charged training cost,
+rollback with expenditure retained, and checkpoint restoration of pending
+trials. Prove that contract on a copied fixture before moving the live loop;
+keep the frozen experimental runners unchanged. Competence-ranked,
+compatibility-filtered ancestor selection is now implemented in core and the
+live created-child call path (doc 91, ADR 0003). Counterfactual retention
+valuation and one shared developmental trial owner remain open work.

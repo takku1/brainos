@@ -137,10 +137,14 @@ class ObservatorySpecTest(unittest.TestCase):
             e.control("restore", {"name": "regck"})
             self.assertIn("comm-crowding", e.organ_reg.pending)
             # Verify restore_state restores defer_growth & streaks directly
-            e.organ_reg.restore_state({
+            # A certified cycle marker distinguishes this state from legacy
+            # poll-counted snapshots (doc 94); keep all original assertions.
+            certified_state = e.organ_reg.snapshot_state()
+            certified_state.update({
                 "defer_growth": True,
                 "streaks": {"comm-crowding": 4},
             })
+            e.organ_reg.restore_state(certified_state)
             self.assertTrue(e.organ_reg.defer_growth)
             self.assertEqual(e.organ_reg.streaks.get("comm-crowding"), 4)
             for _ in range(5):

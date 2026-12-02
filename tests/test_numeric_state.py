@@ -274,6 +274,8 @@ class RestoreQuarantineTest(unittest.TestCase):
             extreme = [(x, 1e308) for x, _ in probe]
             e._current_regime = "stationary"  # what step_one sets
             f.run_custom_cycle(train, extreme, regime="stationary")
+            # Explicitly commit instrumentation for this direct Forest step.
+            e._last_events = e._tail_events()
             snap = e._snapshot("stationary", [], {})
             json.dumps(snap)  # must serialize despite the divergence
             self.assertTrue(sum(snap["stability"]["div_by_edge"].values())

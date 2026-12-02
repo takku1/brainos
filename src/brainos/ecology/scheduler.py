@@ -31,10 +31,41 @@ class Scheduler:
         self._seq = 0
         self.sunlight = sunlight or ThompsonSunlight()
         self.medium = None
+        self.activities = None      # opt-in Rev3 dependency/state registry
+
+    def step_jobs(self, slots=1):
+        """Dispatch bounded staged jobs without creating another scheduler.
+
+        Least-recently-dispatched activity first; deadlines break ties.
+        Fairness assumes a finite fixed ready set and terminating callbacks.
+        Periodic step() remains unchanged for legacy/frozen workloads.
+        """
+        if type(slots) is not int or slots < 1:
+            raise Refused("positive job slot count required")
+        if self.activities is None:
+            return []
+        out = []
+        for _ in range(slots):
+            self.activities.reconcile()
+            ready = self.activities.ready_jobs()
+            if not ready:
+                break
+            selected = min(ready, key=lambda j: (
+                j["last_dispatch"],
+                float("inf") if j["deadline"] is None else j["deadline"],
+                j["order"]))
+            out.append(self.activities.execute(selected["id"]))
+        return out
 
     def add_cell(self, cell):
         if cell.id in self.cells:
             raise Refused("cell already scheduled")
+        try:
+            retired = self.store.get("cell", cell.id).get("state") == "retired"
+        except Refused:
+            retired = False
+        if retired:
+            raise Refused("retired identity cannot be reused")
         self.cells[cell.id] = cell
         self.sunlight.register(cell.id)
         now = self.clock()
@@ -64,6 +95,8 @@ class Scheduler:
                     if k[0] == cell_id or k[1] == cell_id}
         for k in incident:
             del self.edges[k]
+        if self.activities is not None:
+            self.activities.invalidate_cell(cell_id)
         self.store.event("cell-detached", cell=cell_id,
                          heap_dropped=dropped,
                          edges=[list(k) for k in incident])
@@ -83,6 +116,18 @@ class Scheduler:
         heapq.heappush(self._heap, (due, self._seq, cell_id))
 
     def step(self, slots=1, cost_per_tick=None):
+        """Advance execution; failure leaves every live cell retryable."""
+        deadlines = {cid: due for due, _, cid in self._heap}
+        try:
+            return self._step(slots, cost_per_tick)
+        except BaseException:
+            queued = {entry[2] for entry in self._heap}
+            for cid, cell in self.cells.items():
+                if cid not in queued:
+                    self._push(cid, deadlines.get(cid, self.clock() + cell.period))
+            raise
+
+    def _step(self, slots=1, cost_per_tick=None):
         """Run up to `slots` due cells. Returns ids that ran.
 
         Deadline-preserving: a cell that loses contention or is
@@ -128,12 +173,22 @@ class Scheduler:
                                      due=orig_due, now=now,
                                      late=max(0.0, now - orig_due))
                     continue
+            before_tick = cell.checkpoint()
             try:
                 emitted = cell.run(now)
             finally:
                 if hold is not None:
                     # Spend what running cost; holding model keeps it simple.
-                    self.budgets.charge(hold, cost_per_tick)
+                    try:
+                        self.budgets.charge(hold, cost_per_tick)
+                    except BaseException:
+                        cell.restore(before_tick)
+                        raise
+                    finally:
+                        try:
+                            self.budgets.release(hold)
+                        except Refused:
+                            pass
             for msg in emitted:
                 self._route(msg, now)
             if self.medium is not None:

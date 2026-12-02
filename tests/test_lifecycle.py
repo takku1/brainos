@@ -243,6 +243,9 @@ class StrictnessTest(unittest.TestCase):
             edge.restore(snap)
             return edge
 
+        # Restore the peer before its relationship: the lifecycle contract
+        # deliberately leaves edges to unavailable endpoints archived.
+        sch2.add_cell(Cell("n", 0.5, counter_step))
         woken = lc2.wake("m", build_cell,
                          auth2.issue(Scope("lifecycle", "m", "operator",
                                            "wake-cell")),

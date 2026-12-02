@@ -168,6 +168,10 @@ class Lifecycle:
                         edge=list(key),
                         reason="no live cache and no factory/snapshot")
         for key, edge in edges.items():
+            if any(endpoint not in self.scheduler.cells for endpoint in key):
+                self.store.event("edge-unrestored", cell=cell_id, edge=list(key),
+                                 reason="endpoint-unavailable; relationship remains archived")
+                continue
             self.scheduler.edges[key] = edge
             self.store.event("edge-added", source=key[0], target=key[1],
                              restored=True)

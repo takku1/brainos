@@ -1,5 +1,12 @@
 # Rev3 Rearchitecture Spec (from Rev2 guide)
 
+**Naming clarification:** this is the historical Rev2-derived build plan.
+The subsequently supplied root `BrainOS_Cumulative_Cognitive_Architecture_Rev3.html`
+defines the newer intention/activity/binding/job destination. See
+[95 execution consolidation](95-rev3-execution-consolidation.md) for the
+reconciliation and current engineering evidence. Completed work and frozen
+scientific protocols cited below remain intact.
+
 Rev2 (`BrainOS_Cumulative_Cognitive_Architecture_Rev2.html`) is a design
 synthesis, not implemented capability. This doc is the buildable subset:
 what we keep, kill, and add first — all stdlib-only, all testable, none

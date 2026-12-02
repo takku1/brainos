@@ -3,6 +3,15 @@
 Start here. [STATUS](../STATUS.md) is the single source of truth for
 project state; this index is the map of everything else.
 
+P0 engineering: [97 Cross-system correctness and liveness audit](97-cross-system-correctness-audit.md)
+records confirmed defects, fixes, stateful tests and the remaining continuation blocker.
+
+New experimental direction: [93 Endogenous Epistemic Development](93-endogenous-epistemic-development.md)
+defines the separate discovery environment and the generic source acquisition contracts.
+
+Proposed next framework: [99 Discovery, competence and mentored functional fission](99-discovery-competence-mentored-fission.md)
+(gates D0–D6; proposed, not validated). Integration status: [98 Source-first, then demo integration audit](98-src-demo-integration-audit.md).
+
 ## How to read this tree
 
 | If you want | Read |
@@ -175,6 +184,20 @@ Run instructions: [benchmark README](../../demo/spiral_bench/README.md).
 | [42 Demo & observatory guide](42-demo-observatory-guide.md) | Run, read, and not corrupt the live demo |
 | [43 Glossary & conventions](43-glossary-conventions.md) | Terms, seed discipline, cost model, verdict states |
 | [44 Developer guide](44-developer-guide.md) | Setup, test, prereg workflow, doc lifecycle |
+
+## Rev3 execution consolidation
+
+| Doc | Kind | Scope |
+| --- | --- | --- |
+| [95](95-rev3-execution-consolidation.md) | Design + engineering contracts | Intention/activity/binding/job execution through existing Runtime and Scheduler |
+| [96](96-rev3-primary-research-gap-review.md) | Primary research review | Verified source claims, implementation implications and unresolved gaps |
+| [97](97-cross-system-correctness-audit.md) | Engineering audit | Temporal correctness, lifecycle consistency, liveness and observer purity |
+| [98](98-src-demo-integration-audit.md) | Engineering audit | Which `src` mechanisms are live in the demo; framework adapters |
+| [99](99-discovery-competence-mentored-fission.md) | Proposed framework | Discovery, competence graduation and mentored functional fission; gates D0–D6 |
+
+The root [Rev3 architecture](../../BrainOS_Cumulative_Cognitive_Architecture_Rev3.html)
+contains the working-tree reconciliation. Doc 81 remains the historical
+Rev2-derived build plan; the new execution slice does not migrate Forest.
 
 ## Archive policy
 

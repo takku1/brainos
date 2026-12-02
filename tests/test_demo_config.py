@@ -88,6 +88,8 @@ class EnvConfigTest(unittest.TestCase):
             train, probe = f.seasons.train_block("stationary", 1001)
             extreme = [(x, 1e308) for x, _ in probe]
             f.run_custom_cycle(train, extreme, regime="stationary")
+            # Doc 94: ingestion is a cycle action; rendering is observational.
+            e._last_events = e._tail_events()
             snap = e._snapshot("stationary", [], {})
             json.dumps(snap)
             div_edges = [x for x in snap["edges"] if x["divs"] > 0]

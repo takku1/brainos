@@ -69,6 +69,8 @@ class PersistenceMixin:
                 "controls": {"comm_share": self.comm_share,
                              "science_every": self.science_every,
                              "auto_regulate": self.auto_regulate},
+                "framework": self.framework.snapshot_state(),
+                "runtime_budget_id": self.runtime.budget_id,
                 "edge_mode": f.edge_mode,
                 "measure_bid": f.measure_bid,
                 "measure_flops": f.measure_flops,
@@ -86,6 +88,9 @@ class PersistenceMixin:
                 "life": self.life, "skip_tally": self.skip_tally,
                 "div_tally": self.div_tally,
                 "div_by_regime": self.div_by_regime,
+                "regime_divergence_version": 1,
+                "legacy_regime_counters_discarded": getattr(
+                    self, "legacy_regime_counters_discarded", False),
                 "div_waste": self.div_waste,
                 "verdicts": self.verdicts,
                 "prev_snaps": self.prev_snaps,
@@ -156,7 +161,7 @@ class PersistenceMixin:
                        self.seed_start, fresh_store=False,
                        measure_bid=data.get("measure_bid"),
                        edge_mode=self.edge_mode, growth=self.growth,
-                       env_name=env_name)
+                       env_name=env_name, runtime_budget_id=data.get('runtime_budget_id'))
         f = self.forest
         self._restore_development(data.get("development", {}))
         f.measure_flops = _int(data.get("measure_flops", 0))
@@ -254,6 +259,14 @@ class PersistenceMixin:
                           for k, v in data.get("div_tally", {}).items()}
         self.div_by_regime = {k: int(v)
                               for k, v in data.get("div_by_regime", {}).items()}
+        self.legacy_regime_counters_discarded = data.get(
+            "legacy_regime_counters_discarded", False)
+        if data.get("regime_divergence_version") != 1:
+            # Old code incremented these counts on every edge verdict. Retain
+            # the trustworthy entity total without inventing regime attribution.
+            actual = sum(self.div_tally.values())
+            self.div_by_regime = {"unknown": actual} if actual else {}
+            self.legacy_regime_counters_discarded = True
         self.div_waste = _int(data.get("div_waste", 0))
         self.verdicts = data.get("verdicts", {}) or {}
         self.prev_snaps = data.get("prev_snaps", {})
@@ -285,6 +298,8 @@ class PersistenceMixin:
         if getattr(self, "router", None) is not None \
                 and data.get("router"):
             self.router.restore_state(data["router"])
+        if data.get('framework'):
+            self.framework.restore_state(data['framework'])
         if getattr(self, "runtime", None) is not None:
             sync_runtime(self.runtime, f, statuses=self.net_status)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()

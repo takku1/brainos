@@ -272,8 +272,9 @@ class DevelopmentLoop:
                                            "backed off: no gain in %d "
                                            "attempts" % self.backoff_k))
                     continue
+                attempt_id = "development:%r" % ((window, op, str(target)),)
                 if self.memory is not None and self.memory.should_skip(
-                        op, keys, window):
+                        op, keys, window, attempt_id=attempt_id):
                     if self._trial_cost:
                         self.memory.credit_avoid(op, keys, self._trial_cost)
                     entry["tried"].append((op, str(target),
@@ -302,8 +303,12 @@ class DevelopmentLoop:
                 if self.memory is not None:
                     rel = ((r["after"] - r["before"]) / r["before"]
                            if r["before"] else 0.0)
-                    (self.memory.record_success if r["accepted"]
-                     else self.memory.record_failure)(op, keys, window, rel)
+                    if r["accepted"]:
+                        self.memory.record_success(op, keys, window, rel,
+                                                   attempt_id=attempt_id)
+                    else:
+                        self.memory.record_failure(op, keys, window, rel,
+                                                   evidence_id=attempt_id)
                 entry["tried"].append((op, str(target), r["accepted"]))
                 if r["accepted"]:
                     entry["kept"] = (op, str(target))

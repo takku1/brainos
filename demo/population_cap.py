@@ -58,6 +58,7 @@ class AdaptiveCap:
         gates = {
             "audit_balanced": bool(health.get("audit_balanced")),
             "no_fault": not health.get("fault"),
+            "no_starvation": not health.get("starving", 0),
             "reserves_ok": (health.get("reserves_frac") or 0)
                            >= self.RESERVE_FLOOR,
             "utilised": (health.get("utilisation") or 0)

@@ -66,7 +66,7 @@ imported. Model payloads are external assets, never tracked.
 ## Run
 
 ```powershell
-py -m pip install -e . --no-build-isolation
+py -m pip install -e ".[test]" --no-build-isolation
 py -m unittest discover -s tests -v
 py demo/observatory_server.py   # live observatory (see doc 42)
 ```

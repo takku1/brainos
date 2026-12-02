@@ -24,7 +24,8 @@ class ResponsibilityRouter(_CoreRouter):
     """Same router; call sites pass the Forest."""
 
     def trainees(self, forest, regime):
-        return super().trainees(ForestWorld(forest), regime)
+        return super().trainees(ForestWorld(forest), regime,
+                                cycle=forest.cycle, last_trained=forest.last_trained)
 
     def observe(self, forest, regime, cycle, trained):
         return super().observe(ForestWorld(forest), regime, cycle, trained)

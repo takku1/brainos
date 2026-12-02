@@ -48,6 +48,7 @@ _provenance.assert_brainos_origin(
 
 from brainos.app.runtime import Runtime  # noqa: E402
 from brainos.kernel.authority import Authority, Scope  # noqa: E402
+from brainos.kernel.contracts import Refused  # noqa: E402
 from brainos.ecology.complement import (complementarity_index,  # noqa: E402
                                 differentiation_index, error_report,
                                 pearson)
@@ -88,6 +89,7 @@ from observatory.runtime_bridge import (  # noqa: E402
 from observatory.self_regulation import OrganismRegulator  # noqa: E402
 from observatory.responsibility import ResponsibilityRouter  # noqa: E402
 from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
+from observatory.framework import FrameworkServices  # noqa: E402
 
 
 class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
@@ -320,12 +322,12 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         kernel = rec.get("kernel") or {}
         resources = snap.get("resources") or {}
         nets = snap.get("nets") or []
-        created = len(self.division.lineage) if self.division else 0
-        pruned = len(self.devops.archive) if self.devops else 0
+        created_ids = {r["child"] for r in self.division.lineage} if self.division else set()
         health = {
             "has_data": bool(rec),
             "audit_balanced": kernel.get("audit_balanced"),
             "fault": snap.get("fault"),
+            "starving": sum((n.get("idle_cycles") or 0) >= 12 for n in nets),
             "reserves_frac": ((resources.get("reserves") or 0)
                               / max(1, resources.get("reserve_cap")
                                     or 1)),
@@ -335,8 +337,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             # Alive fraction of everything ever created — not
             # created/(created+pruned), which passed at 0.55 while
             # 4 of 5 children had already been pruned (live run).
-            "child_survival": ((created - pruned)
-                               / max(1, created)),
+            "child_survival": (sum(n["id"] in created_ids for n in nets)
+                               / max(1, len(created_ids))),
         }
         self.pop_cap.review((snap.get("cycle") or 0), health)
 
@@ -383,7 +385,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
 
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
                   measure_bid=None, edge_mode="learned", growth=False,
-                  env_name="seasons"):
+                  env_name="seasons", runtime_budget_id=None):
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if fresh_store and self.db_path.exists():
@@ -393,10 +395,23 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                 lock.unlink()
         _guard_seed(seed_start)
         self._rt_clock = 1.0
-        self.runtime = Runtime(
-            str(self.db_path), clock=lambda: self._rt_clock,
-            capacity={"ticks": 10 ** 9})
+        resumed_from = None
+        if runtime_budget_id:
+            try:
+                self.runtime = Runtime(str(self.db_path), clock=lambda: self._rt_clock,
+                                       resume_budget_id=runtime_budget_id)
+                resumed_from = runtime_budget_id
+            except Refused:
+                # A checkpoint copied into a different store cannot name
+                # that store's budget; issue a fresh one and journal it.
+                pass
+        if resumed_from is None:
+            self.runtime = Runtime(str(self.db_path), clock=lambda: self._rt_clock,
+                                   capacity={"ticks": 10 ** 9})
         self.store = self.runtime.store
+        if runtime_budget_id and resumed_from is None:
+            self.store.event("runtime-budget-reissued", missing=runtime_budget_id,
+                             issued=self.runtime.budget_id)
         self.auth = self.runtime.authority
         self.budgets = self.runtime.budgets
         self.spent_base = 0
@@ -420,6 +435,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         sync_runtime(self.runtime, self.forest)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
+        self._last_events = []
         # Demo-only self-division: cyber populations start from one
         # sensor and divide on measured evidence (division.py).
         # Population ceiling is adaptive: earns slow increases
@@ -442,7 +458,10 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             self.division is not None) else None
         # Full developmental repertoire: create / divide / prune /
         # replace / compete, evidence-chosen (devops.py).
-        self.devops = DevOps(self.creation, self.division) if (
+        # An explicit experiment horizon: four full evidence-quota windows
+        # under the environment schedule. Missing participants cancel sooner.
+        self.devops = DevOps(self.creation, self.division,
+                             trial_horizon=4 * 5 * len(self.forest.seasons.schedule())) if (
             self.creation is not None) else None
         if self.division is not None:
             # Gate A closure: structural mutations are governed —
@@ -453,6 +472,25 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             self._init_intent()
         else:
             self.intent = None
+        self.framework = FrameworkServices(self)
+
+    def _coverage(self):
+        rows = T.coverage()
+        if getattr(self, 'framework', None) is None:
+            return rows
+        mapping = {
+            'cognition.epistemic': ('live', 'bounded governed validation research, retained observations and request queue'),
+            'cognition.reliability': ('partial', 'verified simulated task outcome scoring; diagnostic proxy, not routing'),
+            'ecology.interoception': ('partial', 'cycle-driven native-flop reserve bands and pressure; diagnostic only'),
+            'capabilities.skills': ('live' if self.task_learner else 'partial', 'core SkillExecutor with registered simulated connector contracts'),
+        }
+        for row in rows:
+            if row['module'] in mapping:
+                row['status'], row['detail'] = mapping[row['module']]
+                row['telemetry'] = 'framework'
+        rows.append(dict(module='cognition.activities', status='partial',
+            detail='paid validation analysis jobs on companion cells; Forest training unchanged', telemetry='framework.activities'))
+        return rows
 
     def _reserves(self):
         """Available flops on the live training budget (authoritative)."""
@@ -544,6 +582,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             nflops_before = {n.id: n.flops for n in f.nets}
             eflops_before = {e.id: e.flops for e in f.edges.values()}
             meas_before = f.measure_flops
+            self.framework.serve_pending()
             self._purge_ghosts()
             router = getattr(self, "router", None)
             owners = (router.trainees(f, regime)
@@ -576,7 +615,6 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                 if mv and mv["op"] == "grow":
                     # Capacity for a dedicated, still-stuck owner: governed
                     # like every structural change (permit + charge).
-                    from brainos.kernel.contracts import Refused
                     net = f.by_id.get(mv["cell"])
                     if net is not None:
                         try:
@@ -591,7 +629,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             # Developmental operations (demo-only, cyber): create /
             # divide / prune / replace / compete, evidence-chosen.
             if self.devops is not None:
-                comp = (self.science or {}).get("competence")
+                comp = {n.id: {r: f.regime_probe.get(r, {}).get(n.id)
+                               for r in f.seasons.schedule()} for n in f.nets}
                 reg = getattr(self, "organ_reg", None)
                 # Respect OrganismRegulator defer-growth AND avoid spawning a
                 # cell when reserves cannot also afford initial curriculum
@@ -600,7 +639,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                     reg is not None and reg.auto_regulate
                     and (getattr(reg, "defer_growth", False)
                          or self._reserves() < 2500))
-                op = self.devops.evaluate(f, comp, allow_growth=allow_growth)
+                op = self.devops.evaluate(f, comp, allow_growth=allow_growth,
+                                          evidence_id=dict(f._regime_counts))
                 if op:
                     self._op("devop-" + op["op"],
                              evidence=str(op.get("evidence"))[:200],
@@ -637,10 +677,14 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             }
             for k in self.life:
                 self.life[k] += burn[k]
+            self.framework.advance(regime, burn)
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "regime": regime, "seed": seed,
                  "trainees": list(owners) if owners else None})
-            snap = self._snapshot(regime, trained, deliveries, burn)
+            self._last_events = self._tail_events()
+            snap = self._snapshot(regime, trained, deliveries, burn, committed=True)
+            self.net_status = {n["id"]: n["status"] for n in snap["nets"]}
+            self._regulate_snapshot(snap)
             for n in f.nets:
                 self.prev_snaps[n.id] = n.snapshot()
             self.fail_streak = 0
@@ -781,6 +825,9 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                 # Async: results land in goal0_cache (~1 min).
                 started = self._start_goal0_probe()
                 self._op("goal0-run", started=started)
+            elif op == 'research_request':
+                ticket = self.framework.request(args.get('regime') or self._regime(), requester='operator')
+                self._op('research-request', key=ticket['key'], status=ticket['status'])
             else:
                 raise ValueError("unknown op")
             self.fail_streak = 0  # a human is driving; fault clears only
@@ -898,7 +945,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/telemetry":
                 with ENGINE.lock:
                     body = {"summary": ENGINE.telemetry.summary(),
-                            "coverage": T.coverage(),
+                            "coverage": ENGINE._coverage(),
                             "kernel": ENGINE._kernel_extra(),
                             "goal0_cached": ENGINE.goal0_cache is not None,
                             "goal0_status": ENGINE.goal0_status}
@@ -927,7 +974,11 @@ class Handler(BaseHTTPRequestHandler):
                         "diagnostics") or [],
                     "cycle": last.get("cycle")})))
             elif url.path == "/api/coverage":
-                self._send(200, json.dumps(T.coverage()))
+                self._send(200, json.dumps(ENGINE._coverage()))
+            elif url.path == '/api/framework':
+                with ENGINE.lock:
+                    block = ENGINE.framework.block()
+                self._send(200, json.dumps(block))
             elif url.path == "/api/goal0":
                 q = parse_qs(url.query)
                 if q.get("run", ["0"])[0] == "1":

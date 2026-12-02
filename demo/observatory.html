@@ -207,6 +207,7 @@ if(typeof EventSource!=="undefined"){
 }
 
 let TCache=null;
+let FrameworkRequestMessage="",FrameworkRequestBusy=false;
 async function fetchTelemetry(){
   try{
     TCache=await(await fetch("/api/telemetry")).json();
@@ -811,8 +812,31 @@ function renderTelemetry(){
   <h2>DIAGNOSTICS (latest cycle)</h2>
   ${tbl(["Severity","Code","Finding","Evidence"],drows)}
   <p class="note">Export: <a href="/api/telemetry/export?format=jsonl">JSONL</a> · <a href="/api/telemetry/export?format=csv">CSV</a> · <a href="/api/telemetry/export?format=json">JSON</a> · <a href="/api/telemetry/history?limit=600">history</a> · <a href="/api/diagnostics">diagnostics</a></p>
+  <h2>FRAMEWORK SERVICES</h2>
+  <div class="grid2"><div class="card"><h3>Paid validation research</h3>
+    <div class="kv"><span>queued / completed / coalesced</span><b>${s?.framework?.research?.queued??0} / ${s?.framework?.research?.completed??0} / ${s?.framework?.research?.coalesced??0}</b></div>
+    <p class="note">Bounded exploratory measurements. Benefit is unknown; validation observations are not independently verified knowledge.</p>
+    <button id="bFrameworkResearch" ${FrameworkRequestBusy||!s||!S.liveMode?'disabled':''}>${FrameworkRequestBusy?'Queuing...':'Request validation research'}</button>
+    <p id="frameworkRequestStatus" class="note" role="status" aria-live="polite">${esc(FrameworkRequestMessage||s?.framework?.research?.blocked||'Queued work executes on the next step or while running.')}</p>
+  </div><div class="card"><h3>Contracts and diagnostic signals</h3>
+    <div class="kv"><span>registered skills / executed tasks</span><b>${s?.framework?.skills?.registered??0} / ${s?.framework?.skills?.executed??0}</b></div>
+    <div class="kv"><span>simulated outcomes scored</span><b>${s?.framework?.reliability?.verified_events??0}</b></div>
+    <div class="kv"><span>filtered reserve gap (FLOPs)</span><b>${Number(s?.framework?.interoception?.filtered_gap_flops??0).toFixed(1)}</b></div>
+    <div class="kv"><span>latest analysis job</span><b>${esc((s?.framework?.activities?.recent||[]).at(-1)?.status||'none yet')}</b></div>
+    <p class="note">Reliability and pressure are diagnostic; they do not silently change routing or prices. <a href="/api/framework" target="_blank" rel="noopener">Inspect service data</a></p>
+  </div></div>
   <h2>SRC MODULE INTEGRATION COVERAGE (Honest Map)</h2>
   ${tbl(["Module","Status","Detail","Telemetry Source"],covrows)}`;
+  if($("bFrameworkResearch"))$("bFrameworkResearch").onclick=async()=>{
+    FrameworkRequestBusy=true;FrameworkRequestMessage="Queuing validation research...";renderTelemetry();
+    try{
+      const response=await fetch("/api/control",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"research_request",regime:S.snap.regime})});
+      const body=await response.json();if(!response.ok)throw new Error(body.error||"Request refused");
+      FrameworkRequestMessage="Request accepted. Step or resume to execute queued work.";
+      const current=await(await fetch("/api/snapshot")).json();await onSnap(current);
+    }catch(error){FrameworkRequestMessage="Request refused: "+error.message;}
+    finally{FrameworkRequestBusy=false;if(S.view==="telemetry")renderTelemetry();}
+  };
   if($("bReclaimNow"))$("bReclaimNow").onclick=()=>ctl("reclaim",{}).then(()=>fetchTelemetry().then(renderTelemetry));
 }
 

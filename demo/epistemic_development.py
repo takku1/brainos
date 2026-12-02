@@ -6,29 +6,32 @@ All reported comparisons are exploratory engineering results.
 """
 import argparse
 import json
-from pathlib import Path
 import statistics
 import sys
 import time
 import uuid
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "demo"))
-import _provenance  # noqa: E402
+import _provenance
+
 _provenance.assert_brainos_origin(ROOT / "src")
 
-from brainos.app.runtime import Runtime  # noqa: E402
-from brainos.kernel.contracts import Refused  # noqa: E402
-from discovery.environment import Estate, PrimitivePort  # noqa: E402
-from discovery.learner import AcquisitionLearner  # noqa: E402
+from discovery.environment import Estate, PrimitivePort
+from discovery.learner import AcquisitionLearner
+
+from brainos.app.runtime import Runtime
+from brainos.kernel.contracts import Refused
 
 
 def run_arm(directory, seed, strategy, steps, capacity, utility_per_unit=0.1):
     world = Estate(seed)
-    runtime = Runtime(str(directory / ("%s-%s.db" % (seed, strategy))),
+    runtime = Runtime(str(directory / f"{seed}-{strategy}.db"),
                       capacity={"units": capacity})
-    agent = AcquisitionLearner(seed=seed + 1, strategy=strategy)
+    # Policy randomness is independent of the hidden simulator seed.
+    agent = AcquisitionLearner(seed=1, strategy=strategy)
     port = PrimitivePort(world, runtime, utility_per_unit=utility_per_unit)
     rows = []
     failure = None
@@ -41,21 +44,28 @@ def run_arm(directory, seed, strategy, steps, capacity, utility_per_unit=0.1):
                 break
         record = runtime.store.get("budget", runtime.budget_id)
         audit = runtime.budgets.audit(runtime.budget_id)
-        (directory / ("%s-%s.jsonl" % (seed, strategy))).write_text(
+        (directory / f"{seed}-{strategy}.jsonl").write_text(
             "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-        (directory / ("%s-%s-policy.json" % (seed, strategy))).write_text(
+        (directory / f"{seed}-{strategy}-policy.json").write_text(
             json.dumps(agent.snapshot()), encoding="utf-8")
         last = rows[-max(1, len(rows) // 4):]
         return {"seed": seed, "strategy": strategy, "completed": len(rows),
                 "refusal": failure, "spent_units": record["spent"]["units"],
                 "audit_balanced": audit["balanced"],
-                "net_improvement": sum(r["net_improvement"] for r in rows),
+                # Include acquisitions in an unfinished/refused decision too.
+                "net_improvement": (sum(r["improvement"] for r in rows)
+                                    - record["spent"]["units"] * utility_per_unit),
+                "total_utility_cost": record["spent"]["units"] * utility_per_unit,
+                "mean_net_service_utility": (
+                    (sum(r["service_after"] for r in rows)
+                     - record["spent"]["units"] * utility_per_unit) / len(rows)
+                    if rows else None),
                 "mean_service": (statistics.mean(r["service_after"] for r in rows)
                                  if rows else None),
                 "last_quarter_mean_service": (
                     statistics.mean(r["service_after"] for r in last) if last else None),
                 "query_values": agent.queries,
-                "trace": "%s-%s.jsonl" % (seed, strategy)}
+                "trace": f"{seed}-{strategy}.jsonl"}
     finally:
         runtime.store.close()
 
@@ -88,7 +98,8 @@ def main():
               "config": {"steps": args.steps, "seeds": args.seeds,
                          "capacity": args.capacity,
                          "utility_per_unit": args.utility_per_unit,
-                         "world_version": 1, "learner_version": 1},
+                         "world_version": 1, "learner_version": 1,
+                         "policy_seed": 1},
               "limitations": ["engineered informative channel",
                               "supplied tabular representation and UCB policy",
                               "no cell specialization or research-method invention",
