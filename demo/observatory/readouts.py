@@ -323,7 +323,8 @@ class ReadoutsMixin:
         # current action and measured contribution, for every env.
         OPV.attach(nets, self.env_name, regime,
                    competence=(self.science or {}).get("competence"),
-                   tactics=({r: v["tactic"] for r, v in CY.INTEL.items()}
+                   tactics=({r: self._scenario_intel(r)["tactic"]
+                             for r in f.seasons.schedule()}
                             if self.env_name == "cyber" else None),
                    operator_intent=(intent_block or {}).get("objective"))
         strip = {"cycle": f.cycle, "regime": regime,
@@ -372,6 +373,8 @@ class ReadoutsMixin:
                 "arm": f.arm, "seed_start": self.seed_start,
                 "env": self.env_name, "schedule": f.seasons.schedule(),
                 "config": {"env": self.env_name,
+                           "cyber_mode": self.cyber_mode,
+                           "training_workers": f.training_workers,
                            "edge_mode": self.edge_mode,
                            "growth": self.growth,
                            "nets": self.nets_n, "hidden": self.hidden},
@@ -438,6 +441,9 @@ class ReadoutsMixin:
                 "telemetry": tel_summary,
                 "cyber": CY.soc_block({
                     "env": self.env_name, "regime": regime,
+                    "scenario_intel": self._scenario_intel(regime),
+                    "schedule": f.seasons.schedule(),
+                    "procedural": hasattr(f.seasons, "regime_at"),
                     "metrics": metrics, "nets": nets, "edges": edges,
                     "resources": resources, "science": _clean(self.science),
                     "telemetry": tel_summary, "tasks": tasks_block}),

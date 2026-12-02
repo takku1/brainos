@@ -6,6 +6,11 @@ contracts and ownership incrementally; retain the trusted kernel and
 scientific comparison paths. A replacement organism, new mandatory
 controller and package version bump are not authorized by this study.
 
+Follow-up: the user accepted the working direction and authorized
+M0/M1 after this study. [116](116-m0-m1-contract-repairs.md) records the
+baseline preservation and A03/A04 repairs. Findings and review verdicts
+below describe the original audited revision, not a new failing run.
+
 ## Study outputs
 
 | Requested output | Document |
@@ -19,8 +24,9 @@ controller and package version bump are not authorized by this study.
 | Integrated lifetime benchmark specification | [113](113-brainos3-lifetime-benchmark.md) |
 | Criteria for accepting or rejecting consolidation | [114](114-brainos3-decision-criteria.md) |
 
-[ADR 0009](../adr/0009-proposed-cognitive-economy-consolidation.md) is
-**proposed**, not accepted. ADRs 0001-0008 remain authoritative within
+[ADR 0009](../adr/0009-proposed-cognitive-economy-consolidation.md) was
+**proposed** at the study baseline; its subsequent acceptance is recorded
+in that ADR and doc 116. ADRs 0001-0008 remain authoritative within
 their accepted scopes. "BrainOS 3" is the study's name; the existing
 Rev3 execution architecture already supplies part of the proposed model.
 
@@ -146,5 +152,6 @@ records original paths, source revision and hashes.
 The final documentation check resolved 335 local links with zero broken
 targets and verified all ten archive hashes. `git diff --check` passed.
 Implementation source, tests, frozen scientific documents and accepted
-ADRs 0001-0008 remain unchanged. Proposed ADR 0009 and docs 107-114 do
-not grant implementation or live migration authority.
+ADRs 0001-0008 remained unchanged by the study. Its original proposed
+record did not grant implementation or live migration authority;
+subsequent M0/M1 authorization is recorded separately in doc 116.

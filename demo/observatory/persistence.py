@@ -160,6 +160,13 @@ class PersistenceMixin:
         self.edge_mode = init.get("edge_mode", "learned")
         self.growth = init.get("growth", False)
         self.divide_flag = init.get("divide", self.divide_flag)
+        # Historical checkpoints retain their original fixture semantics.
+        self.cyber_mode = init.get("cyber_mode", "fixture")
+        self.training_workers = init.get("training_workers", 1)
+        if self.cyber_mode not in ("procedural", "fixture"):
+            raise ValueError("unknown checkpoint cyber mode")
+        if type(self.training_workers) is not int or not 1 <= self.training_workers <= 32:
+            raise ValueError("invalid checkpoint worker count")
         controls = data.get("controls", {})
         self.comm_share = controls.get("comm_share", self.comm_share)
         self.science_every = controls.get("science_every", self.science_every)
@@ -268,6 +275,8 @@ class PersistenceMixin:
         f.probe = {k: _num(v, float("inf"))
                    for k, v in data["probe"].items()}
         f.cycle = _int(data.get("cycle", 0))
+        if hasattr(f.seasons, "regime_at"):
+            f.seasons.regime_at(max(0, f.cycle - 1))
         self.spent_base = int(data.get("spent_base", 0))
         self.pinned = data.get("pinned")
         sun = data.get("sun", {})

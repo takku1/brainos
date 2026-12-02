@@ -48,8 +48,10 @@ flowchart TD
   B --> K
 ```
 
-Forest's learning path is synchronous and directly driven by the demo;
-it is not the asynchronous Scheduler path. Companion Cells expose
+Forest's learning path is cycle-driven by the demo. New measured cyber
+runs use bounded private-copy training waves with owner-only settlement;
+experiments default to sequential slots. Neither is the asynchronous
+Scheduler path (see [115](115-procedural-specialization-and-concurrency.md)). Companion Cells expose
 operational state and neural descriptors; their `params` are not the
 TinyNet weights. Analysis Activities use the existing Scheduler but do
 not thereby migrate Forest learning to staged competence commits.
@@ -102,17 +104,30 @@ are not independent confirmation.
 
 ## Current limits
 
+The opt-in [phase implementation](121-migration-phase-execution.md) adds
+`app/continuation.py` for named common-cut profiles and cross-owner
+population transitions, and `kernel/artifacts.py` for typed references.
+Proposal schema 2 and compatible valuation leave legacy callers intact.
+An isolated Activities/Cell pilot uses induced concepts in actual action
+competence. It matches raw tabular learning; it does not connect discovery
+to the running Forest or establish cumulative intelligence.
+
 Full-organism continuation and global lifecycle/dependency reconciliation
-remain open. The study also reproduced callable failure-cost reservation
-stranding and joint-selector feasible-alternative loss; see A01-A04 in
-[107](107-brainos3-architectural-audit.md). Passing component tests does
+remain open. The study's callable failure-cost reservation and joint
+feasible-alternative defects are repaired by [M1](116-m0-m1-contract-repairs.md),
+with verification scoped separately from concurrent cyber changes. The
+baseline findings remain in [107](107-brainos3-architectural-audit.md).
+Passing component tests does
 not establish indefinite liveness, integrated cumulative intelligence or
 that every implemented operation should run by default.
 
 The next design connects existing owners through common proposal,
 artifact, version, cost and outcome contracts. Its [migration plan](111-brainos3-migration-plan.md),
 [lifetime benchmark](113-brainos3-lifetime-benchmark.md) and
-[acceptance criteria](114-brainos3-decision-criteria.md) remain proposals.
+[acceptance criteria](114-brainos3-decision-criteria.md) retain their
+conditional gates. The working direction is accepted; the subsequent
+instruction to proceed through the phases authorizes bounded implementation
+work while preserving the live-migration and scientific promotion gates.
 The trusted kernel and scientific baselines survive that work.
 
 Historical architecture inputs and superseded plans are retained in the

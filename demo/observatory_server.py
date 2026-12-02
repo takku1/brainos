@@ -63,7 +63,7 @@ from brainos.kernel.store import Store  # noqa: E402
 import intent0_env as ienv  # noqa: E402  (demo-local, side-effect free)
 import telemetry as T  # noqa: E402  (demo-local telemetry overhaul)
 import cyber as CY  # noqa: E402  (demo-only SOC translation)
-from cyber_env import CyberSeasons  # noqa: E402  (demo-only scenario)
+from cyber_env import CyberSeasons, ProceduralCyber  # noqa: E402
 from division import DivisionController  # noqa: E402  (demo-only)
 import tasks as TSK  # noqa: E402  (demo-only task learning)
 from creation import CreationController  # noqa: E402  (demo-only)
@@ -101,7 +101,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
                  growth=False, env_name="seasons", divide=False,
-                 development="measured"):
+                 development="measured", cyber_mode=None, training_workers=None):
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if development not in DEVELOPMENT_MODES:
@@ -128,6 +128,13 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # measured: src ForestDevelopment (default). legacy: the demo
         # DevOps/Division/Creation controllers, kept as a comparison arm.
         self.development = development
+        self.cyber_mode = cyber_mode or ("procedural" if development == "measured" else "fixture")
+        if self.cyber_mode not in ("procedural", "fixture"):
+            raise ValueError("unknown cyber mode")
+        default_workers = 2 if env_name == "cyber" and development == "measured" else 1
+        self.training_workers = default_workers if training_workers is None else training_workers
+        if type(self.training_workers) is not int or not 1 <= self.training_workers <= 32:
+            raise ValueError("training_workers must be an integer in 1..32")
         self.env_name = env_name
         self.started_at = time.time()
         self.step_ms_recent = []
@@ -203,15 +210,31 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         return {"nets": self.nets_n, "hidden": self.hidden,
                 "capacity": self.capacity, "seed_start": self.seed_start,
                 "edge_mode": self.edge_mode, "growth": self.growth,
-                "env": self.env_name, "divide": self.divide_flag}
+                "env": self.env_name, "divide": self.divide_flag,
+                "cyber_mode": self.cyber_mode,
+                "training_workers": self.training_workers}
 
     def _regime(self, f=None):
         """Current demand regime, following the environment's own
         schedule at any length (Seasons has six seasons, control
         environments run a single main regime)."""
         f = f or self.forest
+        if hasattr(f.seasons, "regime_at"):
+            # Snapshot reads do not advance simulator state. The stepping
+            # path updates the environment's working set before calling us.
+            return self.pinned or f.seasons.current
         sched = f.seasons.schedule()
         return self.pinned or sched[f.cycle % len(sched)]
+
+    def _expire_contexts(self):
+        from observatory.contexts import expire_contexts
+        expire_contexts(self)
+
+    def _scenario_intel(self, regime):
+        env = self.forest.seasons
+        if self.env_name == "cyber" and hasattr(env, "intel"):
+            return env.intel(regime)
+        return CY.INTEL.get(regime, CY.INTEL["baseline"])
 
     def _edge_contrib(self, e):
         """Display weight for one relationship. Scalar edges show |w|
@@ -443,7 +466,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.forest, self.budget_id = self.runtime.open_forest(
             n_nets=nets, hidden=hidden, arm="F-E", edge_mode=edge_mode,
             growth=growth, capacity={"flops": capacity}, seed=seed_start,
-            seasons=ENVIRONMENTS[env_name]())
+            seasons=(ProceduralCyber() if env_name == "cyber"
+                     and self.cyber_mode == "procedural" else ENVIRONMENTS[env_name]()))
+        self.forest.training_workers = self.training_workers
         if measure_bid is not None:
             self.forest.measure_bid = measure_bid
         self.organ_reg = OrganismRegulator(
@@ -651,6 +676,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             t0 = time.perf_counter()
             f = self.forest
             prev_probe = dict(f.probe)
+            if hasattr(f.seasons, "regime_at"):
+                f.seasons.regime_at(f.cycle)
+                self._expire_contexts()
             self._sunlight()
             regime = self._regime(f)
             self._current_regime = regime
@@ -871,6 +899,15 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 env_name = str(args.get("env", self.env_name))
                 if env_name not in ENVIRONMENTS:
                     raise ValueError("unknown environment")
+                cyber_mode = args.get("cyber_mode", (
+                    "procedural" if self.development == "measured" else "fixture"))
+                workers = args.get("training_workers", (
+                    2 if env_name == "cyber" and self.development == "measured" else 1))
+                if cyber_mode not in ("procedural", "fixture"):
+                    raise ValueError("unknown cyber mode")
+                if type(workers) is not int or not 1 <= workers <= 32:
+                    raise ValueError("training_workers must be an integer in 1..32")
+                self.cyber_mode, self.training_workers = cyber_mode, workers
                 self.edge_mode, self.growth = edge_mode, growth
                 n, h, cap = self.nets_n, self.hidden, self.capacity
                 self.store.close()
@@ -1203,12 +1240,17 @@ def main():
                     choices=DEVELOPMENT_MODES,
                     help="measured: src DevelopmentLoop (default); legacy: "
                          "demo DevOps controllers (comparison arm)")
+    ap.add_argument("--cyber-mode", choices=("procedural", "fixture"), default=None,
+                    help="procedural for measured runs; fixed fixture for legacy comparisons")
+    ap.add_argument("--training-workers", type=int, default=None,
+                    help="bounded private-copy training workers (1..32; live cyber default 2)")
     args = ap.parse_args()
     try:
         ENGINE = Engine(nets=args.nets, env_name=args.env,
                         edge_mode=args.edge_mode, growth=args.growth,
                         divide=not args.no_divide,
-                        development=args.development)
+                        development=args.development, cyber_mode=args.cyber_mode,
+                        training_workers=args.training_workers)
     except Refused as exc:
         if "already has an owner" not in str(exc):
             raise

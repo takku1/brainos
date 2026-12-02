@@ -105,7 +105,7 @@ class HealthTest(unittest.TestCase):
             meas = f.measure_flops
             for net in f.nets:
                 f._contrib(net, [x for x, _ in f.seasons.train_block(
-                    "baseline", 1, salt=0)[1]], meter="measure")
+                    e._regime(), 1, salt=0)[1]], meter="measure")
             self.assertEqual(f.charged, charged)
             if any(x.state == "active" for x in f.edges.values()):
                 self.assertGreater(f.measure_flops, meas)

@@ -4,7 +4,11 @@ Read [01 Current architecture](01-architecture.md) for the implemented
 design. [STATUS](../STATUS.md) is the single source of truth for project
 state. [107 Architectural study](107-brainos3-architectural-audit.md)
 and [109 proposed unified design](109-brainos3-unified-architecture.md)
-describe the proposed next consolidation, not a deployed replacement.
+describe the accepted working direction, not a deployed replacement.
+[116 M0/M1 execution](116-m0-m1-contract-repairs.md) records baseline
+preservation and contract repairs; later gates remain conditional.
+[121 Phase execution](121-migration-phase-execution.md) records opt-in
+M2/M3 mechanics, the M4 engineering pilot and remaining gates through M8.
 
 ## Current integration and research references
 
@@ -49,12 +53,14 @@ findings, exact reproductions, the measured refactor and open gates.
 | --- | --- | --- |
 | [107](107-brainos3-architectural-audit.md) | Current-state audit and confirmed contract findings | Study; source baseline 9921573 |
 | [108](108-brainos3-research-traceability.md) | Research-to-architecture traceability | Recorded evidence and corrections |
-| [109](109-brainos3-unified-architecture.md) | Unified architecture and ontology | Proposed |
+| [109](109-brainos3-unified-architecture.md) | Unified architecture and ontology | Accepted working direction; integration conditional |
 | [110](110-brainos3-ownership-and-dependencies.md) | Complete source ownership/dependency map | Current owners and proposed deltas |
-| [111](111-brainos3-migration-plan.md) | Staged migration preserving validated behavior | Proposed; no implementation dispatch |
+| [111](111-brainos3-migration-plan.md) | Staged migration preserving validated behavior | Executing bounded packages; later gates retained |
 | [112](112-brainos3-mechanism-disposition.md) | Retain/consolidate/isolate/remove recommendations | No implementation deletion approved |
 | [113](113-brainos3-lifetime-benchmark.md) | Lifetime benchmark specification | Draft; not frozen or executed |
 | [114](114-brainos3-decision-criteria.md) | Consolidation acceptance and stop criteria | Proposed |
+| [116](116-m0-m1-contract-repairs.md) | Baseline preservation and A03/A04 repairs | M0/M1 authorized; isolated execution evidence |
+| [121](121-migration-phase-execution.md) | Recovery, compatibility, cognitive pilot and phase gates | Opt-in mechanics; raw superiority not demonstrated |
 
 The remaining track tables are the historical research catalog. They
 preserve evidence and protocol IDs, not competing current architectures.
@@ -237,7 +243,29 @@ in the [architecture archive](../archive/2026-12-02-architecture-reconciliation/
 Accepted ADRs remain in force; the activity execution slice does not
 itself migrate Forest learning.
 
-## Archive policy
+## Open-world inquiry research
+
+Start with [122 Developmental control and inquiry](122-developmental-control-and-inquiry.md),
+the consolidated mathematical/research reference. The former 118, 119 and
+discoverymath drafts are archived with navigation stubs at their old paths.
+The evidence reports below are retained separately from the theory.
+
+- [121 Integrated epistemic transfer pilot](121-integrated-epistemic-transfer.md):
+  real SQL observations, captured online documentation, paid qualification and retention controls.
+
+- [120 AEOD standalone engineering check](120-aeod-standalone-engineering-check.md):
+  executable checks of discoverymath revision 2, output interpretation and remaining gaps.
+
+- [117 Live cyber breadth assessment](117-live-cyber-breadth-assessment.md)
+- [118 Research drivers and discovery starting points](118-research-drivers-and-discovery-start.md)
+- [119 Integrated developmental inquiry](119-integrated-developmental-inquiry-research.md):
+  philosophy, psychology, game theory and AI; mixed evidence and multi-node workflows.
+
+## Archive policy and implementation follow-up
+
+Current implementation follow-up:
+[115 Procedural specialization and bounded concurrent learning](115-procedural-specialization-and-concurrency.md)
+and [ADR 0010](../adr/0010-procedural-cyber-and-training-waves.md).
 
 Superseded docs move to `docs/archive/YYYY-MM-DD-<reason>/` and
 STATUS is updated in the same change. Superseded architecture inputs

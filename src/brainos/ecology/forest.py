@@ -4,11 +4,16 @@ Cells train on residual targets: the active in-edges explain part of
 the label, the cell learns the rest. y_j = f(x) + SUM w*m. Nobody
 imitates weights.
 
-EXECUTION MODEL: this is a synchronous experimental training harness,
-not the asynchronous runtime. run_cycle() drives training directly;
+EXECUTION MODEL: this is a cycle-driven training harness, not the
+asynchronous runtime. run_cycle() drives training directly;
 it never touches Scheduler, and no result here establishes anything
 about asynchronous execution benefits. Scheduler findings come only
 from Scheduler-driven runs (see tests/test_1br.py).
+
+Sequential training is the experimental default. Live adapters may opt
+into bounded private-copy worker waves (training_wave.py), with frozen
+peer messages and owner-only settlement. This remains a cycle barrier,
+not Scheduler-driven neural learning or a CPU speedup claim.
 
 Per block, phase 1 reserves budget FIRST, then freezes both endpoints
 and trains each proposed edge's (a, b, w); promotion needs the 1B-R
@@ -78,6 +83,9 @@ class Forest:
                             budget=measure_bid)
         self.measure_bid = measure_bid
         self.principal = principal
+        # Experimental/frozen callers retain sequential semantics. Live
+        # adapters explicitly opt into bounded private-copy training waves.
+        self.training_workers = 1
         self.arm = arm
         self.epochs = epochs_per_slot
         self.lr = lr
@@ -691,8 +699,26 @@ class Forest:
         """
         self.comm_spent_cycle = 0
         self.evidence_spent_cycle = 0
-        self.phase1(train, probe)
         picked = self._pick() if trainees is None else list(trainees)
+        if len(picked) != len(set(picked)) or any(nid not in self.by_id for nid in picked):
+            raise ValueError("unique live trainees required")
+        if type(self.training_workers) is not int or not 1 <= self.training_workers <= 32:
+            raise ValueError("training_workers must be an integer in 1..32")
+        self.phase1(train, probe)
+        if self.training_workers > 1:
+            from .training_wave import train_wave
+            for start in range(0, len(picked), self.training_workers):
+                for nid, delta, ran in train_wave(
+                        self, picked[start:start + self.training_workers], train, probe):
+                    if ran:
+                        self._record_training(nid, delta, train, probe, regime)
+        else:
+            self._train_sequential(picked, train, probe, regime)
+        if self.growth:
+            self.consider_growth(train, probe)
+        self.cycle += 1
+
+    def _train_sequential(self, picked, train, probe, regime):
         for nid in picked:
             net = self.by_id[nid]
             # One slot = one commit. The slot's hold-refusal paths
@@ -705,17 +731,18 @@ class Forest:
                 delta, _, ran = self._train_slot(net, train, probe)
             if not ran:
                 continue  # refused work touches no allocation state
-            flops = self.epochs * len(train) * net.n_params()
-            inst = delta / max(1, flops)
-            self.rho[nid] = 0.7 * self.rho[nid] + 0.3 * inst
-            self.gains.observe(nid, delta, flops)
-            self.probe[nid] = self._eval_consult(net, probe)
-            self.regime_probe.setdefault(regime, {})[nid] = self.probe[nid]
-            self.last_trained[nid] = self.cycle
-            self.slot_counts[nid] += 1
-        if self.growth:
-            self.consider_growth(train, probe)
-        self.cycle += 1
+            self._record_training(nid, delta, train, probe, regime)
+
+    def _record_training(self, nid, delta, train, probe, regime):
+        net = self.by_id[nid]
+        flops = self.epochs * len(train) * net.n_params()
+        inst = delta / max(1, flops)
+        self.rho[nid] = 0.7 * self.rho[nid] + 0.3 * inst
+        self.gains.observe(nid, delta, flops)
+        self.probe[nid] = self._eval_consult(net, probe)
+        self.regime_probe.setdefault(regime, {})[nid] = self.probe[nid]
+        self.last_trained[nid] = self.cycle
+        self.slot_counts[nid] += 1
 
     def consider_growth(self, train, probe):
         """Evidence-gated capacity growth with a matched train-only

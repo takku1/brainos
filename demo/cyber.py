@@ -9,7 +9,7 @@ detection error). Nothing is presented as a real-world detection
 claim; this is a simulated estate for exercising BrainOS.
 
 Mapping (demo interpretation, stated in the UI):
-  cells        -> sensors / defender agents (role per index)
+  cells        -> sensors / defender agents (identity from measured evidence)
   regimes      -> attack campaigns (cyber_env.INTEL)
   probe MSE    -> detection error (lower = sensor sees clearly)
   deliveries   -> intel sharing between sensors
@@ -40,8 +40,6 @@ THREAT_LEVELS = ("low", "guarded", "elevated", "high", "critical")
 # state is "blank — no identity formed yet".
 SIGNAL_FAMILIES = ("auth anomaly", "traffic spike",
                    "file entropy", "lateral movement")
-FOCUS_PAIRS = ((0, 1, "identity/network-leaning"),
-               (2, 3, "endpoint/data-leaning"))
 
 
 def formed_identity(net, competence=None):
@@ -52,11 +50,14 @@ def formed_identity(net, competence=None):
     gains = net.get("gains") or []
     focus_spread = (max(gains) - min(gains)) if len(gains) >= 2 else 0.0
     focus = None
-    if len(gains) == 4 and focus_spread > 0.05:
-        pair = max(FOCUS_PAIRS, key=lambda p: gains[p[0]] + gains[p[1]])
-        focus = {"family": pair[2],
-                 "dominant_signal": SIGNAL_FAMILIES[
-                     max(range(4), key=lambda k: gains[k])],
+    if len(gains) >= 2 and focus_spread > 0.05:
+        signals = [k for k, g in enumerate(gains)
+                   if g >= min(gains) + .5 * focus_spread]
+        def label(k):
+            return SIGNAL_FAMILIES[k] if k < len(SIGNAL_FAMILIES) else "signal %d" % k
+        focus = {"family": "attention: " + ", ".join(label(k) for k in signals),
+                 "signals": signals,
+                 "dominant_signal": label(max(range(len(gains)), key=lambda k: gains[k])),
                  "gains": [round(g, 3) for g in gains],
                  "spread": round(focus_spread, 3)}
     per = {r: v for r, v in ((competence or {}).get(net.get("id"))
@@ -64,7 +65,7 @@ def formed_identity(net, competence=None):
     best = min(per, key=per.get) if per else None
     worst = max(per, key=per.get) if per else None
     formed = focus is not None or (best is not None and worst is not None
-                                   and best != worst)
+                                   and per[worst] - per[best] > 1e-6)
     return {"state": "formed" if formed else "blank",
             "focus": focus, "best_campaign": best,
             "worst_campaign": worst,
@@ -95,7 +96,7 @@ def soc_block(snap):
     if not snap or snap.get("env") != "cyber":
         return None
     regime = snap.get("regime") or "baseline"
-    intel = INTEL.get(regime, INTEL["baseline"])
+    intel = snap.get("scenario_intel") or INTEL.get(regime, INTEL["baseline"])
     metrics = snap.get("metrics") or {}
     det = detection_score(metrics.get("avg_mse"))
     severity = intel["severity"]  # 1..5 scenario pressure
@@ -179,19 +180,29 @@ def soc_block(snap):
             "held-probe outcomes, never simulator labels during inference."
             % severity),
         "blind_spots": [
-            c for c in INTEL
+            c for c in snap.get("schedule", INTEL)
             if all(((competence.get(n.get("id")) or {}).get(c) is None)
                    for n in (snap.get("nets") or []))
         ],
     }
+    if snap.get("procedural"):
+        estate["assets"] = [
+            {"id": "channel-%d" % i, "service": label,
+             "signal": "x%d" % i, "exposed_by": (), "connector": "simulated"}
+            for i, label in enumerate(SIGNAL_FAMILIES)]
+        estate["ground_truth_note"] = (
+            "Procedural nonlinear telemetry simulator; anonymous context handles "
+            "are supplied task boundaries, not discovered threat concepts. "
+            "Latent projections and mixtures are not learner inputs.")
     return {
         "purpose": "protect the simulated estate (organisational goal)",
         "terminology": "purpose = why the SOC exists; objective = "
                        "what a sensor is working toward; actions = "
                        "what it does now; contribution = measured "
                        "value (doc 72)",
-        "scenario": "simulated estate — demo translation of measured "
-                    "probe error; not a real-world detection claim",
+        "scenario": (("procedural contexts; " if snap.get("procedural") else "")
+                     + "simulated estate - demo translation of measured "
+                     "probe error; not a real-world detection claim"),
         "regime": regime, "tactic": intel["tactic"],
         "playbook": intel["playbook"], "severity": severity,
         "threat_level": level,

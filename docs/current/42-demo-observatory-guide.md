@@ -1,5 +1,10 @@
 # Demo & Observatory Guide
 
+New measured cyber runs use procedural contexts and two private-copy
+training workers. Checkpoints retain their saved modes; **Fresh pop**
+starts the new default in a measured run. See
+[115: research, implementation, limits and migration](115-procedural-specialization-and-concurrency.md).
+
 Checkpoint shutdown and current source integration are documented in
 [92 Observatory integration audit](92-observatory-integration-audit.md).
 The live worker saves `latest` every 25 successful cycles. On Ctrl-C,

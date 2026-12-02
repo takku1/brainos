@@ -1,6 +1,8 @@
-# 0009 Proposed consolidation around existing cognitive contracts
+# 0009 Consolidation around existing cognitive contracts
 
-Date: 2026-12-02. Status: **proposed; not accepted for implementation**.
+Date: 2026-12-02. Status: **accepted as the working architectural direction**.
+The user authorized M0/M1; later work retains its explicit gates. The
+historical filename is retained for existing citations.
 
 ## Context
 
@@ -12,7 +14,7 @@ intention, attempt, binding and job. Full continuation and global
 lifecycle reconciliation remain open. The audit also reproduced two
 specific contract defects (A03/A04).
 
-## Proposed decision
+## Decision
 
 Reconcile these existing contracts incrementally as described in
 [109](../current/109-brainos3-unified-architecture.md). Retain the kernel,
@@ -20,6 +22,11 @@ Store, single Scheduler, Forest live ownership and Organization trial
 workspace. Use typed artifact references and explicit resource/outcome
 contracts; retain local policies and conditional mechanisms. Develop
 only bounded opt-in slices after prerequisite contracts and tests.
+
+Immediate implementation scope is baseline preservation and the A03/A04
+contract repairs. Execution evidence and gate closure are recorded in
+[116](../current/116-m0-m1-contract-repairs.md). M2/M3 are the next
+priorities; M4 is the next functional milestone, not an achieved result.
 
 This record supersedes no accepted ADR, does not rename package versions,
 and authorizes no running-organism or data migration. A later accepted
@@ -32,7 +39,7 @@ Continue independent integration (cheap initially, unresolved ownership
 and recovery); one central optimizer/registry (uniform but unvalidated
 and disruptive); ground-up replacement (maximum freedom, highest loss
 of validated behavior); common contracts and incremental adapters
-(recommended, with temporary integration cost).
+(chosen as the working direction, with temporary integration cost).
 
 ## Consequences and revisit conditions
 

@@ -1,6 +1,13 @@
 # 109 Proposed unified BrainOS 3 architecture
 
-Status: design proposal, 2026-12-02. Current implementation and findings:
+Mathematical/research companion:
+[122 Developmental control and inquiry](122-developmental-control-and-inquiry.md).
+Its four problem classes preserve the ownership contracts here; they do not
+introduce four software modules or replace the accepted migration gates.
+
+Status: accepted working direction, 2026-12-02; detailed schemas and
+later integration remain conditional. M0/M1 execution is recorded in
+[116](116-m0-m1-contract-repairs.md). Baseline implementation and findings:
 [107](107-brainos3-architectural-audit.md). This specifies an incremental
 target within the existing Python package, local Store, authority,
 resource ledger and Scheduler. It introduces no new service, language,

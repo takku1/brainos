@@ -144,8 +144,11 @@ class TaskLearner:
         """UCB over regime-relevant, unlocked tasks. Exploration is
         explicit (bonus shrinks with attempts); blocked-by-lock
         tasks are reported by the caller, never silently chosen."""
+        # Unclassified live contexts have no campaign-to-profession mapping.
+        # Primitive availability and observed outcomes determine exploration.
         cands = [t for t, s in TASKS.items()
-                 if regime in s["regimes"] and self.unlocked(t)]
+                 if (regime.startswith("context-") or regime in s["regimes"])
+                 and self.unlocked(t)]
         if not cands:
             cands = ["open-ticket"]
         def score(t):

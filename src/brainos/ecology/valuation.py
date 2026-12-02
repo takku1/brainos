@@ -101,6 +101,28 @@ def candidate_net(rec):
             - rec["risk"])
 
 
+def proposal_net(proposal, *, principal, epoch, versions, reference, horizon, unit, rates):
+    """Compare only matching v2 envelopes; unknown/incomparable stays None.
+
+    This is a value estimate, not permission or a resource reservation. Legacy
+    scalar candidate_net remains unchanged for frozen controls.
+    """
+    from ..kernel.contracts import Refused
+    from ..kernel.proposals import validate_proposal_v2
+    validate_proposal_v2(proposal)
+    if (proposal["principal"] != principal or proposal["context_epoch"] != epoch
+            or proposal["versions"] != versions):
+        raise Refused("stale or unauthorized proposal applicability")
+    val = proposal["valuation"]
+    if (proposal["reference"] != reference or val["horizon"] != horizon or val["unit"] != unit
+            or val["rates"] != rates
+            or val["status"] != "known"):
+        return None
+    cost = sum(val["rates"][k] * amount for field in ("resources", "future_resources")
+               for k, amount in proposal[field].items())
+    return val["benefit"] - val["risk"] - cost
+
+
 class ThompsonSunlight:
     """Beta-Bernoulli sunlight allocator over cell marginal values.
 

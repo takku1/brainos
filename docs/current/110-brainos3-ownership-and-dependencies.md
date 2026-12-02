@@ -37,6 +37,13 @@ individual data owners retain their validation and mutation boundaries.
 
 ## Complete source inventory by ownership group
 
+Follow-up implementation: [121](121-migration-phase-execution.md) adds
+`app/continuation.py` as a composition adapter over the existing Store and
+owners, and `kernel/artifacts.py` as typed reference validation. Existing
+Proposal/valuation and Activities/governed-job APIs gain opt-in contracts.
+The inventory below remains the 63-file audited baseline, not a fresh census
+of later work. No additional neural, budget or evidence ledger is introduced.
+
 All paths below are under `src/`; counts include `__init__.py`.
 This covers all 63 source Python files, not a claim that every line was
 manually reviewed. Exact symbols/imports were captured by AST in

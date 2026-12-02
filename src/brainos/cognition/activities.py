@@ -262,7 +262,8 @@ class Activities:
             try:
                 governed_job(self.runtime, key, target=cell.id, operation=j["operation"],
                              cap=j["cost"], inputs=dict(job=j, version=version),
-                             do=compute, commit=commit, deadline=j["deadline"])
+                             do=compute, commit=commit, deadline=j["deadline"],
+                             checkpoint=getattr(self.runtime, "job_checkpoint", None))
                 self.attach(cell.id)
             except Exception as exc:
                 with self.store.transaction():
@@ -283,7 +284,8 @@ class Activities:
                 admitted = self.store.db.execute(
                     "SELECT 1 FROM records WHERE kind='governed-job' AND id=?", (j["id"],)).fetchone()
                 if admitted and self.store.get("governed-job", j["id"])["status"] == "running":
-                    saved = reconcile_job(self.runtime, j["id"])
+                    saved = reconcile_job(self.runtime, j["id"],
+                                          checkpoint=getattr(self.runtime, "job_checkpoint", None))
                     j.update(status=saved["status"], reason=saved.get("error"))
                     self._put("job", j)
             self._refresh()

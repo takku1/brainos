@@ -33,6 +33,8 @@ Proposals are records of the shared candidate contract
 cost) are supplied by the caller per operation class, so unlike
 classes are never silently compared as if identically measured.
 """
+import math
+
 from ..ecology.valuation import candidate, candidate_net, candidate_unknown
 from ..kernel.proposals import knapsack_reference
 
@@ -213,30 +215,34 @@ class Regulator:
         key, maximizing total net value with total cost_now <= budget.
         Only known-positive candidates compete; growth still needs
         per-key persistence. Uses the exact reference selector
-        (kernel.proposals.knapsack_reference) over one item per
-        (key, candidate) and resolves the one-per-key constraint by
-        keeping, per key, the best candidate the knapsack admitted.
+        (kernel.proposals.knapsack_reference) over ALL eligible
+        (key, candidate) alternatives, with conflict keys as mutually
+        exclusive groups inside the feasible-set search.
         Greedy per-key choice can overspend or miss complementary
         sets; this is the small-n exact reference.
         Returns ({key: candidate}, total_net)."""
         items, index = [], {}
         for key, cands in sorted(cands_by_key.items()):
             growth_ok = self.streak.get(key, 0) >= self.persist
-            best = None
             for r in cands:
-                if candidate_unknown(r) or candidate_net(r) <= 0:
+                if candidate_unknown(r):
+                    continue
+                cost = r["cost_now"]
+                if (isinstance(cost, bool) or not isinstance(cost, (int, float))
+                        or not math.isfinite(cost) or cost < 0):
+                    raise ValueError("finite nonnegative candidate cost required")
+                value = candidate_net(r)
+                if not math.isfinite(value):
+                    raise ValueError("finite candidate net value required")
+                if value <= 0:
                     continue
                 if r["operation"] in GROWTH_OPS and not growth_ok:
                     continue
-                if best is None or (candidate_net(r), -r["cost_now"]) > (
-                        candidate_net(best), -best["cost_now"]):
-                    best = r
-            if best is not None:
-                iid = "%s|%s" % (key, best["operation"])
-                index[iid] = (key, best)
-                items.append({"id": iid, "value": candidate_net(best),
-                              "cost": int(round(best["cost_now"]))})
-        chosen, total = knapsack_reference(items, budget)
+                iid = len(index)  # opaque indices cannot collide with caller names
+                index[iid] = (key, r)
+                items.append({"id": iid, "value": value, "cost": cost,
+                              "conflict": key})
+        chosen, total = knapsack_reference(items, budget, group="conflict")
         picks = {index[i][0]: index[i][1] for i in chosen}
         for key, r in picks.items():
             self.history.append((key, r["operation"], "joint selection"))

@@ -27,8 +27,10 @@ research program.
 Start with the [current architecture](docs/current/01-architecture.md)
 and [STATUS](docs/STATUS.md). The
 [BrainOS 3 architectural study](docs/current/107-brainos3-architectural-audit.md)
-contains the proposed consolidation, ownership map, migration plan and
-lifetime benchmark. It is a design study, not a shipped rewrite.
+contains the accepted working direction, ownership map, migration plan and
+lifetime benchmark. [Incremental execution](docs/current/121-migration-phase-execution.md)
+records opt-in recovery/contracts and a cognitive engineering pilot; later
+scientific and live-integration gates remain open.
 Use the [documentation index](docs/current/00-index.md) for research and
 historical evidence; superseded architecture inputs are in the archive.
 

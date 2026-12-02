@@ -1,9 +1,10 @@
 # 114 BrainOS 3 consolidation decision criteria
 
-Status: acceptance proposal, 2026-12-02. The architectural study is
-complete when its requested artifacts are grounded and linked. The
-architecture is not accepted or implemented merely because the study
-exists. [107](107-brainos3-architectural-audit.md) records current findings;
+Status: working direction accepted, 2026-12-02; detailed adoption gates
+remain conditional. The user authorized M0/M1 after the study; their
+evidence is in [116](116-m0-m1-contract-repairs.md). Architecture direction
+acceptance does not establish implementation or scientific efficacy.
+[107](107-brainos3-architectural-audit.md) records baseline findings;
 [111](111-brainos3-migration-plan.md) sequences proposed work.
 
 ## Separate the decisions
@@ -11,8 +12,8 @@ exists. [107](107-brainos3-architectural-audit.md) records current findings;
 | Decision | Criterion | Current disposition |
 | --- | --- | --- |
 | Is a reconciliation study justified? | Real overlap or incompatible ownership/execution contracts, supported by code and evidence | Yes: A01-A09 and the research constraints justify a bounded study |
-| Should the trusted kernel be replaced? | Demonstrated inability to meet requirements with bounded repair, and a tested superior replacement | No such evidence; retain kernel, repair A03 and recovery boundaries |
-| Should existing candidate and activity contracts be reused? | They cover the needed concepts with explicit extension gaps | Yes as a design direction; A04 and schema/competence differences must be resolved |
+| Should the trusted kernel be replaced? | Demonstrated inability to meet requirements with bounded repair, and a tested superior replacement | No such evidence; retain kernel. M1 repairs are in doc 116; recovery boundaries remain open. |
+| Should existing candidate and activity contracts be reused? | They cover the needed concepts with explicit extension gaps | Accepted as working direction; M1 repairs A04, while schema/competence differences remain conditional. |
 | Should a common cognitive policy become the live default? | Engineering eligibility plus useful independent outcome at matched cost, with reversible migration | Not yet; development/acquisition/research remain partially connected |
 | Should every mechanism be mandatory? | Each mandatory mechanism has demonstrated marginal value and no adequate cheaper alternative under its applicable conditions | No; latent transfer, Goal-0, Spiral and many catalogue policies remain conditional |
 | Is "cumulative intelligence" established? | Lifetime purpose and retained-intelligence gates both pass against strong controls | No integrated lifetime result exists |
@@ -79,6 +80,9 @@ retain the baseline and publish the result; the research hypothesis
 survives without mandatory architecture expansion.
 
 Reopen an architectural choice only when its assumptions change or a
-named gate produces discriminating evidence. ADR 0009 remains proposed
-until a design decision is explicitly accepted. Acceptance of a study
-does not waive implementation, safety, scientific or migration gates.
+named gate produces discriminating evidence. ADR 0009 is accepted as
+the working direction with immediate M0/M1 authorization. That decision
+does not waive later implementation, safety, scientific or migration gates.
+
+The two M1 contract defects have an execution report; historical audit
+findings remain intact rather than being retrospectively rewritten.

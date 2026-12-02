@@ -1,10 +1,20 @@
 # 111 BrainOS 3 staged migration plan
 
-Status: proposed work packages, 2026-12-02. This is a study deliverable,
-not implementation dispatch or permission to change the live organism.
+Status: working direction accepted, 2026-12-02; bounded phase work proceeding.
+[116](116-m0-m1-contract-repairs.md) records their execution. Later
+packages retain the prerequisites below; this is not permission to
+replace or migrate the existing live organism.
+M0 preservation and the M1 repairs have now passed their isolated checks;
+doc 116 records the exact source scope and concurrent-worktree limit.
 Current owners and accepted decisions remain in force. Dependencies
 below are engineering/research prerequisites, not a hard-coded
 developmental hierarchy inside the organism.
+
+Execution update: [121](121-migration-phase-execution.md) records the subsequent
+instruction to proceed through this sequence, the M2/M3 opt-in mechanics,
+isolated M4 pilot and remaining gates through M8. The table below retains the
+original package contracts; its conditional labels are prerequisites, not a
+claim that implemented test profiles qualify every live path.
 
 ## Preservation contract
 
@@ -24,9 +34,9 @@ and measured-development paths available as defined controls.
 
 ## Work packages
 
-Owners are implementation responsibility roles. No agent or person has
-been assigned, and no implementation files have been changed by this
-study. "Defined" means bounded enough to prepare the change when
+Owners below are implementation responsibility roles. M0/M1 were
+executed inline after the study's acceptance; the remaining entries
+describe their original planned scope. "Defined" means bounded enough to prepare the change when
 authorized; "conditional" names a missing contract or preceding gate.
 
 | Package | Outcome and owner | Prerequisites | Intended write scope | Deciding checks and reversal |

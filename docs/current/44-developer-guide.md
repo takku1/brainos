@@ -50,6 +50,15 @@ history (1B → 1B-R repair) is the worked example of why.
 
 ## Changing existing code
 
+For an implementation baseline, start from a clean tracked checkout and
+run `tools/preserve_baseline.py --out results/<unique-baseline-name>`.
+Optional `--live-db demo/.observatory/live.db` and
+`--checkpoint demo/.observatory/checkpoints/latest.json` capture a SQLite
+online backup and an independent checkpoint. The output path must be new
+and under `results/`. This preserves evidence; it does not certify a
+whole-organism checkpoint cut. M0/M1 usage and limits are in
+[116](116-m0-m1-contract-repairs.md).
+
 - Kernel changes need a conservation/authority test that fails
   without them. Ecology changes need a gate or control that could
   have produced a negative verdict.
@@ -61,6 +70,27 @@ history (1B → 1B-R repair) is the worked example of why.
   STATUS — 16.86 s → 2.69 s with Intent-0 evidence bit-identical).
 - Store hygiene: reclaim is explicit-only; journal rows are
   append-only. Do not add inline deletion anywhere.
+
+## Opt-in continuation and compatibility work
+
+[121](121-migration-phase-execution.md) records the qualified profiles and
+remaining migration gates. Use `app.continuation.Continuation` only with an
+explicit single-writer owner set, controlled clock and trusted restore
+factories. Register environment and policy state alongside execution/population
+state. Capture to a new directory and restore a verified copied database using
+its existing budget identity. Legacy Observatory JSON remains an import path.
+
+`metadata_transition` is for reversible bookkeeping, not computation. Paid
+Activities use the explicit `bind_jobs()` checkpoint hook with durable competence
+snapshots. Interrupted attempts settle once as unknown and must not be replayed
+automatically. Add crash probes whenever an owner joins that boundary.
+
+Use Proposal schema 2 explicitly for new compatibility consumers; preserve
+legacy callers. Artifact producer completion is not independent scientific
+qualification. Typed payload owners retain their validity and retention rules.
+Focused checks are `tests.test_continuation`, `tests.test_compatibility_contracts`
+and `tests.test_cognitive_slice`; the last is an engineering pilot, not a
+qualification benchmark.
 
 ## Documentation lifecycle
 

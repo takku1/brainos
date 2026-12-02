@@ -16,14 +16,36 @@ mentored fission) is the active framework: D0 passed, D1 partial
 
 ## Active Focus
 
-- **Architectural reconciliation study completed; design proposed.** [Current implemented design](current/01-architecture.md)
+- **Epistemic theory and AEOD mathematics consolidated.**
+  [122](current/122-developmental-control-and-inquiry.md) combines causal
+  identification and constrained control with instrumental and organizational
+  development. It clarifies probe value, common-policy robust continuation,
+  model-set inconsistency and deterministic authority. Prior drafts are
+  archived; engineering evidence in 120/121 retains its original limits.
+  This is proposed research, not a new implementation or validation result.
+
+- **Procedural cyber exposure and bounded training waves implemented.**
+  New measured cyber populations generate anonymous contexts instead of
+  rotating the fixed campaign catalog; observed attention is not restricted
+  to two pairs. Private-copy learning overlaps in bounded worker waves while
+  governance remains owner-controlled. Old checkpoints and comparison fixtures
+  preserve their semantics. [115](current/115-procedural-specialization-and-concurrency.md)
+  records research, contracts, checks and remaining discovery limitations.
+  This is an engineering change, not new evidence of emergent intelligence.
+
+- **Incremental consolidation executing; later phases gated.** [Current implemented design](current/01-architecture.md)
   is the architecture entry point. [Docs 107-114](current/107-brainos3-architectural-audit.md)
   provide the audit, research traceability, proposed unified design,
   ownership map, staged migration, mechanism disposition, draft lifetime
   benchmark and acceptance criteria. [ADR 0009](adr/0009-proposed-cognitive-economy-consolidation.md)
-  is proposed, not accepted. The study confirms two additional contract
-  defects (callable failure-cost settlement and joint feasible-alternative
-  selection); source implementations are unchanged and repairs remain open.
+  records the accepted working direction. [M0/M1 execution](current/116-m0-m1-contract-repairs.md)
+  preserves the baseline and repairs callable failure-cost settlement and
+  joint feasible-alternative selection. [Phase execution](current/121-migration-phase-execution.md)
+  adds opt-in common-cut recovery and population transitions, versioned
+  candidate/artifact contracts and an isolated paid cognitive slice. The slice
+  changes actual competence and actions, but matches the raw tabular control
+  rather than outperforming it. Whole-Observatory continuation and global
+  lifecycle qualification remain open; no live migration is authorized.
   Historical architecture material is [archived](archive/2026-12-02-architecture-reconciliation/README.md).
   Scientific evidence, frozen protocols and accepted ADRs are preserved.
 - **Live demo on src (ADR 0008).** Cyber runs develop through

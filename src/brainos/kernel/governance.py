@@ -65,7 +65,10 @@ def governed(store, budgets, authority, principal, budget_id, *,
       (e.g. {"flops": n, "ticks": m}); an int means flops.
     cost: units actually charged; an int/dict, or a callable taking
       the result (each unit must be <= cap). Defaults to cap.
-    fail_cost: units charged if `do()` raises (None: release all).
+    fail_cost: units charged if `do()` raises (None: release all), or
+      a callable taking the ORIGINAL EXCEPTION and returning units.
+      If failure pricing itself fails, charge the reserved cap
+      conservatively and preserve the original exception with a note.
       New code SHOULD pass an explicit fail_cost: attempted work is
       expenditure (Rev2 Section 16).
     journal: (event_kind, fields) or a callable(result, actual) ->
@@ -81,20 +84,29 @@ def governed(store, budgets, authority, principal, budget_id, *,
         hold = budgets.hold(budget_id, principal, dict(cap_units))
     try:
         result = do()
-    except BaseException:
+    except BaseException as exc:
         if hold is not None:
-            if fail_cost:
-                fail_units = _as_units(
-                    fail_cost(result) if callable(fail_cost) else fail_cost)
-                capped = {k: max(0, min(cap_units.get(k, 0), v))
-                          for k, v in fail_units.items()
-                          if k in cap_units}
-                try:
-                    if _dominates(capped) > 0:
-                        budgets.charge(hold, capped)
-                except Refused:
-                    pass
-            _release(budgets, hold)
+            try:
+                if fail_cost is not None:
+                    try:
+                        fail_units = _as_units(
+                            fail_cost(exc) if callable(fail_cost) else fail_cost)
+                        capped = {k: max(0, min(cap_units.get(k, 0), v))
+                                  for k, v in fail_units.items()
+                                  if k in cap_units}
+                    except BaseException as pricing_error:  # noqa: BLE001
+                        # Work was attempted but its consumption is unknown.
+                        # Never make a broken meter turn that work into a refund.
+                        capped = cap_units
+                        exc.add_note(f"Failure pricing raised {type(pricing_error).__name__}; "
+                                     "reserved cap charged")
+                    try:
+                        if _dominates(capped) > 0:
+                            budgets.charge(hold, capped)
+                    except Refused:
+                        pass
+            finally:
+                _release(budgets, hold)
         raise
     raw = cost(result) if callable(cost) else (cap if cost is None
                                                 else cost)
@@ -128,7 +140,7 @@ def governed(store, budgets, authority, principal, budget_id, *,
 
 
 def governed_job(runtime, key, *, target, operation, cap, inputs, do,
-                 commit, deadline=None):
+                 commit, deadline=None, checkpoint=None):
     """Durable staged job, with one terminal receipt per scoped input key.
 
     Unlike legacy governed(), admission is committed before invoking do().
@@ -161,6 +173,8 @@ def governed_job(runtime, key, *, target, operation, cap, inputs, do,
                      principal=runtime.principal, budget=runtime.budget_id)
         store.put("governed-job", key, saved)
         store.event("job-admitted", job=key, hold=hold, target=target)
+        if checkpoint is not None:
+            checkpoint()
     try:
         result = do()
         # Refuse unserializable results before any staged promotion.
@@ -177,6 +191,8 @@ def governed_job(runtime, key, *, target, operation, cap, inputs, do,
             saved.update(status="completed", result=result)
             store.put("governed-job", key, saved)
             store.event("job-completed", job=key, charged=cap)
+            if checkpoint is not None:
+                checkpoint()
         return result
     except Exception as exc:
         with store.transaction():
@@ -186,10 +202,12 @@ def governed_job(runtime, key, *, target, operation, cap, inputs, do,
                 current.update(status="failed", error=str(exc))
                 store.put("governed-job", key, current)
                 store.event("job-failed", job=key, charged=cap, error=str(exc))
+                if checkpoint is not None:
+                    checkpoint()
         raise
 
 
-def reconcile_job(runtime, key):
+def reconcile_job(runtime, key, *, checkpoint=None):
     """Record crash uncertainty without invoking an unknown effect again."""
     with runtime.store.transaction():
         saved = runtime.store.get("governed-job", key)
@@ -200,4 +218,6 @@ def reconcile_job(runtime, key):
             saved.update(status="unknown", error="interrupted attempt; no automatic retry")
             runtime.store.put("governed-job", key, saved)
             runtime.store.event("job-unknown", job=key, charged=saved["cap"])
+            if checkpoint is not None:
+                checkpoint()
         return saved
