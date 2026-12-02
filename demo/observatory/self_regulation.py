@@ -72,6 +72,7 @@ class OrganismRegulator:
             "last_diag": self.last_diag,
             "last_conditions": self.last_conditions,
             "control_cycle": self.cycle_gate.last_cycle,
+            "regulator": self.regulator.state(),
         }
 
     def restore_state(self, data):
@@ -90,6 +91,8 @@ class OrganismRegulator:
             # Legacy counters counted render calls, not certified cycles.
             self.streaks = {}
         self.last_diag = data.get("last_diag")
+        if "regulator" in data:
+            self.regulator.restore(data["regulator"])
 
     def effective_comm_share(self, operator_share):
         if operator_share is None:

@@ -198,11 +198,31 @@ class Regulator:
     (or 'alternative-approach') windows for the same key.
     """
 
+    HISTORY_KEEP = 256   # decisions kept for readouts; nothing reads further back
+
     def __init__(self, persist=3, trial_budget_frac=0.1):
         self.persist = persist
         self.trial_budget_frac = trial_budget_frac
         self.streak = {}
         self.history = []
+
+    def _note(self, entry):
+        self.history.append(entry)
+        del self.history[:-self.HISTORY_KEEP]
+
+    def state(self):
+        """What future selections depend on (per-key persistence) plus
+        recent decisions, JSON-safe for checkpoints."""
+        return {"streak": dict(self.streak),
+                "history": [list(h) for h in self.history]}
+
+    def restore(self, state):
+        """Resume from state(): a restored organism keeps its growth
+        persistence instead of re-earning it from zero."""
+        state = state or {}
+        self.streak = {k: int(v) for k, v in (state.get("streak") or {}).items()}
+        self.history = [tuple(h) for h in state.get("history") or []]
+        del self.history[:-self.HISTORY_KEEP]
 
     def observe(self, key, diag):
         growthy = diag["diagnosis"] in ("unresolved", "alternative-approach")
@@ -245,7 +265,7 @@ class Regulator:
         chosen, total = knapsack_reference(items, budget, group="conflict")
         picks = {index[i][0]: index[i][1] for i in chosen}
         for key, r in picks.items():
-            self.history.append((key, r["operation"], "joint selection"))
+            self._note((key, r["operation"], "joint selection"))
         return picks, total
 
     def select(self, key, cands, available):
@@ -268,20 +288,20 @@ class Regulator:
                       "cheaper alternative on net value"
                       if best["operation"] in GROWTH_OPS
                       else "highest positive net value")
-            self.history.append((key, best["operation"], reason))
+            self._note((key, best["operation"], reason))
             return best, reason
         blocked = [r for r in positive if r["operation"] in GROWTH_OPS]
         if blocked and not growth_ok:
             reason = ("growth pays but disagreement not yet persistent "
                       "(%d/%d)" % (self.streak.get(key, 0), self.persist))
-            self.history.append((key, None, reason))
+            self._note((key, None, reason))
             return None, reason
         trial = [r for r in sorted(unknown, key=cost)
                  if r["operation"] not in GROWTH_OPS
                  and r["cost_now"] <= self.trial_budget_frac * available]
         if trial:
-            self.history.append((key, trial[0]["operation"],
+            self._note((key, trial[0]["operation"],
                                  "unknown value: bounded trial"))
             return trial[0], "unknown value: bounded trial"
-        self.history.append((key, None, "nothing worth its cost"))
+        self._note((key, None, "nothing worth its cost"))
         return None, "nothing worth its cost: conserve"

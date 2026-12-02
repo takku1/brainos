@@ -89,6 +89,18 @@ class PersistenceMixin:
                 "regime_probe": f.regime_probe,
                 "regime_counts": f._regime_counts,
                 "stale": f._stale,
+                # Continuation owners (doc 121 package 1): without these a
+                # restored run re-probes every cell, re-queues candidate
+                # edges and forgets recent spend, so it diverges from the
+                # uninterrupted run on its first cycle.
+                "net_order": [n.id for n in f.nets],
+                "edge_discovery": list(f._discovery),
+                "edge_retired": sorted(f._retired),
+                "probe_cache": [[r, nid, sig, age] for (r, nid), (sig, age)
+                                in self._probe_sig.items()],
+                "recent_cell_spend": self.recent_cell_spend,
+                "lift": self.lift,
+                "net_status": self.net_status,
                 "gains": {"total_gain": f.gains.total_gain,
                           "total_cost": f.gains.total_cost,
                           "samples": f.gains.samples},
@@ -288,6 +300,7 @@ class PersistenceMixin:
                          for k, v in data["slot_counts"].items()}
         f.probe = {k: _num(v, float("inf"))
                    for k, v in data["probe"].items()}
+        self._restore_continuation_owners(f, data)
         f.cycle = _int(data.get("cycle", 0))
         if hasattr(f.seasons, "regime_at"):
             f.seasons.regime_at(max(0, f.cycle - 1))
@@ -352,6 +365,38 @@ class PersistenceMixin:
             sync_runtime(self.runtime, f, statuses=self.net_status)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
+
+    def _restore_continuation_owners(self, f, data):
+        """Restore state that only shapes future cycles. Checkpoints from
+        before these keys existed keep the old rebuild-from-structure
+        behaviour."""
+        live = set(f.by_id)
+        order = [nid for nid in data.get("net_order") or [] if nid in live]
+        if order and set(order) == live:
+            # Population order drives training picks and iteration; the
+            # rebuild above re-adds cells in id order, not birth order.
+            f.nets[:] = [f.by_id[nid] for nid in order]
+        if "edge_discovery" in data:
+            f._discovery[:] = [
+                eid for eid in data["edge_discovery"] or []
+                if eid not in f.edges
+                and set(eid[1:].split("->")) <= live]
+        if "edge_retired" in data:
+            f._retired |= set(data["edge_retired"] or [])
+        if "probe_cache" in data:
+            self._probe_sig = {
+                (r, nid): ((_int(sig[0]), tuple(tuple(x) for x in sig[1])),
+                           _int(age))
+                for r, nid, sig, age in data["probe_cache"] or []
+                if nid in live}
+        if "recent_cell_spend" in data:
+            self.recent_cell_spend = [
+                {k: _int(v) for k, v in d.items()}
+                for d in data["recent_cell_spend"] or []]
+        if "lift" in data:
+            self.lift = {k: _num(v) for k, v in (data["lift"] or {}).items()}
+        if "net_status" in data:
+            self.net_status = dict(data["net_status"] or {})
 
     def _quarantine(self, f, data):
         """Repair entities whose restored weights are non-finite.

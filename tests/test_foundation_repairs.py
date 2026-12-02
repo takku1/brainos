@@ -234,11 +234,39 @@ class ObservatoryContinuityTest(unittest.TestCase):
         self.assertEqual(self.e.treasury.retire_orphans(), 0)
         self.e.step_one()                       # engine still spends
 
+    def test_restore_keeps_population_order(self):
+        from brainos.ecology.nets import TinyNet
+        f = self.e.forest
+        for cid in ("n9", "n10"):        # id order differs from birth order
+            f.add_net(TinyNet(cid, f.nets[0].n_in, self.e.hidden, 1000 + len(f.nets)))
+        order = [n.id for n in f.nets]
+        self.e._save_checkpoint("t")
+        self.e._restore_checkpoint("t")
+        self.assertEqual([n.id for n in self.e.forest.nets], order)
+
     def test_old_checkpoint_clock_is_monotonic(self):
         restored = self.O.Engine._restored_clock
         self.assertEqual(restored({"cycle": 17000}), 17001.0)
         self.assertEqual(restored({"cycle": 10, "rt_clock": 500.0}), 500.0)
         self.assertEqual(restored({"cycle": 10, "rt_clock": 3.0}), 11.0)
+
+
+class RegulatorStateTest(unittest.TestCase):
+    def test_streak_survives_restore_and_history_is_bounded(self):
+        from brainos.cognition.regulation import Regulator
+        reg = Regulator(persist=3)
+        for _ in range(2):
+            reg.observe("population", {"diagnosis": "unresolved"})
+        for i in range(Regulator.HISTORY_KEEP + 50):
+            reg._note(("population", None, str(i)))
+        self.assertEqual(len(reg.history), Regulator.HISTORY_KEEP)
+        import json
+        again = Regulator(persist=3)
+        again.restore(json.loads(json.dumps(reg.state())))
+        self.assertEqual(again.streak, {"population": 2})
+        self.assertEqual(again.history, reg.history)
+        again.observe("population", {"diagnosis": "unresolved"})
+        self.assertEqual(again.streak["population"], 3)   # growth now eligible
 
 
 class RecentSenderTest(unittest.TestCase):

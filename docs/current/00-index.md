@@ -61,6 +61,7 @@ findings, exact reproductions, the measured refactor and open gates.
 | [114](114-brainos3-decision-criteria.md) | Consolidation acceptance and stop criteria | Proposed |
 | [116](116-m0-m1-contract-repairs.md) | Baseline preservation and A03/A04 repairs | M0/M1 authorized; isolated execution evidence |
 | [121](121-migration-phase-execution.md) | Recovery, compatibility, cognitive pilot and phase gates | Opt-in mechanics; raw superiority not demonstrated |
+| [123](123-engine-foundation-refactor.md) | Engine state ownership, continuation owners and cost | Engineering; parity-preserving; arbitrary interruption open |
 
 The remaining track tables are the historical research catalog. They
 preserve evidence and protocol IDs, not competing current architectures.

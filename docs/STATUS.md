@@ -16,6 +16,14 @@ mentored fission) is the active framework: D0 passed, D1 partial
 
 ## Active Focus
 
+- **Engine foundation refactor (branch `refactor/engine`, not merged).**
+  [123](current/123-engine-foundation-refactor.md): decisions read the
+  committed cycle record instead of the operator snapshot. Budgets keep one
+  identity, orphaned pools are retired, and clock, budgets and caches survive
+  restore. Clean-cut continuation now matches an uninterrupted run cycle for
+  cycle. On a copy of the live store a cycle went from 1.7 s to 75 ms and a
+  restore from 33 s to 0.5 s. The parity fingerprint is unchanged.
+  Arbitrary-interruption recovery remains open.
 - **Epistemic theory and AEOD mathematics consolidated.**
   [122](current/122-developmental-control-and-inquiry.md) combines causal
   identification and constrained control with instrumental and organizational
@@ -92,6 +100,12 @@ seeds and protocols.
 
 ## Key Decisions
 
+- Store open verifies the journal incrementally from the last verified tip;
+  `Store.verify()` stays a full check on demand (operator-accepted trade-off,
+  doc 123). Abandoned budget pools are retired (`Budgets.retire`), never
+  deleted, so lifetime accounting is preserved.
+- Observatory decisions (statuses, regulation, population cap) read only the
+  committed cycle record; presentation is built for viewers (doc 110, 123).
 - One design, not parallel systems; every effectful operation goes
   through `kernel/governance.governed` (permit, hold, execute, charge
   actual, release remainder, journal).
