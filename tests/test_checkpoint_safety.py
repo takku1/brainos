@@ -73,7 +73,7 @@ class CheckpointSafetyTest(unittest.TestCase):
     def test_stopped_loop_does_not_step(self):
         stop = threading.Event()
         stop.set()
-        with patch.object(self.e, 'step_one') as step:
+        with patch.object(self.e, 'advance') as step:
             O.run_loop(self.e, stop)
         step.assert_not_called()
 
@@ -111,7 +111,7 @@ class CheckpointSafetyTest(unittest.TestCase):
     def test_live_loop_periodically_checkpoints(self):
         stop = threading.Event()
         self.e.forest.cycle = 25
-        with patch.object(self.e, 'step_one', side_effect=lambda: stop.set()), \
+        with patch.object(self.e, 'advance', side_effect=lambda: stop.set()), \
                 patch.object(self.e, '_save_checkpoint') as save:
             O.run_loop(self.e, stop)
         save.assert_called_once_with('latest')

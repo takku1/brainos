@@ -155,6 +155,23 @@ class BudgetAuditTest(unittest.TestCase):
         with self.assertRaises(Refused):
             self.budgets.audit("missing")
 
+    def test_retire_closes_pool_but_keeps_history(self):
+        root = self.budgets.create("operator", {"flops": 100})
+        hold = self.budgets.hold(root, "operator", {"flops": 30})
+        with self.assertRaises(Refused):          # live reservation
+            self.budgets.retire(root, "operator")
+        self.budgets.charge(hold, {"flops": 30})
+        self.assertTrue(self.budgets.retire(root, "operator", reason="t"))
+        self.assertFalse(self.budgets.retire(root, "operator"))   # idempotent
+        for op in (lambda: self.budgets.hold(root, "operator", {"flops": 1}),
+                   lambda: self.budgets.fund(root, "operator", {"flops": 1}),
+                   lambda: self.budgets.carve(root, "operator", {"flops": 1})):
+            with self.assertRaises(Refused):
+                op()
+        rec = self.store.get("budget", root)
+        self.assertEqual((rec["spent"]["flops"], rec["available"]["flops"]), (30, 70))
+        self.assertTrue(self.budgets.audit(root)["balanced"])
+
     def test_subtree_walk_uses_parent_index(self):
         from brainos.kernel.resources import SUBTREE_SQL
         plan = " ".join(row[3] for row in self.store.db.execute(
@@ -205,6 +222,18 @@ class ObservatoryContinuityTest(unittest.TestCase):
         self.e.step_one()
         self.assertGreater(self.e._rt_clock, clock)
 
+    def test_orphan_pools_retired_live_pools_untouched(self):
+        orphans = [self.e.budgets.create("operator", {"flops": 50})
+                   for _ in range(5)]
+        live = self.e._live_budget_ids()
+        self.assertEqual(self.e._retire_orphan_budgets(), 5)
+        for bid in orphans:
+            self.assertTrue(self.e.store.get("budget", bid)["retired"])
+        for bid in live:
+            self.assertFalse(self.e.store.get("budget", bid).get("retired"))
+        self.assertEqual(self.e._retire_orphan_budgets(), 0)
+        self.e.step_one()                       # engine still spends
+
     def test_old_checkpoint_clock_is_monotonic(self):
         restored = self.O.Engine._restored_clock
         self.assertEqual(restored({"cycle": 17000}), 17001.0)
@@ -221,6 +250,62 @@ class RecentSenderTest(unittest.TestCase):
         state, _ = _cell_step(state, {}, [{"from": f"x{i}"} for i in range(10)])
         self.assertEqual(len(state["recent_from"]), 8)
         self.assertEqual(state["recent_from"][-1], "x9")
+
+
+class IncrementalJournalVerifyTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "j.db"
+        store = Store(self.path)
+        for i in range(20):
+            store.event("tick", i=i)
+        store.close()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _open(self):
+        return Store(self.path)
+
+    def test_open_hashes_only_new_events(self):
+        store = self._open()            # marks tip after full first pass
+        for i in range(5):
+            store.event("tock", i=i)
+        store.close()
+        store = self._open()
+        self.assertEqual(store.verify(full=False), 0)   # already verified
+        self.assertEqual(store.verify(), 25)            # full on demand
+        store.close()
+
+    def test_tampered_tip_refused_on_open(self):
+        store = self._open()
+        store.db.execute("UPDATE events SET body='{}' WHERE seq=20")
+        store.close()
+        with self.assertRaises(Refused):
+            self._open()
+
+    def test_rewritten_chain_refused_on_open(self):
+        from brainos.kernel.contracts import digest
+        store = self._open()
+        prev = "genesis"   # recompute a consistent but different chain
+        for seq, body in store.db.execute(
+                "SELECT seq, body FROM events ORDER BY seq").fetchall():
+            if seq == 3:
+                body = '{"kind":"forged"}'
+            chk = digest({"seq": seq, "body": body, "previous": prev})
+            store.db.execute("UPDATE events SET body=?, previous=?, checksum=?"
+                             " WHERE seq=?", (body, prev, chk, seq))
+            prev = chk
+        store.close()
+        with self.assertRaises(Refused):
+            self._open()
+
+    def test_old_inplace_edit_needs_full_verify(self):
+        store = self._open()
+        store.db.execute("UPDATE events SET body='{}' WHERE seq=2")
+        with self.assertRaises(Refused):
+            store.verify()
+        store.close()
 
 
 if __name__ == "__main__":

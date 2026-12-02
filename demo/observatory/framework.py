@@ -18,8 +18,8 @@ import tasks as TSK
 
 
 class _ExchangeHost:
-    """The engine's kernel handles, with the LIVE training budget (the
-    engine re-funds a fresh budget id each cycle), for Exchange."""
+    """The engine's kernel handles and live training budget, for Exchange.
+    Read through properties so a restore that reopens the run is seen."""
 
     def __init__(self, engine):
         self._e = engine

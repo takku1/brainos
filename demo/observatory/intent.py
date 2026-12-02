@@ -165,21 +165,9 @@ class IntentMixin:
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "tick": I["ticks"], "regime": regime,
                  "seed": self.seed_start + I["block"]})
-            self._last_events = self._tail_events()
-            snap = self._snapshot(regime, trained, deliveries, burn, committed=True)
-            self.net_status = {n["id"]: n["status"] for n in snap["nets"]}
-            self._regulate_snapshot(snap)
-            self._record_telemetry(snap)
-            for n in f.nets:
-                self.prev_snaps[n.id] = n.snapshot()
-            self.fail_streak = 0
-            self.fault = None
-            self.history.append(snap["strip"])
-            del self.history[:-HISTORY_CAP]
-            self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
-            del self.step_ms_recent[:-60]
-            self._broadcast({"type": "snapshot", "snapshot": snap})
-            return snap
+            core = self._commit_cycle(regime, trained, deliveries, burn, t0)
+            self._publish(core)
+            return core
 
     # ---------------- scientific instruments ----------------
     # Every number traces to engine state on the current validation

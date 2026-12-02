@@ -155,6 +155,20 @@ class ReadoutsMixin:
 
     # ---------------- snapshot ----------------
     def _snapshot(self, regime, trained, deliveries, burn=None, *, committed=False):
+        """Full operator view: the cycle record plus presentation."""
+        return self._present(self._cycle_core(
+            regime, trained, deliveries, burn, committed=committed))
+
+    def _cycle_core(self, regime, trained, deliveries, burn=None, *, committed=False):
+        """The cycle record: measured facts the engine decides from.
+
+        Statuses, health (the regulator's input), the population-cap
+        review and telemetry all read this record and nothing else, so
+        presentation code (_present) can change, or be skipped when no
+        one is watching, without changing any decision (doc 110:
+        committed read models only; polling cannot change decisions).
+        Keys match the snapshot's, so the snapshot is a superset.
+        """
         f = self.forest
         if not committed and self.history:
             regime = self.history[-1]["regime"]
@@ -173,9 +187,6 @@ class ReadoutsMixin:
                 "retired": len(getattr(f, "_retired", set()))}
         intent = self.intent
         ticks = intent["ticks"] if intent else 0
-        rt = (runtime_summary(self.runtime)
-              if getattr(self, "runtime", None) is not None else None)
-        rt_cells = (rt or {}).get("cells") or {}
         lin_by_child = {
             r.get("child"): r
             for r in (list(self.division.lineage) if self.division else [])
@@ -222,7 +233,6 @@ class ReadoutsMixin:
                 "parent": getattr(n, "parent", None),
                 "born": getattr(n, "born_cycle", None),
                 "lineage_reason": lrec.get("reason") if lrec else None,
-                "cell_runtime": rt_cells.get(n.id),
                 "unavailable": unavailable_list,
                 "selects": (intent["selects"].get(n.id, 0)
                             if intent else 0),
@@ -317,14 +327,6 @@ class ReadoutsMixin:
             "store_records": self._store_counts(),
         }
         intent_block = self._intent_block(regime)
-        # Per-cell operational record (doc 72): purpose, objective,
-        # current action and measured contribution, for every env.
-        OPV.attach(nets, self.env_name, regime,
-                   competence=(self.science or {}).get("competence"),
-                   tactics=({r: self._scenario_intel(r)["tactic"]
-                             for r in f.seasons.schedule()}
-                            if self.env_name == "cyber" else None),
-                   operator_intent=(intent_block or {}).get("objective"))
         strip = {"cycle": f.cycle, "regime": regime,
                  "avg_mse": metrics["avg_mse"],
                  "active": metrics["active_edges"],
@@ -350,12 +352,54 @@ class ReadoutsMixin:
                              and len(window) >= 5),
                   "cycles_since_learning": since_learning,
                   "window": len(window)}
+        health_block = _clean(self._health(nets, resources))
+        return {
+            "cycle": f.cycle, "regime": regime, "running": self.running,
+            "fault": self.fault, "fail_streak": self.fail_streak,
+            "env": self.env_name, "discovery": disc,
+            "nets": nets, "edges": edges, "metrics": metrics,
+            "resources": resources, "freeze": freeze, "intent": intent_block,
+            "stability": {
+                "div_by_edge": dict(self.div_tally),
+                "div_by_regime": dict(self.div_by_regime),
+                "div_waste_flops": self.div_waste,
+                "quarantines": self.gov_counts.get(
+                    "operator-restore-quarantine", 0),
+                "legacy_regime_counters_discarded": getattr(
+                    self, "legacy_regime_counters_discarded", False),
+            },
+            "events": events, "trained": trained, "strip": strip,
+            "history": list(self.history),
+            "science": _clean(self.science),
+            "science_cycle": getattr(self, "science_cycle", None),
+            "health": health_block}
+
+    def _present(self, core):
+        """Presentation over a cycle record: operator views, readouts and
+        explanations. Read-only; nothing here feeds a decision."""
+        f = self.forest
+        regime, trained, nets = core["regime"], core["trained"], core["nets"]
+        intent_block, health_block = core["intent"], core["health"]
+        rt = (runtime_summary(self.runtime)
+              if getattr(self, "runtime", None) is not None else None)
+        rt_cells = (rt or {}).get("cells") or {}
+        for n in nets:
+            n["cell_runtime"] = rt_cells.get(n["id"])
+        # Per-cell operational record (doc 72): purpose, objective,
+        # current action and measured contribution, for every env.
+        OPV.attach(nets, self.env_name, regime,
+                   competence=(self.science or {}).get("competence"),
+                   tactics=({r: self._scenario_intel(r)["tactic"]
+                             for r in f.seasons.schedule()}
+                            if self.env_name == "cyber" else None),
+                   operator_intent=(intent_block or {}).get("objective"))
         tasks_block = _clean(self.task_learner.block()
                              if self.task_learner else None)
         tel_summary = _clean(self.telemetry.summary())
-        health_block = _clean(self._health(nets, resources))
         intent_view = _clean(self._intent_view(
             regime, nets, intent_block, health_block, tasks_block))
+        metrics, resources = core["metrics"], core["resources"]
+        edges = core["edges"]
         return {"net_status_basis": (
                     "stepped cycle: status from this cycle's training"
                     if trained else
@@ -363,11 +407,12 @@ class ReadoutsMixin:
                     "render, so per-net status (learning/starving) is "
                     "provisional — idle_cycles is factual, status is "
                     "carried from the last stepped cycle"),
-                "cycle": f.cycle, "regime": regime, "running": self.running,
+                "cycle": core["cycle"], "regime": regime,
+                "running": core["running"],
                 "elapsed_s": round(
                     time.time() - getattr(self, "started_at", time.time()), 1),
                 "speed": self.speed, "pinned": self.pinned,
-                "fault": self.fault, "fail_streak": self.fail_streak,
+                "fault": core["fault"], "fail_streak": core["fail_streak"],
                 "arm": f.arm, "seed_start": self.seed_start,
                 "env": self.env_name, "schedule": f.seasons.schedule(),
                 "config": {"env": self.env_name,
@@ -376,27 +421,20 @@ class ReadoutsMixin:
                            "edge_mode": self.edge_mode,
                            "growth": self.growth,
                            "nets": self.nets_n, "hidden": self.hidden},
-                "discovery": disc,
+                "discovery": core["discovery"],
                 "runtime": _clean(rt),
                 "nets": nets, "edges": edges, "metrics": metrics,
-                "resources": resources, "freeze": freeze,
+                "resources": resources, "freeze": core["freeze"],
                 "intent": intent_block,
                 "intent_view": intent_view,
                 "sun": {"on": self.sun_on, "income": self.income,
                         "cap": self.reserve_cap},
-                "stability": {
-                    "div_by_edge": dict(self.div_tally),
-                    "div_by_regime": dict(self.div_by_regime),
-                    "div_waste_flops": self.div_waste,
-                    "quarantines": self.gov_counts.get(
-                        "operator-restore-quarantine", 0),
-                    "legacy_regime_counters_discarded": getattr(
-                        self, "legacy_regime_counters_discarded", False),
-                },
-                "events": events, "trained": trained, "strip": strip,
-                "history": list(self.history),
-                "science": _clean(self.science),
-                "science_cycle": getattr(self, "science_cycle", None),
+                "stability": core["stability"],
+                "events": core["events"], "trained": trained,
+                "strip": core["strip"],
+                "history": core["history"],
+                "science": core["science"],
+                "science_cycle": core["science_cycle"],
                 "science_defs": self.DEFS,
                 "science_registry": hypothesis_registry(),
                 "goal0_status": getattr(self, "goal0_status", "idle"),
@@ -719,14 +757,6 @@ class ReadoutsMixin:
         if getattr(self, "organ_reg", None) is not None:
             out["regulation"] = self.organ_reg.block(self)
         return out
-
-    def _regulate_snapshot(self, snapshot):
-        """Act only on a committed cycle, never from a read handler."""
-        if getattr(self, "organ_reg", None) is not None:
-            snapshot["health"]["regulation"] = self.organ_reg.step(
-                self, snapshot["health"], probe=getattr(self, "_last_probe_samples", None))
-        snapshot['framework'] = self.framework.block()
-        snapshot['coverage'] = self._coverage()
 
     @staticmethod
     def _findings(h):

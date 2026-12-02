@@ -388,18 +388,13 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         }
         self.pop_cap.review((snap.get("cycle") or 0), health)
 
-    def _record_telemetry(self, snap):
-        """Reduce + store one cycle record; attach compact summary so
-        SSE clients get diagnostics without a second poll."""
+    def _record_telemetry(self, core):
+        """Reduce + store one cycle record (monitor only: a failure here
+        must never break the live cycle)."""
         try:
-            self.telemetry.record_snapshot(snap, self._kernel_extra())
-            snap["telemetry"] = _clean(self.telemetry.summary())
-            self._review_pop_cap(snap)
-            snap["population_cap"] = _clean(
-                self.pop_cap.block() if self.pop_cap else None)
+            self.telemetry.record_snapshot(core, self._kernel_extra())
         except Exception:
-            pass  # telemetry must never break the live cycle
-        return snap
+            pass
 
     def _start_goal0_probe(self):
         """Run the governed Goal-0 probe on a daemon thread: it uses
@@ -436,11 +431,12 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         if not budget_id:
             return None
         try:
-            self.store.get("budget", budget_id)
-            return budget_id
+            if not self.store.get("budget", budget_id).get("retired"):
+                return budget_id
         except Refused:
-            self.store.event("budget-reissued", role=role, missing=budget_id)
-            return None
+            pass
+        self.store.event("budget-reissued", role=role, missing=budget_id)
+        return None
 
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
                   measure_bid=None, edge_mode="learned", growth=False,
@@ -541,6 +537,69 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         else:
             self.intent = None
         self.framework = FrameworkServices(self)
+        self._retire_orphan_budgets()
+        self._reclaim()     # terminal holdings and dead permits from before
+
+    def _live_budget_ids(self):
+        live = {self.runtime.budget_id, self.budget_id, self.forest.measure_bid,
+                getattr(self.runtime, "flops_pool_id", None),
+                (self.discovery or {}).get("budget_id")}
+        live |= self._checkpoint_budget_ids()   # restorable later
+        live.discard(None)
+        for bid in list(live):           # pools these were carved from
+            while bid:
+                try:
+                    bid = self.store.get("budget", bid).get("parent")
+                except Refused:
+                    break
+                if bid:
+                    live.add(bid)
+        return live
+
+    def _checkpoint_budget_ids(self):
+        """Budgets named by any saved checkpoint: a restore may resume
+        them at any time, so they are never orphans."""
+        ids = set()
+        for path in self.ckpt_dir.glob("*.json"):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            ids.update(data.get(k) for k in (
+                "runtime_budget_id", "train_budget_id", "measure_bid"))
+            ids.add((data.get("concept_discovery") or {}).get("budget_id"))
+        return ids
+
+    def _retire_orphan_budgets(self):
+        """Withdraw root pools no live component can reach.
+
+        Earlier builds minted a fresh training budget on every income
+        cycle, and every restore issued fresh ones beside the checkpointed
+        pools; each abandoned pool still showed spendable available.
+        Retirement (Budgets.retire) keeps their figures for lifetime
+        accounting but closes them to holds, carves and funding. One
+        transaction for the sweep; a pool with a live reservation is
+        left open and journaled. Returns the number retired.
+        """
+        live = self._live_budget_ids()
+        rows = self.store.db.execute(
+            "SELECT id FROM records WHERE kind='budget'"
+            " AND json_extract(body,'$.parent') IS NULL"
+            " AND COALESCE(json_extract(body,'$.retired'),0)=0").fetchall()
+        orphans = [bid for (bid,) in rows if bid not in live]
+        retired = 0
+        with self.store.transaction():
+            for bid in orphans:
+                rec = self.store.get("budget", bid)
+                try:
+                    retired += self.budgets.retire(
+                        bid, rec.get("principal"), reason="orphaned pool")
+                except Refused as exc:
+                    self.store.event("budget-retire-skipped", budget=bid,
+                                     why=str(exc))
+        if retired:
+            self.store.event("orphan-budgets-retired", count=retired)
+        return retired
 
     def _coverage(self):
         rows = T.coverage()
@@ -693,7 +752,13 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         return probe, lift
 
     def step_one(self):
-        """One developmental cycle on the real engine. Returns snapshot."""
+        """One developmental cycle; returns the full operator snapshot."""
+        with self.lock:
+            return self._view(self.advance())
+
+    def advance(self):
+        """One developmental cycle on the real engine; returns the
+        committed cycle record (the live loop's entry point)."""
         if self.env_name == "intent":
             return self.step_intent()
         with self.lock:
@@ -831,25 +896,57 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "regime": regime, "seed": seed,
                  "trainees": list(owners) if owners else None})
-            self._last_events = self._tail_events()
-            snap = self._snapshot(regime, trained, deliveries, burn, committed=True)
-            self.net_status = {n["id"]: n["status"] for n in snap["nets"]}
-            self._regulate_snapshot(snap)
-            for n in f.nets:
-                self.prev_snaps[n.id] = n.snapshot()
-            self.fail_streak = 0
-            self.fault = None
-            self.history.append(snap["strip"])
-            del self.history[:-HISTORY_CAP]
-            self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
-            del self.step_ms_recent[:-60]
-            self._record_telemetry(snap)
+            core = self._commit_cycle(regime, trained, deliveries, burn, t0)
             if f.cycle % 25 == 0:
                 self._reclaim()
                 if getattr(self, "devmem", None) is not None:
                     self.devmem.evict(f.cycle)
-            self._broadcast({"type": "snapshot", "snapshot": snap})
-            return snap
+            self._publish(core)
+            return core
+
+    def _commit_cycle(self, regime, trained, deliveries, burn, t0):
+        """Close a stepped cycle: build its record, then make every
+        decision that reads it (statuses, regulation, population cap).
+        Shared by the forest and intent steps."""
+        f = self.forest
+        self._last_events = self._tail_events()
+        core = self._cycle_core(regime, trained, deliveries, burn,
+                                committed=True)
+        self.net_status = {n["id"]: n["status"] for n in core["nets"]}
+        if getattr(self, "organ_reg", None) is not None:
+            core["health"]["regulation"] = self.organ_reg.step(
+                self, core["health"],
+                probe=getattr(self, "_last_probe_samples", None))
+        for n in f.nets:
+            self.prev_snaps[n.id] = n.snapshot()
+        self.fail_streak = 0
+        self.fault = None
+        self.history.append(core["strip"])
+        del self.history[:-HISTORY_CAP]
+        self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
+        del self.step_ms_recent[:-60]
+        self._record_telemetry(core)
+        # A decision, so it is not inside telemetry's never-fail guard:
+        # a failure here surfaces through the step's fault breaker.
+        self._review_pop_cap(core)
+        self._last_view = None
+        return core
+
+    def _view(self, core):
+        """The operator snapshot for a committed cycle, built at most
+        once (the SSE push and the step's caller share it)."""
+        cached = getattr(self, "_last_view", None)
+        if cached is not None and cached[0] is core:
+            return cached[1]
+        snap = self._present(core)
+        self._last_view = (core, snap)
+        return snap
+
+    def _publish(self, core):
+        """Push the cycle to live viewers. With none subscribed the
+        presentation is never built."""
+        if self.subs:
+            self._broadcast({"type": "snapshot", "snapshot": self._view(core)})
 
     def _op(self, kind, **fields):
         with self.store.transaction():
@@ -1220,7 +1317,7 @@ def run_loop(engine, stop=None):
     while not stop.is_set():
         if engine.running:
             try:
-                engine.step_one()
+                engine.advance()
                 if engine.forest.cycle % 25 == 0:
                     try:
                         engine._save_checkpoint("latest")

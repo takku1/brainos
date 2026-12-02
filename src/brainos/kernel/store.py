@@ -58,8 +58,11 @@ class Store:
                     state TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS idx_records_kind ON records(kind);
                 CREATE INDEX IF NOT EXISTS idx_effects_state ON effects(state);
+                CREATE TABLE IF NOT EXISTS journal_marks (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    seq INTEGER NOT NULL, checksum TEXT NOT NULL);
             """)
-            self.verify()
+            self.verify(full=False)
         except BaseException:
             self.close()
             raise
@@ -108,15 +111,46 @@ class Store:
                     self.db.execute("ROLLBACK")
                 raise
 
-    def verify(self):
-        prev = "genesis"
+    def verify(self, full=True):
+        """Check the journal's hash chain; raise Refused on any break.
+
+        ``full=True`` (the default for explicit calls) re-hashes every
+        event. Opening a store uses ``full=False``: it re-checks the
+        event recorded as the last verified tip, both its own hash and
+        that it still carries the recorded checksum, then verifies only
+        the events appended since. Rewriting the chain to a different
+        tip, or altering the marked event, is still caught on open; an
+        in-place edit of an older event is caught only by a full
+        verify. Returns the number of events hashed.
+        """
+        start, prev = 0, "genesis"
+        if not full:
+            mark = self.db.execute(
+                "SELECT seq, checksum FROM journal_marks WHERE id=1").fetchone()
+            if mark is not None:
+                row = self.db.execute(
+                    "SELECT seq, body, previous, checksum FROM events WHERE seq=?",
+                    (mark[0],)).fetchone()
+                if row is None or row[3] != mark[1] or digest(
+                        {"seq": row[0], "body": row[1], "previous": row[2]}) != row[3]:
+                    raise Refused("journal diverged from its verified tip")
+                start, prev = mark[0], mark[1]
+        hashed, tip = 0, None
         for seq, body, previous, checksum in self.db.execute(
-                "SELECT seq, body, previous, checksum FROM events ORDER BY seq"):
+                "SELECT seq, body, previous, checksum FROM events"
+                " WHERE seq > ? ORDER BY seq", (start,)):
             if previous != prev:
                 raise Refused("journal chain broken")
             if digest({"seq": seq, "body": body, "previous": previous}) != checksum:
                 raise Refused("journal checksum mismatch")
-            prev = checksum
+            prev, tip, hashed = checksum, seq, hashed + 1
+        if tip is not None:
+            with self.mutex:
+                if not self.db.in_transaction:
+                    self.db.execute(
+                        "INSERT OR REPLACE INTO journal_marks(id, seq, checksum)"
+                        " VALUES (1, ?, ?)", (tip, prev))
+        return hashed
 
     def _event_tx(self, event_kind, **fields):
         row = self.db.execute("SELECT checksum FROM events ORDER BY seq DESC LIMIT 1").fetchone()

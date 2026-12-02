@@ -70,6 +70,7 @@ class Budgets:
         with self.store.transaction():
             source = self.store.get("budget", source_bid)
             require_owner(source, principal)
+            _require_open(source)
             for k, v in capacity.items():
                 if source["available"].get(k, 0) < v:
                     raise Refused("parent pool cannot cover carve-out")
@@ -148,6 +149,7 @@ class Budgets:
         with self.store.transaction():
             record = self.store.get("budget", budget)
             require_owner(record, principal)
+            _require_open(record)
             for k, v in amount.items():
                 record["capacity"][k] = record.get("capacity", {}).get(k, 0) + v
                 record["available"][k] = record.get("available", {}).get(k, 0) + v
@@ -161,6 +163,7 @@ class Budgets:
         with self.store.transaction():
             record = self.store.get("budget", budget)
             require_owner(record, principal)
+            _require_open(record)
             for k, v in amount.items():
                 if record["available"].get(k, 0) < v:
                     raise Refused("insufficient budget")
@@ -210,6 +213,34 @@ class Budgets:
             self.store.put("budget", budget["id"], budget)
             self.store.event("budget-released", hold=hold_id)
 
+    def retire(self, budget, principal, *, reason="", issued_by="operator"):
+        """Close a pool for good without rewriting its history.
+
+        A retired budget keeps its capacity, available and spent figures,
+        so lifetime accounting and conservation audits are unchanged, but
+        it can never again be held against, carved from or funded. Its
+        remaining available is stranded on purpose: retirement is how an
+        operator withdraws an abandoned pool from circulation. Refused
+        while the pool, or any budget carved beneath it, still holds a
+        live reservation. Idempotent.
+        """
+        if issued_by not in self.operators:
+            raise Refused("only an operator may retire funding")
+        with self.store.transaction():
+            record = self.store.get("budget", budget)
+            require_owner(record, principal)
+            if record.get("retired"):
+                return False
+            subtree = {r["id"] for r in self._subtree_records(budget)}
+            for h in self.store.find("holding", state="HELD"):
+                if h.get("budget") in subtree:
+                    raise Refused("budget has live reservations")
+            record["retired"] = True
+            self.store.put("budget", budget, record)
+            self.store.event("budget-retired", budget=budget,
+                             reason=reason, stranded=dict(record["available"]))
+            return True
+
     def reclaim(self):
         """Delete terminal holdings (SPENT or RELEASED).
 
@@ -233,3 +264,8 @@ class Budgets:
                     self.store.delete("holding", h["id"])
                     removed += 1
         return removed
+
+
+def _require_open(record):
+    if record.get("retired"):
+        raise Refused("budget is retired")
