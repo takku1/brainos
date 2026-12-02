@@ -97,7 +97,7 @@ class FrameworkDemoTest(unittest.TestCase):
         events = self.e.store.db.execute('SELECT body FROM events').fetchall()
         for _ in range(20):
             self.e.framework.block()
-            self.e._coverage()
+            self.e.monitor.coverage()
             self.e._snapshot(self.e._regime(), [], {})
         self.assertEqual(before, self.e.framework.snapshot_state())
         self.assertEqual(events, self.e.store.db.execute('SELECT body FROM events').fetchall())

@@ -67,7 +67,7 @@ class ObservationalContractTest(unittest.TestCase):
         for cycle in range(10):
             row = copy.deepcopy(sample)
             row['cycle'] = cycle
-            e.telemetry.record_snapshot(row, {})
+            e.monitor.telemetry.record_snapshot(row, {})
         health = e._health(sample['nets'])
         self.assertAlmostEqual(health['population_learning'][0]['late'], 0.5)
         self.assertAlmostEqual(health['learning'][0]['late'], 0.01)

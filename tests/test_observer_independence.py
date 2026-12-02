@@ -79,7 +79,7 @@ class ObserverIndependenceTest(unittest.TestCase):
                         observed.net_detail('n0')
                         observed.entity_history('n0')
                         observed.cycle_history(observed.forest.cycle)
-                        observed.telemetry.export_jsonl()
+                        observed.monitor.telemetry.export_jsonl()
                         observed.devmem.summary(observed.forest.cycle)
                 self.assertEqual(semantic_state(quiet), semantic_state(observed))
                 journals = []

@@ -84,6 +84,30 @@ class Authority:
             self.store.put("permit", token, record)
             self.store.event("revoked", permit=token)
 
+    def permit_counts(self):
+        """Stored permits by standing at the current clock, classified in
+        SQLite without decoding bodies:
+
+        - active: unrevoked, expiring within MAX_TTL;
+        - revoked;
+        - expired: unrevoked, expiry at or before now;
+        - foreign: unrevoked, expiry beyond MAX_TTL (another clock domain;
+          check() refuses it and reclaim() deletes it).
+        """
+        now = self.clock()
+        active, revoked, expired, foreign = self.store.db.execute(
+            "SELECT"
+            " COALESCE(SUM(r = 0 AND e > ? AND e <= ?), 0),"
+            " COALESCE(SUM(r = 1), 0),"
+            " COALESCE(SUM(r = 0 AND e <= ?), 0),"
+            " COALESCE(SUM(r = 0 AND e > ?), 0)"
+            " FROM (SELECT COALESCE(json_extract(body,'$.revoked'),0) AS r,"
+            "              COALESCE(json_extract(body,'$.expires'),0) AS e"
+            "       FROM records WHERE kind='permit')",
+            (now, now + MAX_TTL, now, now + MAX_TTL)).fetchone()
+        return {"active": active, "revoked": revoked, "expired": expired,
+                "foreign": foreign}
+
     def reclaim(self):
         """Delete dead permits: revoked, expired, or from a foreign clock.
 

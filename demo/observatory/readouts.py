@@ -324,7 +324,7 @@ class ReadoutsMixin:
             "lifetime_capacity_issued": train_caps,
             "reservations": held_n,
             "audit": self.treasury.audit(),
-            "store_records": self._store_counts(),
+            "store_records": self.monitor.store_counts(),
         }
         intent_block = self._intent_block(regime)
         strip = {"cycle": f.cycle, "regime": regime,
@@ -395,7 +395,7 @@ class ReadoutsMixin:
                    operator_intent=(intent_block or {}).get("objective"))
         tasks_block = _clean(self.task_learner.block()
                              if self.task_learner else None)
-        tel_summary = _clean(self.telemetry.summary())
+        tel_summary = _clean(self.monitor.telemetry.summary())
         intent_view = _clean(self._intent_view(
             regime, nets, intent_block, health_block, tasks_block))
         metrics, resources = core["metrics"], core["resources"]
@@ -437,11 +437,11 @@ class ReadoutsMixin:
                 "science_cycle": core["science_cycle"],
                 "science_defs": self.DEFS,
                 "science_registry": hypothesis_registry(),
-                "goal0_status": getattr(self, "goal0_status", "idle"),
+                "goal0_status": self.monitor.goal0_status,
                 "goal0_summary": (
-                    _clean({k: v for k, v in self.goal0_cache.items()
+                    _clean({k: v for k, v in self.monitor.goal0_cache.items()
                             if k != "rows"})
-                    if getattr(self, "goal0_cache", None) else None),
+                    if self.monitor.goal0_cache else None),
                 "competence_history": list(self.competence_history),
                 "lineage": _clean(list(self.division.lineage)
                                   if self.division else
@@ -487,7 +487,7 @@ class ReadoutsMixin:
                 "routing": _clean(self.router.block(self.forest)
                                   if getattr(self, "router", None) is not None
                                   else None),
-                "coverage": self._coverage(),
+                "coverage": self.monitor.coverage(),
                 "not_implemented": (
                     ["structural development: legacy demo DevOps/Division/"
                      "Creation arm is running (src ForestDevelopment is off)"]
@@ -508,7 +508,7 @@ class ReadoutsMixin:
         and how much structure churns. Findings are ranked; each names
         its evidence and a suggested lever. Unknown stays unknown.
         """
-        recs = self.telemetry.history(limit=window)
+        recs = self.monitor.telemetry.history(limit=window)
         f = self.forest
         out = {"window": len(recs),
                "cycles": ([recs[0]["cycle"], recs[-1]["cycle"]]
@@ -609,7 +609,7 @@ class ReadoutsMixin:
             "edges": edges, "valued": len(edges),
             "no_value": len(useless),
             "no_value_flops": sum(e["flops"] or 0 for e in useless)}
-        ek = (self.telemetry.summary() or {}).get("event_kind_totals") or {}
+        ek = (self.monitor.telemetry.summary() or {}).get("event_kind_totals") or {}
         out["churn"] = {k: ek.get(k, 0) for k in (
             "cell-added", "cell-removed", "operator-devop-compete-start",
             "operator-devop-compete-kept-both", "operator-devop-prune",
@@ -1182,7 +1182,7 @@ class ReadoutsMixin:
     def cycle_history(self, cycle_num):
         """Historical state snapshot for a specific past cycle."""
         with self.lock:
-            recs = self.telemetry.history(limit=HISTORY_CAP)
+            recs = self.monitor.telemetry.history(limit=HISTORY_CAP)
             rec = next((r for r in recs if r.get("cycle") == cycle_num), None)
             strip = next((h for h in self.history if h.get("cycle") == cycle_num), None)
             comp = next((c for c in self.competence_history

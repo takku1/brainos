@@ -93,6 +93,7 @@ from observatory.responsibility import ResponsibilityRouter  # noqa: E402
 from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
 from observatory.treasury import Treasury  # noqa: E402
+from observatory.monitor import KernelMonitor  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -117,6 +118,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.ckpt_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
         self.treasury = Treasury(self)   # owns every budget the run uses
+        self.monitor = KernelMonitor(self)  # telemetry, timings, Goal-0 probe
         self.subs = []  # SSE queues
         self.nets_n = nets
         self.hidden = hidden
@@ -139,7 +141,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             raise ValueError("training_workers must be an integer in 1..32")
         self.env_name = env_name
         self.started_at = time.time()
-        self.step_ms_recent = []
         self._probe_sig = {}   # (campaign, cell) -> (signature, visits)
         self.probe_stats = None
         self._rt_clock = 1.0
@@ -198,9 +199,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self._current_regime = None  # regime of the cycle being stepped
         self.fault = None      # engine fault that tripped the breaker
         self.fail_streak = 0   # consecutive step_one failures
-        self.telemetry = T.TelemetryCollector()
-        self.goal0_cache = None  # last /api/goal0 probe (on-demand only)
-        self.goal0_status = "idle"  # idle|running|done|error:<msg>
         # Fixed label-blind probe inputs for the cell inspector (no labels
         # are ever sent to the browser for these; activations only).
         _guard_seed(4242)
@@ -253,131 +251,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 return max(0.0, d)
             return 0.0
         return abs(e.w) if e.state == "active" else 0.0
-
-    def _store_counts(self):
-        """Record counts by kind so store growth is visible. A monitor,
-        not a gate -- reports zeros on any failure, never raises."""
-        try:
-            return self.store.count()
-        except Exception:
-            return {}
-
-    # ---------------- telemetry ----------------
-    def _kernel_extra(self):
-        """Store-level telemetry the snapshot does not carry: effect
-        reconciliation backlog, journal length, DB size. Monitor only."""
-        db = self.store.db
-        try:
-            pend = db.execute(
-                "SELECT COUNT(*) FROM effects WHERE state='PENDING'").fetchone()[0]
-            total = db.execute("SELECT COUNT(*) FROM effects").fetchone()[0]
-            events = self.store.event_count()
-        except Exception:
-            pend, total, events = None, None, None
-        try:
-            db_bytes = (sum(p.stat().st_size for p in (
-                self.db_path, self.db_path.with_suffix(".db-wal")) if p.exists())
-                if self.db_path.exists() else None)
-        except Exception:
-            db_bytes = None
-        try:
-            # Classified inside SQLite: permits and holdings are the two
-            # fastest-growing kinds, so decoding them per cycle dominated
-            # the live step. Permits carry "expires" (not "expires_at").
-            now = self.runtime.clock()
-            p_active, p_revoked, p_expired = db.execute(
-                "SELECT"
-                " COALESCE(SUM(r = 0 AND e > ?), 0),"
-                " COALESCE(SUM(r = 1), 0),"
-                " COALESCE(SUM(r = 0 AND e <= ?), 0)"
-                " FROM (SELECT COALESCE(json_extract(body,'$.revoked'),0) AS r,"
-                "              COALESCE(json_extract(body,'$.expires'),0) AS e"
-                "       FROM records WHERE kind='permit')", (now, now)).fetchone()
-            h_live, h_all = db.execute(
-                "SELECT COALESCE(SUM(json_extract(body,'$.state') = 'HELD'), 0),"
-                " COUNT(*) FROM records WHERE kind='holding'").fetchone()
-            h_term = h_all - h_live
-        except Exception:
-            p_active = p_revoked = p_expired = h_live = h_term = None
-        try:
-            ckpts = list(self.ckpt_dir.glob("*.json"))
-            ckpt_count = len(ckpts)
-            ckpt_bytes = sum(p.stat().st_size for p in ckpts)
-        except Exception:
-            ckpt_count, ckpt_bytes = 0, 0
-        ms = sorted(self.step_ms_recent)
-        step_ms = ({
-            "last": round(self.step_ms_recent[-1], 2),
-            "p50": round(ms[len(ms) // 2], 2),
-            "p95": round(ms[min(len(ms) - 1, int(0.95 * len(ms)))], 2),
-        } if ms else {"last": None, "p50": None, "p95": None})
-        return {"effects_pending": pend, "effects_total": total,
-                "journal_events": events, "db_bytes": db_bytes,
-                "store_records": self._store_counts(),
-                "permits_active": p_active, "permits_revoked": p_revoked,
-                "permits_expired": p_expired,
-                "holdings_live": h_live, "holdings_terminal": h_term,
-                "ckpt_count": ckpt_count, "ckpt_bytes": ckpt_bytes,
-                "step_ms": step_ms}
-
-    def _review_pop_cap(self, snap):
-        """Adaptive-cap review from measured health (telemetry
-        record + audit): slow earned increases only, never an
-        unblocking. Insufficient data holds the cap."""
-        if self.pop_cap is None:
-            return
-        rec = self.telemetry.latest() or {}
-        kernel = rec.get("kernel") or {}
-        resources = snap.get("resources") or {}
-        nets = snap.get("nets") or []
-        created_ids = {r["child"] for r in self.division.lineage} if self.division else set()
-        health = {
-            "has_data": bool(rec),
-            "audit_balanced": kernel.get("audit_balanced"),
-            "fault": snap.get("fault"),
-            "starving": sum((n.get("idle_cycles") or 0) >= 12 for n in nets),
-            "reserves_frac": ((resources.get("reserves") or 0)
-                              / max(1, resources.get("reserve_cap")
-                                    or 1)),
-            "utilisation": (sum(1 for n in nets
-                                if (n.get("slots") or 0) > 0)
-                            / max(1, len(nets))),
-            # Alive fraction of everything ever created — not
-            # created/(created+pruned), which passed at 0.55 while
-            # 4 of 5 children had already been pruned (live run).
-            "child_survival": (sum(n["id"] in created_ids for n in nets)
-                               / max(1, len(created_ids))),
-        }
-        self.pop_cap.review((snap.get("cycle") or 0), health)
-
-    def _record_telemetry(self, core):
-        """Reduce + store one cycle record (monitor only: a failure here
-        must never break the live cycle)."""
-        try:
-            self.telemetry.record_snapshot(core, self._kernel_extra())
-        except Exception:
-            pass
-
-    def _start_goal0_probe(self):
-        """Run the governed Goal-0 probe on a daemon thread: it uses
-        its own temp store, takes ~1 min (kernel journal per tick),
-        and must never freeze the live cycle or hold ENGINE.lock."""
-        if self.goal0_status == "running":
-            return False
-        self.goal0_status = "running"
-
-        def work():
-            try:
-                probe = T.run_goal0_probe(force=True)
-                with self.lock:
-                    self.goal0_cache = probe
-                    self.goal0_status = "done"
-            except Exception as exc:  # noqa: BLE001 — surface, don't die
-                with self.lock:
-                    self.goal0_status = "error:%s" % str(exc)[:160]
-
-        threading.Thread(target=work, daemon=True).start()
-        return True
 
     def entity_history(self, entity_id, limit=60):
         """Evolutionary-archive readout for one cell or edge: every
@@ -487,24 +360,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.framework = FrameworkServices(self)
         self.treasury.retire_orphans()
         self.treasury.reclaim()     # terminal holdings and dead permits from before
-
-    def _coverage(self):
-        rows = T.coverage()
-        if getattr(self, 'framework', None) is None:
-            return rows
-        mapping = {
-            'cognition.epistemic': ('live', 'bounded governed validation research, retained observations and request queue'),
-            'cognition.reliability': ('partial', 'verified simulated task outcome scoring; diagnostic proxy, not routing'),
-            'ecology.interoception': ('partial', 'cycle-driven native-flop reserve bands and pressure; diagnostic only'),
-            'capabilities.skills': ('live' if self.task_learner else 'partial', 'core SkillExecutor with registered simulated connector contracts'),
-        }
-        for row in rows:
-            if row['module'] in mapping:
-                row['status'], row['detail'] = mapping[row['module']]
-                row['telemetry'] = 'framework'
-        rows.append(dict(module='cognition.activities', status='partial',
-            detail='paid validation analysis jobs on companion cells; Forest training unchanged', telemetry='framework.activities'))
-        return rows
 
     SPEND_WINDOW = 50
 
@@ -754,12 +609,16 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.fault = None
         self.history.append(core["strip"])
         del self.history[:-HISTORY_CAP]
-        self.step_ms_recent.append((time.perf_counter() - t0) * 1000.0)
-        del self.step_ms_recent[:-60]
-        self._record_telemetry(core)
+        self.monitor.note_step((time.perf_counter() - t0) * 1000.0)
+        self.monitor.record(core)
         # A decision, so it is not inside telemetry's never-fail guard:
-        # a failure here surfaces through the step's fault breaker.
-        self._review_pop_cap(core)
+        # a failure here surfaces through the step's fault breaker. The
+        # cap earns slow increases only, never an unblocking.
+        if self.pop_cap is not None:
+            created = ({r["child"] for r in self.division.lineage}
+                       if self.division else set())
+            self.pop_cap.review(core.get("cycle") or 0,
+                                self.monitor.cap_health(core, created))
         self._last_view = None
         return core
 
@@ -905,13 +764,13 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 self._replay(depth)
                 self._op("replay", cycles=depth)
             elif op == "telemetry_clear":
-                self.telemetry.clear()
+                self.monitor.telemetry.clear()
                 self._op("telemetry-clear")
             elif op == "goal0_run":
                 # Governed Goal-0 sequential probe in a temp store;
                 # never touches the live DB or spent/sealed seeds.
                 # Async: results land in goal0_cache (~1 min).
-                started = self._start_goal0_probe()
+                started = self.monitor.start_goal0_probe()
                 self._op("goal0-run", started=started)
             elif op == 'research_request':
                 ticket = self.framework.request(args.get('regime') or self._regime(), requester='operator')
@@ -1060,37 +919,37 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(ENGINE.entity_history(ent_id)))
             elif url.path == "/api/telemetry":
                 with ENGINE.lock:
-                    body = {"summary": ENGINE.telemetry.summary(),
-                            "coverage": ENGINE._coverage(),
-                            "kernel": ENGINE._kernel_extra(),
-                            "goal0_cached": ENGINE.goal0_cache is not None,
-                            "goal0_status": ENGINE.goal0_status}
+                    body = {"summary": ENGINE.monitor.telemetry.summary(),
+                            "coverage": ENGINE.monitor.coverage(),
+                            "kernel": ENGINE.monitor.kernel_extra(),
+                            "goal0_cached": ENGINE.monitor.goal0_cache is not None,
+                            "goal0_status": ENGINE.monitor.goal0_status}
                 self._send(200, json.dumps(_clean(body)))
             elif url.path == "/api/telemetry/history":
                 q = parse_qs(url.query)
                 limit = int(q.get("limit", ["120"])[0])
                 self._send(200, json.dumps(_clean(
-                    ENGINE.telemetry.history(limit))))
+                    ENGINE.monitor.telemetry.history(limit))))
             elif url.path == "/api/telemetry/export":
                 q = parse_qs(url.query)
                 fmt = q.get("format", ["jsonl"])[0]
                 if fmt == "csv":
-                    self._send(200, ENGINE.telemetry.export_csv(),
+                    self._send(200, ENGINE.monitor.telemetry.export_csv(),
                                "text/csv")
                 elif fmt == "json":
-                    self._send(200, ENGINE.telemetry.export_json())
+                    self._send(200, ENGINE.monitor.telemetry.export_json())
                 else:
-                    self._send(200, ENGINE.telemetry.export_jsonl(),
+                    self._send(200, ENGINE.monitor.telemetry.export_jsonl(),
                                "text/plain")
             elif url.path == "/api/diagnostics":
-                last = ENGINE.telemetry.latest() or {}
+                last = ENGINE.monitor.telemetry.latest() or {}
                 self._send(200, json.dumps(_clean({
                     "diagnostics": last.get("diagnostics") or [],
-                    "goal0": (ENGINE.goal0_cache or {}).get(
+                    "goal0": (ENGINE.monitor.goal0_cache or {}).get(
                         "diagnostics") or [],
                     "cycle": last.get("cycle")})))
             elif url.path == "/api/coverage":
-                self._send(200, json.dumps(ENGINE._coverage()))
+                self._send(200, json.dumps(ENGINE.monitor.coverage()))
             elif url.path == '/api/framework':
                 with ENGINE.lock:
                     block = ENGINE.framework.block()
@@ -1098,17 +957,17 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/goal0":
                 q = parse_qs(url.query)
                 if q.get("run", ["0"])[0] == "1":
-                    ENGINE._start_goal0_probe()
-                if ENGINE.goal0_cache is None:
-                    if ENGINE.goal0_status != "running":
-                        ENGINE._start_goal0_probe()
+                    ENGINE.monitor.start_goal0_probe()
+                if ENGINE.monitor.goal0_cache is None:
+                    if ENGINE.monitor.goal0_status != "running":
+                        ENGINE.monitor.start_goal0_probe()
                     self._send(202, json.dumps(
-                        {"status": ENGINE.goal0_status,
+                        {"status": ENGINE.monitor.goal0_status,
                          "note": "probe running in background (~1 min); "
                                  "poll /api/goal0"}))
                 else:
-                    probe = dict(ENGINE.goal0_cache)
-                    probe["status"] = ENGINE.goal0_status
+                    probe = dict(ENGINE.monitor.goal0_cache)
+                    probe["status"] = ENGINE.monitor.goal0_status
                     if q.get("rows", ["0"])[0] != "1":
                         probe.pop("rows", None)  # summary by default
                     self._send(200, json.dumps(_clean(probe)))
