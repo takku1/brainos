@@ -20,6 +20,7 @@ Start at [00 Index](current/00-index.md).
 ## Roadmap
 
 Next framework (proposed, not validated): [99 Discovery, competence and mentored functional fission](current/99-discovery-competence-mentored-fission.md), gates D0–D6.
+Evidence so far ([doc 100](current/100-evidence-doc99-d0-d1.md)): D0 passed; D1 partial (useful induced concepts, ARI 0.69). D3 needs a richer observation space; D2 is next.
 
 P0 correctness track: [97 Cross-system correctness and liveness audit](current/97-cross-system-correctness-audit.md).
 Shared trial progress, fair admission, observer purity, lifecycle references,

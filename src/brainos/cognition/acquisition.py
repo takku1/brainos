@@ -86,6 +86,12 @@ class AcquisitionLearner:
         self.steps += 1
         return reward
 
+    def forget_source(self, source):
+        """Drop a source's return estimate, e.g. after its representation
+        changed: returns earned under a retired representation are stale
+        evidence about the source under the new one."""
+        return self.queries.pop(source, None) is not None
+
     def snapshot(self):
         return copy.deepcopy({"version": 1, "strategy": self.strategy,
                               "steps": self.steps, "queries": self.queries,

@@ -194,6 +194,7 @@ Run instructions: [benchmark README](../../demo/spiral_bench/README.md).
 | [97](97-cross-system-correctness-audit.md) | Engineering audit | Temporal correctness, lifecycle consistency, liveness and observer purity |
 | [98](98-src-demo-integration-audit.md) | Engineering audit | Which `src` mechanisms are live in the demo; framework adapters |
 | [99](99-discovery-competence-mentored-fission.md) | Proposed framework | Discovery, competence graduation and mentored functional fission; gates D0–D6 |
+| [100](100-evidence-doc99-d0-d1.md) | Evidence | D0 passed; D1 induced concepts beat coarse 19/20 on fresh seeds, ARI 0.69 (partial recovery); no D1 pass claimed |
 
 The root [Rev3 architecture](../../BrainOS_Cumulative_Cognitive_Architecture_Rev3.html)
 contains the working-tree reconciliation. Doc 81 remains the historical

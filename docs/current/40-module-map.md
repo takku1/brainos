@@ -40,6 +40,7 @@ Experimental acquisition mechanisms (doc 93):
 | Module | Role | Key symbols |
 | --- | --- | --- |
 | [acquisition.py](../../src/brainos/cognition/acquisition.py) | Domain-free acquisition and conditional action values; outcome credit and reusable policy state | `AcquisitionLearner` |
+| [concepts.py](../../src/brainos/cognition/concepts.py) | Concept records with provenance/lineage; split or merge only on held-out outcome gain beyond a complexity cost (doc 99, doc 100) | `ConceptRefiner` |
 | [primitives.py](../../src/brainos/capabilities/primitives.py) | Trusted operation registration, allowlists, finite metering and public receipts through kernel governance | `Primitive`, `PrimitiveExecutor` |
 
 The estate, incidents, endpoint vocabulary and actuator semantics for this line
