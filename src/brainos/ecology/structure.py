@@ -46,17 +46,12 @@ def spawn_cell(store, budgets, authority, principal, budget_id,
             store.event("cell-spawned", cell=child.id,
                         parent=parent_id, born=born_cycle,
                         reason=reason)
-        forest.nets.append(child)
-        forest.by_id[child.id] = child
-        try:
-            forest.rho[child.id] = 0.0
-            forest.last_trained[child.id] = born_cycle
-            forest.probe[child.id] = float("inf")
-            forest.slot_counts[child.id] = 0
-        except BaseException:
-            del forest.by_id[child.id]
-            forest.nets.remove(child)
-            raise
+            # One population API owns every registry and the discovery
+            # queue (same rule as retire_cell -> remove_net). Inside the
+            # transaction: if registration fails, the lineage record and
+            # event roll back with it.
+            forest.add_net(child, sponsor_id=parent_id)
+        forest.last_trained[child.id] = born_cycle
         return rec
 
     cost = int(cost)
