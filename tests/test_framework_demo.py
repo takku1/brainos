@@ -54,7 +54,19 @@ class FrameworkDemoTest(unittest.TestCase):
         result = f.serve_pending()
         self.assertEqual(result['served'], 1)
         self.assertEqual(len(result['delivered']), 2)
-        self.assertEqual(before - self.e._reserves(), declared)
+        # Spend = the declared investigation + one charged delivery
+        # message per waiter (Communication Rev2 wiring, doc 103).
+        sent = [r for r in f.exchange_recent if r['status'] == 'delivered']
+        self.assertEqual(sorted(r['to'] for r in sent), ['a', 'b'])
+        self.assertEqual(before - self.e._reserves(),
+                         declared + sum(r['cost'] for r in sent))
+        # Coalesced waiters share ONE observation, not two.
+        self.assertEqual(f.exchange.independent_support(
+            [r['message'] for r in sent]),
+            {'observations': 1, 'sources': 1})
+        block = f.block()['research']['exchange']
+        self.assertEqual(block['messages'], {'delivered': 2})
+        self.assertEqual(f.block()['research']['exchange'], block)  # pure
         self.assertEqual(f.research.completed, 1)
         self.assertEqual(f.last_delivery['provenance'], 'learner-visible-validation')
         self.assertFalse(f.kb.lookup(a['key'])['verified'])

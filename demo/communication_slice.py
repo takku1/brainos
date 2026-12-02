@@ -10,6 +10,10 @@ on the same kernel ledger (Runtime budget, governed charges):
                 it. The spec's required conventional comparator.
   exchange      B requests evidence from A over brainos.ecology.exchange;
                 A answers with its samples, citing its observations.
+  exchange+aoi  as exchange, but B rejects evidence whose age of
+                information exceeds MAX_AGE and queries S itself.
+  exchange+verify  as exchange, but stale evidence is checked with PROBE
+                fresh samples; kept only if within TOL of the probe.
 
 Two scenarios: "stable" (theta fixed) and "drift" (theta moves by DRIFT
 between A's queries and B's need). Drift is the negative control: reuse
@@ -44,7 +48,12 @@ QUERY = 200          # flops per source sample
 PRIVATE = 50         # flops per private observation
 SAMPLES = 20         # source samples each estimate needs
 DRIFT = 0.25         # theta shift in the drift scenario
-ARMS = ("independent", "shared-cache", "exchange")
+ARMS = ("independent", "shared-cache", "exchange", "exchange+aoi",
+        "exchange+verify")
+GAP = 100.0          # time between A's observations and B's need
+MAX_AGE = 50.0       # evidence older than this is not trusted as-is
+PROBE = 6            # fresh samples spent checking reused evidence
+TOL = 0.2            # |probe mean - reused mean| above this rejects reuse
 SCENARIOS = ("stable", "drift")
 CAP = 10 ** 8
 
@@ -56,6 +65,9 @@ class Tick:
     def __call__(self):
         self.t += 0.001
         return self.t
+
+    def advance(self, dt):
+        self.t += dt
 
 
 def _charge(rt, operation, cost, what):
@@ -90,8 +102,9 @@ def run_one(arm, scenario, seed, workdir):
     theta_a = rng.uniform(0.2, 0.8)
     theta_b = (min(0.95, max(0.05, theta_a + DRIFT * rng.choice((-1, 1))))
                if scenario == "drift" else theta_a)
+    clock = Tick()
     rt = Runtime(workdir / ("%s-%s-%d.db" % (arm, scenario, seed)),
-                 clock=Tick(), capacity={"flops": CAP})
+                 clock=clock, capacity={"flops": CAP})
     try:
         x = Exchange(rt, queue_limit=4)
         a, b = x.join("A"), x.join("B")
@@ -102,9 +115,11 @@ def run_one(arm, scenario, seed, workdir):
             a_obs.append((a.observe("S", v), v))
         a_priv = _private(rt, rng, theta_a)
         a_est = (sum(v for _, v in a_obs) + a_priv) / (SAMPLES + 1)
-        # Activity 2 (B) overlaps: same question, possibly later in time.
+        # Activity 2 (B) overlaps: same question, GAP later in time.
+        clock.advance(GAP)
         b_priv = _private(rt, rng, theta_b)
         support = None
+        decision = None
         if arm == "independent":
             vals = [_sample(rt, rng, theta_b) for _ in range(SAMPLES)]
             b_est = (sum(vals) + b_priv) / (SAMPLES + 1)
@@ -128,10 +143,29 @@ def run_one(arm, scenario, seed, workdir):
                            sources=[o for o, _ in a_obs])
             got = [m for m in b.receive() if m["id"] == rs][0]
             vals = got["payload"]["samples"]
-            b_est = (sum(vals) + b_priv) / (len(vals) + 1)
+            age = x.evidence_age([rs])
             s = x.independent_support([rs])
             support = {"observations": s["observations"] + 1,
                        "sources": s["sources"] + 1}
+            decision = "reuse"
+            if arm == "exchange+aoi" and age > MAX_AGE:
+                vals = [_sample(rt, rng, theta_b) for _ in range(SAMPLES)]
+                decision = "requery"
+                support = {"observations": SAMPLES + 1, "sources": 2}
+            elif arm == "exchange+verify" and age > MAX_AGE:
+                probe = [_sample(rt, rng, theta_b) for _ in range(PROBE)]
+                gap = abs(sum(probe) / PROBE - sum(vals) / len(vals))
+                if gap > TOL:
+                    vals = probe + [_sample(rt, rng, theta_b)
+                                    for _ in range(SAMPLES - PROBE)]
+                    decision = "requery"
+                    support = {"observations": SAMPLES + 1, "sources": 2}
+                else:
+                    vals = vals + probe
+                    decision = "verified"
+                    support = {"observations": support["observations"]
+                               + PROBE, "sources": support["sources"]}
+            b_est = (sum(vals) + b_priv) / (len(vals) + 1)
         audit = rt.budgets.audit(rt.budget_id)["balanced"]
         spent = rt.store.get("budget", rt.budget_id)["spent"]["flops"]
         by = _spent_by(rt)
@@ -141,7 +175,8 @@ def run_one(arm, scenario, seed, workdir):
                 "err_a": abs(a_est - theta_a), "err_b": abs(b_est - theta_b),
                 "spent": spent, "by": by,
                 "queries": by.get("source", 0) // QUERY,
-                "support_b": support, "audit_balanced": audit}
+                "support_b": support, "decision": decision,
+                "audit_balanced": audit}
     finally:
         rt.close()
 
@@ -180,6 +215,9 @@ def summarize(rows):
                 }
             if arm == "exchange":
                 entry["support_b"] = rs[0]["support_b"]
+            if arm.startswith("exchange+"):
+                entry["requery_rate"] = sum(
+                    r["decision"] == "requery" for r in rs) / len(rs)
             out[sc][arm] = entry
         ex = {r["seed"]: r for r in rows
               if r["scenario"] == sc and r["arm"] == "exchange"}
@@ -203,7 +241,8 @@ def main(argv=None):
     finally:
         shutil.rmtree(work, ignore_errors=True)
     result = {"config": {"QUERY": QUERY, "PRIVATE": PRIVATE,
-                         "SAMPLES": SAMPLES, "DRIFT": DRIFT,
+                         "SAMPLES": SAMPLES, "DRIFT": DRIFT, "GAP": GAP,
+                         "MAX_AGE": MAX_AGE, "PROBE": PROBE, "TOL": TOL,
                          "seeds": [args.first_seed,
                                    args.first_seed + args.seeds - 1],
                          "seed_class": "engineering (not QUAL)"},
@@ -217,7 +256,7 @@ def main(argv=None):
         print("== %s" % sc)
         for arm in ARMS:
             e = s[arm]
-            line = "  %-13s spent %8.0f  queries %4.1f  err_b %.3f" % (
+            line = "  %-15s spent %8.0f  queries %4.1f  err_b %.3f" % (
                 arm, e["spent"]["mean"], e["queries"]["mean"],
                 e["err_b"]["mean"])
             p = e.get("paired_vs_independent")
@@ -227,6 +266,8 @@ def main(argv=None):
                             p["flops_saved"]["hi"], p["err_b_increase"]["mean"],
                             p["err_b_increase"]["lo"],
                             p["err_b_increase"]["hi"]))
+            if "requery_rate" in e:
+                line += "  requery %.2f" % e["requery_rate"]
             print(line)
         d = s["exchange_minus_cache_flops"]
         print("  exchange - cache flops: %.0f [%.0f, %.0f]"

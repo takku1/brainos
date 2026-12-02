@@ -14,7 +14,8 @@ Proposed next framework: [99 Discovery, competence and mentored functional fissi
 
 Communication: root `BrainOS_Adaptive_Cognitive_Communication_Rev2.html` (proposal) is audited in
 [101 G0 audit, source review and slice contract](101-communication-rev2-audit-and-review.md); the
-minimal slice and its gates G1–G4 are in [102 Evidence](102-evidence-communication-slice-g1-g4.md).
+minimal slice and its gates G1–G4 are in [102 Evidence](102-evidence-communication-slice-g1-g4.md); freshness, the learned
+whom-to-ask directory (G5) and live research-delivery wiring (G6) are in [103 Evidence](103-evidence-communication-freshness-directory-live.md).
 
 ## How to read this tree
 

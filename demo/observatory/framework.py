@@ -10,14 +10,33 @@ from brainos.capabilities.skills import SkillExecutor, SkillRegistry, SkillSpec
 from brainos.cognition.control import CycleGate
 from brainos.cognition.epistemic import KnowledgeBase, ResearchService
 from brainos.cognition.reliability import ReliabilityLedger
+from brainos.ecology.exchange import Exchange
 from brainos.ecology.interoception import band_error, filter_pressure, shadow_price_step
 from brainos.kernel.contracts import Refused, digest
 
 import tasks as TSK
 
 
+class _ExchangeHost:
+    """The engine's kernel handles, with the LIVE training budget (the
+    engine re-funds a fresh budget id each cycle), for Exchange."""
+
+    def __init__(self, engine):
+        self._e = engine
+
+    store = property(lambda self: self._e.store)
+    budgets = property(lambda self: self._e.budgets)
+    authority = property(lambda self: self._e.auth)
+    budget_id = property(lambda self: self._e.budget_id)
+    principal = 'operator'
+
+    def clock(self):
+        return float(self._e.runtime.clock())
+
+
 class FrameworkServices:
     MAX_PENDING = 8
+    DELIVERY_TTL = 50          # cycles (the live runtime clock is cycle ticks)
 
     def __init__(self, engine):
         self.engine = engine
@@ -41,6 +60,11 @@ class FrameworkServices:
         self.analysis_recent = []
         self.activities = engine.runtime.open_activities({'summarize-validation': self._analyze})
         self.analysis_intention = 'framework:' + engine.runtime.budget_id
+        # Communication Rev2 (docs 101-103): research deliveries travel as
+        # governed epistemic messages with kernel-derived lineage. Cell
+        # behaviour is unchanged; this records who received which evidence.
+        self.exchange = Exchange(_ExchangeHost(engine), queue_limit=64)
+        self.exchange_recent = []
         try:
             self.activities._get('intention', self.analysis_intention)
         except Refused:
@@ -188,10 +212,49 @@ class FrameworkServices:
             unique = {key: payload for _, key, payload in delivery['delivered']}
             for payload in unique.values():
                 self._analyze_delivery(payload)
+            self._send_deliveries(delivery['delivered'], unique)
         self.descriptors = {k: v for k, v in self.descriptors.items() if k in self.research.queue}
         del self.research.history[:-200]
         del self.research.latency[:-200]
         return delivery
+
+    def _send_deliveries(self, delivered, unique):
+        """One observation per investigation; one charged message per
+        waiter citing it. Coalesced waiters therefore share one root.
+        A refused send (unfunded, queue full) is recorded, never fatal:
+        the research result itself is already consolidated."""
+        x = self.exchange
+        cycle = self.engine.forest.cycle
+        try:
+            src = x.attach('research')
+        except Refused as exc:
+            self.exchange_recent.append(dict(cycle=cycle, status='blocked',
+                                             reason=str(exc)))
+            return
+        roots = {}
+        for key, payload in unique.items():
+            roots[key] = src.observe('validation:' + str(payload.get('regime')),
+                                     {'key': key, 'n': payload.get('n'),
+                                      'cycle': payload.get('cycle')})
+        for waiter, key, payload in delivered:
+            row = dict(cycle=cycle, key=key, to=waiter)
+            try:
+                dst = x.attach(str(waiter))
+                mid = src.send(dst.cell, 'epistemic',
+                               {'key': key, 'regime': payload.get('regime'),
+                                'mse': payload.get('mse')},
+                               ttl=self.DELIVERY_TTL, sources=[roots[key]],
+                               idempotency_key='delivery:%s:%s' % (key, waiter))
+                dst.receive()
+                s = x.independent_support([mid])
+                row.update(status='delivered', message=mid,
+                           cost=x.store.get('comm-message', mid)['cost'],
+                           observations=s['observations'],
+                           sources=s['sources'])
+            except Refused as exc:
+                row.update(status='refused', reason=str(exc))
+            self.exchange_recent.append(row)
+        del self.exchange_recent[:-16]
 
     def advance(self, regime, burn):
         e = self.engine
@@ -213,7 +276,8 @@ class FrameworkServices:
             hits=self.research.hits, coalesced=self.research.dups, blocked=self.blocked,
             mode='bounded exploratory measurement; benefit unknown',
             verification='observations; independent knowledge verification not claimed',
-            recent=deepcopy(self.recent), last_delivery=deepcopy(self.last_delivery)),
+            recent=deepcopy(self.recent), last_delivery=deepcopy(self.last_delivery),
+            exchange=self._exchange_block()),
             skills=dict(registered=len(self.registry._skills), executed=self.task_scores,
                         connector='simulated only'),
             reliability=dict(role='diagnostic pre-outcome task EMA forecast; not routing weights',
@@ -223,12 +287,32 @@ class FrameworkServices:
             activities=dict(role='validation analysis on companion cells; Forest training unchanged',
                             recent=deepcopy(self.analysis_recent)))
 
+    def _exchange_block(self):
+        """Read-only: counts and the last deliveries, with evidence age
+        in cycles computed against the current clock (no state change)."""
+        x = self.exchange
+        snap = x.snapshot()
+        now = x.rt.clock()
+        recent = []
+        for r in self.exchange_recent:
+            r = dict(r)
+            if r.get('message'):
+                try:
+                    r['age_cycles'] = x.evidence_age([r['message']], now=now)
+                except Refused:
+                    r['age_cycles'] = None
+            recent.append(r)
+        return dict(role='research deliveries as governed messages; training unchanged',
+                    messages=snap['messages'], charged=snap['charged'],
+                    active=snap['active'], recent=recent)
+
     def snapshot_state(self):
         return dict(version=1, last_cycle=self.gate.last_cycle,
             research=self.research.snapshot_state(), descriptors=deepcopy(self.descriptors),
             recent=deepcopy(self.recent), last_delivery=deepcopy(self.last_delivery),
             pressure=dict(self.pressure), task_scores=self.task_scores,
             analysis_recent=deepcopy(self.analysis_recent),
+            exchange_recent=deepcopy(self.exchange_recent),
             reliability_rows=[[node, ctx, rows] for (node, ctx), rows in self.reliability.rows.items()],
             reliability_base=deepcopy(self.reliability.base))
 
@@ -243,6 +327,7 @@ class FrameworkServices:
         self.pressure.update(state.get('pressure', {}))
         self.task_scores = state.get('task_scores', 0)
         self.analysis_recent = deepcopy(state.get('analysis_recent', []))[-16:]
+        self.exchange_recent = deepcopy(state.get('exchange_recent', []))[-16:]
         self.reliability.rows = {(node, ctx): list(rows)[-40:]
                                  for node, ctx, rows in state.get('reliability_rows', [])}
         self.reliability.base = deepcopy(state.get('reliability_base', {}))

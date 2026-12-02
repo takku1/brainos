@@ -195,6 +195,21 @@ class G2Governance(Base):
         with self.assertRaises(Refused):
             self.b.respond(rq, "epistemic", {})         # nobody to answer
 
+    def test_attach_uses_stored_generation(self):
+        self.assertEqual(self.x.attach("a").generation, 1)
+        self.x.retire("a")
+        with self.assertRaises(Refused):
+            self.x.attach("a", join=False)
+        self.assertEqual(self.x.attach("a").generation, 2)
+
+    def test_evidence_age_is_from_observation_not_message(self):
+        o = self.a.observe("s", 1)
+        self.clock.t += 30
+        m = self.a.send("b", "epistemic", 1, sources=[o])
+        self.assertAlmostEqual(self.x.evidence_age([m]), 30.0)
+        bare = self.a.send("b", "epistemic", 2)
+        self.assertIsNone(self.x.evidence_age([bare]))   # no age, not zero
+
     def test_no_orphan_waits_after_deadline(self):
         self.a.request("b", "intentional", {}, ttl=3)
         self.clock.t += 4

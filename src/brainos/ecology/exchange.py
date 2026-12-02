@@ -108,6 +108,18 @@ class Exchange:
             self.store.event("comm-joined", cell=cell, generation=gen)
         return Endpoint(self, cell, gen)
 
+    def attach(self, cell, *, join=True):
+        """Endpoint for the cell's CURRENT live generation, for trusted
+        setup code reattaching its own identity after a restart (the
+        generation comes from the store, never from the caller). With
+        join=True an unknown or retired cell starts a new generation."""
+        rec = self._identity(cell)
+        if rec is not None and rec["active"]:
+            return Endpoint(self, cell, rec["generation"])
+        if not join:
+            raise Refused("cell is not active")
+        return self.join(cell)
+
     def retire(self, cell):
         """End the cell's generation. Its queued outbound mail is
         cancelled, its undelivered inbound fails, and every open request
@@ -119,9 +131,7 @@ class Exchange:
             gen = rec["generation"]
             rec["active"] = False
             self.store.put("comm-identity", cell, rec)
-            for m in self.store.find("comm-message"):
-                if m["status"] not in OPEN:
-                    continue
+            for m in self._query(self._OPEN_SQL):
                 mine_out = (m["sender"] == cell
                             and m["sender_generation"] == gen)
                 mine_in = (m["recipient"] == cell
@@ -145,6 +155,17 @@ class Exchange:
         return rec
 
     # ------------------------------------------------------ helpers
+    def _query(self, where="", params=()):
+        """Messages matching a filter, evaluated inside SQLite so a send
+        or receive does not decode every message ever written."""
+        import json
+        sql = ("SELECT body FROM records WHERE kind='comm-message'"
+               + (" AND " + where if where else ""))
+        return [json.loads(b) for (b,) in
+                self.store.db.execute(sql, tuple(params))]
+
+    _OPEN_SQL = "json_extract(body,'$.status') IN ('queued','delivered')"
+
     def _close(self, m, status, reason):
         m["status"] = status
         m["reason"] = reason
@@ -158,10 +179,10 @@ class Exchange:
         now = self._now()
         n = 0
         with self.store.transaction():
-            for m in self.store.find("comm-message"):
-                if m["status"] in OPEN and m["expires_at"] <= now:
-                    self._close(m, "expired", "deadline")
-                    n += 1
+            for m in self._query(self._OPEN_SQL + " AND json_extract("
+                                 "body,'$.expires_at') <= ?", (now,)):
+                self._close(m, "expired", "deadline")
+                n += 1
         return n
 
     def sweep(self):
@@ -234,10 +255,12 @@ class Exchange:
         rrec = self._identity(recipient)
         if rrec is None or not rrec["active"]:
             raise Refused("recipient is not active: %s" % recipient)
-        queued = sum(1 for m in self.store.find("comm-message")
-                     if m["recipient"] == recipient
-                     and m["recipient_generation"] == rrec["generation"]
-                     and m["status"] == "queued")
+        queued = self.store.db.execute(
+            "SELECT COUNT(*) FROM records WHERE kind='comm-message'"
+            " AND json_extract(body,'$.recipient')=?"
+            " AND json_extract(body,'$.recipient_generation')=?"
+            " AND json_extract(body,'$.status')='queued'",
+            (recipient, rrec["generation"])).fetchone()[0]
         # Responses are exempt: each request admits at most one, so they
         # are already bounded, and blocking them on a full queue could
         # deadlock two busy cells waiting on each other's replies.
@@ -288,10 +311,10 @@ class Exchange:
         self._expire_overdue()
         with self.store.transaction():
             rec = self._check_live(ep.cell, ep.generation)
-            mail = sorted((m for m in self.store.find("comm-message")
-                           if m["recipient"] == ep.cell
-                           and m["recipient_generation"] == ep.generation
-                           and m["status"] == "queued"),
+            mail = sorted(self._query(
+                "json_extract(body,'$.recipient')=? AND json_extract(body,"
+                "'$.recipient_generation')=? AND json_extract(body,"
+                "'$.status')='queued'", (ep.cell, ep.generation)),
                           key=lambda m: (m["logical_clock"], m["created_at"],
                                          m["id"]))
             if limit is not None:
@@ -366,6 +389,20 @@ class Exchange:
                              observer=ep.cell, source=source)
         return oid
 
+    def evidence_age(self, message_ids, now=None):
+        """Age of information (Section 09; Kaul, Yates & Gruteser 2012):
+        time since the NEWEST observation behind these messages was
+        made, not since the message arrived. None when no observation
+        backs them (an unsupported claim has no age, not age zero)."""
+        newest = None
+        for mid in message_ids:
+            for oid in self.store.get("comm-message", mid)["roots"]:
+                t = self.store.get("comm-observation", oid)["observed_at"]
+                newest = t if newest is None else max(newest, t)
+        if newest is None:
+            return None
+        return (self._now() if now is None else now) - newest
+
     def independent_support(self, message_ids):
         """Distinct evidence behind a set of messages: observation roots
         and the sources they came from. Copies and forwards add nothing;
@@ -382,14 +419,14 @@ class Exchange:
     def snapshot(self):
         """Read-only counts for observers. Never expires, delivers or
         advances anything (observer purity)."""
-        by = {}
-        for m in self.store.find("comm-message"):
-            by[m["status"]] = by.get(m["status"], 0) + 1
+        rows = self.store.db.execute(
+            "SELECT json_extract(body,'$.status'), COUNT(*),"
+            " SUM(json_extract(body,'$.cost')) FROM records"
+            " WHERE kind='comm-message' GROUP BY 1").fetchall()
         ids = self.store.find("comm-identity")
-        return {"messages": by,
+        return {"messages": {st: n for st, n, _ in rows},
                 "active": sorted(r["id"] for r in ids if r["active"]),
-                "charged": sum(m["cost"] for m in
-                               self.store.find("comm-message"))}
+                "charged": sum(c or 0 for _, _, c in rows)}
 
 
 class Endpoint:
@@ -433,10 +470,10 @@ class Endpoint:
     def awaiting(self):
         """Requests this generation sent that are still open."""
         self._x._expire_overdue()
-        return [m["id"] for m in self._x.store.find("comm-message")
-                if m["kind"] == "request" and m["sender"] == self.cell
-                and m["sender_generation"] == self.generation
-                and m["status"] in OPEN]
+        return [m["id"] for m in self._x._query(
+            self._x._OPEN_SQL + " AND json_extract(body,'$.kind')='request'"
+            " AND json_extract(body,'$.sender')=? AND json_extract(body,"
+            "'$.sender_generation')=?", (self.cell, self.generation))]
 
     def message(self, message_id):
         """Read one message this generation sent or received."""

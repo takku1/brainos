@@ -1,0 +1,2683 @@
+{
+ "config": {
+  "CELLS": 6,
+  "EXPERT_SD": 0.03,
+  "POOR_SD": 0.3,
+  "ROUNDS": 120,
+  "TOPICS": 3,
+  "directory": {
+   "explore": 0.1,
+   "gamma": 0.9
+  },
+  "seed_class": "engineering (not QUAL)",
+  "seeds": [
+   600,
+   619
+  ]
+ },
+ "rows": [
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.2084351220227441,
+    0.21807888715393045
+   ],
+   "expert_asked": [
+    0.15,
+    0.16666666666666666
+   ],
+   "flops": [
+    3529,
+    3558
+   ],
+   "seed": 600,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c4",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.23211480535607745,
+    0.19189610382059713
+   ],
+   "expert_asked": [
+    0.1,
+    0.23333333333333334
+   ],
+   "flops": [
+    3528,
+    3558
+   ],
+   "seed": 600,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c4",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.10808721704987477,
+    0.10705619601989784
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.7833333333333333
+   ],
+   "flops": [
+    17629,
+    17785
+   ],
+   "seed": 600,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c4",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c0",
+    "t1": "c4",
+    "t2": "c1"
+   },
+   "err": [
+    0.14163548868941075,
+    0.15861353715393045
+   ],
+   "expert_asked": [
+    0.45,
+    0.45
+   ],
+   "flops": [
+    3529,
+    3559
+   ],
+   "seed": 600,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c4",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05909973868941077,
+    0.08861718715393045
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.7833333333333333
+   ],
+   "flops": [
+    3525,
+    3558
+   ],
+   "seed": 600,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c4",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21437047215522634,
+    0.17297482672257083
+   ],
+   "expert_asked": [
+    0.13333333333333333,
+    0.2
+   ],
+   "flops": [
+    3533,
+    3562
+   ],
+   "seed": 601,
+   "true_final": {
+    "t0": "c2",
+    "t1": "c3",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21522455548855968,
+    0.18459089338923754
+   ],
+   "expert_asked": [
+    0.13333333333333333,
+    0.16666666666666666
+   ],
+   "flops": [
+    3533,
+    3561
+   ],
+   "seed": 601,
+   "true_final": {
+    "t0": "c2",
+    "t1": "c3",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.08363409715903636,
+    0.08760703154474808
+   ],
+   "expert_asked": [
+    0.8,
+    0.7833333333333333
+   ],
+   "flops": [
+    17644,
+    17802
+   ],
+   "seed": 601,
+   "true_final": {
+    "t0": "c2",
+    "t1": "c3",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c2",
+    "t1": "c3",
+    "t2": "c5"
+   },
+   "err": [
+    0.15010438882189303,
+    0.12471796005590417
+   ],
+   "expert_asked": [
+    0.5,
+    0.43333333333333335
+   ],
+   "flops": [
+    3534,
+    3557
+   ],
+   "seed": 601,
+   "true_final": {
+    "t0": "c2",
+    "t1": "c3",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.07936737215522635,
+    0.05928081005590417
+   ],
+   "expert_asked": [
+    0.8,
+    0.7833333333333333
+   ],
+   "flops": [
+    3527,
+    3554
+   ],
+   "seed": 601,
+   "true_final": {
+    "t0": "c2",
+    "t1": "c3",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.2102356391921787,
+    0.2095416073828309
+   ],
+   "expert_asked": [
+    0.21666666666666667,
+    0.11666666666666667
+   ],
+   "flops": [
+    3531,
+    3559
+   ],
+   "seed": 602,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20002280585884538,
+    0.18030775738283092
+   ],
+   "expert_asked": [
+    0.2,
+    0.21666666666666667
+   ],
+   "flops": [
+    3531,
+    3557
+   ],
+   "seed": 602,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.10210286867737366,
+    0.09950379034365861
+   ],
+   "expert_asked": [
+    0.95,
+    0.85
+   ],
+   "flops": [
+    17639,
+    17791
+   ],
+   "seed": 602,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c0"
+   },
+   "err": [
+    0.12389395585884536,
+    0.11384147404949757
+   ],
+   "expert_asked": [
+    0.5333333333333333,
+    0.55
+   ],
+   "flops": [
+    3528,
+    3556
+   ],
+   "seed": 602,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.03257282252551203,
+    0.05643719071616424
+   ],
+   "expert_asked": [
+    0.95,
+    0.85
+   ],
+   "flops": [
+    3524,
+    3553
+   ],
+   "seed": 602,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.19790272810363424,
+    0.19153789999502055
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.21666666666666667
+   ],
+   "flops": [
+    3529,
+    3561
+   ],
+   "seed": 603,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c0",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21255859477030092,
+    0.21441599999502053
+   ],
+   "expert_asked": [
+    0.11666666666666667,
+    0.1
+   ],
+   "flops": [
+    3532,
+    3561
+   ],
+   "seed": 603,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c0",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.076730111663294,
+    0.09058397496024993
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.9166666666666666
+   ],
+   "flops": [
+    17636,
+    17818
+   ],
+   "seed": 603,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c0",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c3",
+    "t1": "c0",
+    "t2": "c5"
+   },
+   "err": [
+    0.1226755947703009,
+    0.13283128332835387
+   ],
+   "expert_asked": [
+    0.4666666666666667,
+    0.45
+   ],
+   "flops": [
+    3530,
+    3558
+   ],
+   "seed": 603,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c0",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05288584477030091,
+    0.045897266661687204
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.9166666666666666
+   ],
+   "flops": [
+    3527,
+    3556
+   ],
+   "seed": 603,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c0",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20698757302191295,
+    0.1914145707550333
+   ],
+   "expert_asked": [
+    0.21666666666666667,
+    0.13333333333333333
+   ],
+   "flops": [
+    3528,
+    3559
+   ],
+   "seed": 604,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c5",
+    "t2": "c2"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21005058968857965,
+    0.21277477075503326
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.1
+   ],
+   "flops": [
+    3532,
+    3561
+   ],
+   "seed": 604,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c5",
+    "t2": "c2"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.09093908011587436,
+    0.10544616375711884
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.8333333333333334
+   ],
+   "flops": [
+    17641,
+    17782
+   ],
+   "seed": 604,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c5",
+    "t2": "c2"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c5",
+    "t1": "c5",
+    "t2": "c2"
+   },
+   "err": [
+    0.14707633968857964,
+    0.1318027040883666
+   ],
+   "expert_asked": [
+    0.48333333333333334,
+    0.35
+   ],
+   "flops": [
+    3531,
+    3561
+   ],
+   "seed": 604,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c5",
+    "t2": "c2"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05611857302191297,
+    0.04572915408836661
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.8333333333333334
+   ],
+   "flops": [
+    3526,
+    3557
+   ],
+   "seed": 604,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c5",
+    "t2": "c2"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.2126077851427848,
+    0.24746101609063711
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.15
+   ],
+   "flops": [
+    3531,
+    3558
+   ],
+   "seed": 605,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.2022850518094515,
+    0.2558596327573038
+   ],
+   "expert_asked": [
+    0.2,
+    0.11666666666666667
+   ],
+   "flops": [
+    3533,
+    3558
+   ],
+   "seed": 605,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.09727176543693643,
+    0.10037041213773462
+   ],
+   "expert_asked": [
+    0.8166666666666667,
+    0.7833333333333333
+   ],
+   "flops": [
+    17649,
+    17792
+   ],
+   "seed": 605,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c0"
+   },
+   "err": [
+    0.1500909351427848,
+    0.1621064827573038
+   ],
+   "expert_asked": [
+    0.38333333333333336,
+    0.4666666666666667
+   ],
+   "flops": [
+    3531,
+    3555
+   ],
+   "seed": 605,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.06808098514278482,
+    0.08675178275730376
+   ],
+   "expert_asked": [
+    0.8166666666666667,
+    0.7833333333333333
+   ],
+   "flops": [
+    3524,
+    3551
+   ],
+   "seed": 605,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.19832837857109586,
+    0.18558551448541136
+   ],
+   "expert_asked": [
+    0.13333333333333333,
+    0.2
+   ],
+   "flops": [
+    3525,
+    3553
+   ],
+   "seed": 606,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.17996492857109586,
+    0.17087911448541135
+   ],
+   "expert_asked": [
+    0.23333333333333334,
+    0.23333333333333334
+   ],
+   "flops": [
+    3525,
+    3551
+   ],
+   "seed": 606,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.1115725201954503,
+    0.09025193761455473
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.9
+   ],
+   "flops": [
+    17646,
+    17798
+   ],
+   "seed": 606,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c4",
+    "t1": "c3",
+    "t2": "c1"
+   },
+   "err": [
+    0.13045109523776252,
+    0.12862441448541137
+   ],
+   "expert_asked": [
+    0.4666666666666667,
+    0.48333333333333334
+   ],
+   "flops": [
+    3527,
+    3553
+   ],
+   "seed": 606,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05336841190442918,
+    0.038781564485411375
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.9
+   ],
+   "flops": [
+    3519,
+    3554
+   ],
+   "seed": 606,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21244686975599858,
+    0.19906584455172302
+   ],
+   "expert_asked": [
+    0.23333333333333334,
+    0.18333333333333332
+   ],
+   "flops": [
+    3524,
+    3559
+   ],
+   "seed": 607,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.22962070308933188,
+    0.21917954455172303
+   ],
+   "expert_asked": [
+    0.2,
+    0.11666666666666667
+   ],
+   "flops": [
+    3526,
+    3559
+   ],
+   "seed": 607,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.1262713820673929,
+    0.09387232924775012
+   ],
+   "expert_asked": [
+    0.8666666666666667,
+    0.8666666666666667
+   ],
+   "flops": [
+    17662,
+    17797
+   ],
+   "seed": 607,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   },
+   "err": [
+    0.1602461530893319,
+    0.11485099455172304
+   ],
+   "expert_asked": [
+    0.4666666666666667,
+    0.5333333333333333
+   ],
+   "flops": [
+    3525,
+    3559
+   ],
+   "seed": 607,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.06727663642266522,
+    0.050988811218389704
+   ],
+   "expert_asked": [
+    0.8666666666666667,
+    0.8666666666666667
+   ],
+   "flops": [
+    3523,
+    3559
+   ],
+   "seed": 607,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.15284439820779697,
+    0.19476453905207824
+   ],
+   "expert_asked": [
+    0.26666666666666666,
+    0.15
+   ],
+   "flops": [
+    3523,
+    3551
+   ],
+   "seed": 608,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.16389504820779696,
+    0.19246410571874492
+   ],
+   "expert_asked": [
+    0.1,
+    0.15
+   ],
+   "flops": [
+    3525,
+    3550
+   ],
+   "seed": 608,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.09537969786488205,
+    0.10531794232774629
+   ],
+   "expert_asked": [
+    0.8833333333333333,
+    0.85
+   ],
+   "flops": [
+    17639,
+    17790
+   ],
+   "seed": 608,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   },
+   "err": [
+    0.11240868154113029,
+    0.15176352238541158
+   ],
+   "expert_asked": [
+    0.36666666666666664,
+    0.31666666666666665
+   ],
+   "flops": [
+    3521,
+    3548
+   ],
+   "seed": 608,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.035160448207796964,
+    0.05293563905207823
+   ],
+   "expert_asked": [
+    0.8833333333333333,
+    0.85
+   ],
+   "flops": [
+    3521,
+    3544
+   ],
+   "seed": 608,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.1989630270104101,
+    0.21080165192258876
+   ],
+   "expert_asked": [
+    0.2,
+    0.16666666666666666
+   ],
+   "flops": [
+    3530,
+    3563
+   ],
+   "seed": 609,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21093356034374347,
+    0.17719085192258877
+   ],
+   "expert_asked": [
+    0.11666666666666667,
+    0.2833333333333333
+   ],
+   "flops": [
+    3532,
+    3559
+   ],
+   "seed": 609,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.08955272066251291,
+    0.0922046294744533
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.9
+   ],
+   "flops": [
+    17635,
+    17815
+   ],
+   "seed": 609,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c0",
+    "t1": "c3",
+    "t2": "c1"
+   },
+   "err": [
+    0.1435779436770768,
+    0.1187079852559221
+   ],
+   "expert_asked": [
+    0.55,
+    0.55
+   ],
+   "flops": [
+    3526,
+    3553
+   ],
+   "seed": 609,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.07149671034374344,
+    0.0512631352559221
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.9
+   ],
+   "flops": [
+    3525,
+    3547
+   ],
+   "seed": 609,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c3",
+    "t2": "c1"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20021066776400837,
+    0.22135927462937457
+   ],
+   "expert_asked": [
+    0.21666666666666667,
+    0.11666666666666667
+   ],
+   "flops": [
+    3525,
+    3557
+   ],
+   "seed": 610,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.1956219677640084,
+    0.21038819129604125
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.15
+   ],
+   "flops": [
+    3526,
+    3558
+   ],
+   "seed": 610,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.102745440496361,
+    0.09209118068485435
+   ],
+   "expert_asked": [
+    0.9,
+    0.7833333333333333
+   ],
+   "flops": [
+    17645,
+    17799
+   ],
+   "seed": 610,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c1",
+    "t1": "c4",
+    "t2": "c0"
+   },
+   "err": [
+    0.1309373010973417,
+    0.13305565796270793
+   ],
+   "expert_asked": [
+    0.5166666666666667,
+    0.48333333333333334
+   ],
+   "flops": [
+    3523,
+    3553
+   ],
+   "seed": 610,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.04707091776400838,
+    0.0636368246293746
+   ],
+   "expert_asked": [
+    0.9,
+    0.7833333333333333
+   ],
+   "flops": [
+    3524,
+    3550
+   ],
+   "seed": 610,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c4",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20492000762987678,
+    0.16558970177873683
+   ],
+   "expert_asked": [
+    0.2,
+    0.16666666666666666
+   ],
+   "flops": [
+    3531,
+    3559
+   ],
+   "seed": 611,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c3",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20864119096321013,
+    0.17183420177873684
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.16666666666666666
+   ],
+   "flops": [
+    3533,
+    3560
+   ],
+   "seed": 611,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c3",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.09155077738294212,
+    0.09509740062114548
+   ],
+   "expert_asked": [
+    0.8666666666666667,
+    0.8333333333333334
+   ],
+   "flops": [
+    17637,
+    17795
+   ],
+   "seed": 611,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c3",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c5",
+    "t1": "c3",
+    "t2": "c0"
+   },
+   "err": [
+    0.1390639076298768,
+    0.11730920177873684
+   ],
+   "expert_asked": [
+    0.4666666666666667,
+    0.48333333333333334
+   ],
+   "flops": [
+    3528,
+    3559
+   ],
+   "seed": 611,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c3",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.06175779096321012,
+    0.04027335177873683
+   ],
+   "expert_asked": [
+    0.8666666666666667,
+    0.8333333333333334
+   ],
+   "flops": [
+    3521,
+    3556
+   ],
+   "seed": 611,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c3",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.19204868487849203,
+    0.1909533579283944
+   ],
+   "expert_asked": [
+    0.11666666666666667,
+    0.2
+   ],
+   "flops": [
+    3529,
+    3570
+   ],
+   "seed": 612,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.17094878487849205,
+    0.22475194126172773
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.11666666666666667
+   ],
+   "flops": [
+    3529,
+    3569
+   ],
+   "seed": 612,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.08519342637665477,
+    0.12119304446422778
+   ],
+   "expert_asked": [
+    0.7833333333333333,
+    0.8166666666666667
+   ],
+   "flops": [
+    17641,
+    17805
+   ],
+   "seed": 612,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c3"
+   },
+   "err": [
+    0.13068001821182537,
+    0.15486120792839442
+   ],
+   "expert_asked": [
+    0.38333333333333336,
+    0.35
+   ],
+   "flops": [
+    3525,
+    3565
+   ],
+   "seed": 612,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.054468384878492045,
+    0.061612024595061085
+   ],
+   "expert_asked": [
+    0.7833333333333333,
+    0.8166666666666667
+   ],
+   "flops": [
+    3521,
+    3560
+   ],
+   "seed": 612,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20080176470234007,
+    0.22108645347910788
+   ],
+   "expert_asked": [
+    0.11666666666666667,
+    0.16666666666666666
+   ],
+   "flops": [
+    3526,
+    3551
+   ],
+   "seed": 613,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20253443136900676,
+    0.20849917014577457
+   ],
+   "expert_asked": [
+    0.11666666666666667,
+    0.16666666666666666
+   ],
+   "flops": [
+    3527,
+    3558
+   ],
+   "seed": 613,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.08452664971812601,
+    0.12207686218297752
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.8166666666666667
+   ],
+   "flops": [
+    17632,
+    17795
+   ],
+   "seed": 613,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c3"
+   },
+   "err": [
+    0.1340472647023401,
+    0.13741110347910787
+   ],
+   "expert_asked": [
+    0.4666666666666667,
+    0.55
+   ],
+   "flops": [
+    3525,
+    3554
+   ],
+   "seed": 613,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05273684803567343,
+    0.06970280347910789
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.8166666666666667
+   ],
+   "flops": [
+    3525,
+    3553
+   ],
+   "seed": 613,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c4",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20079445106010177,
+    0.19395652299160718
+   ],
+   "expert_asked": [
+    0.2,
+    0.2
+   ],
+   "flops": [
+    3523,
+    3558
+   ],
+   "seed": 614,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c5",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21543571772676845,
+    0.20666937299160718
+   ],
+   "expert_asked": [
+    0.16666666666666666,
+    0.15
+   ],
+   "flops": [
+    3527,
+    3557
+   ],
+   "seed": 614,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c5",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.0986483950546088,
+    0.08779719849830822
+   ],
+   "expert_asked": [
+    0.8666666666666667,
+    0.8166666666666667
+   ],
+   "flops": [
+    17647,
+    17793
+   ],
+   "seed": 614,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c5",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c0",
+    "t1": "c5",
+    "t2": "c3"
+   },
+   "err": [
+    0.1377284343934351,
+    0.1369856229916072
+   ],
+   "expert_asked": [
+    0.5166666666666667,
+    0.5
+   ],
+   "flops": [
+    3524,
+    3558
+   ],
+   "seed": 614,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c5",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.056896517726768445,
+    0.05600125632494051
+   ],
+   "expert_asked": [
+    0.8666666666666667,
+    0.8166666666666667
+   ],
+   "flops": [
+    3521,
+    3551
+   ],
+   "seed": 614,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c5",
+    "t2": "c3"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.24093230324375534,
+    0.23243592046861214
+   ],
+   "expert_asked": [
+    0.13333333333333333,
+    0.13333333333333333
+   ],
+   "flops": [
+    3529,
+    3559
+   ],
+   "seed": 615,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.22645946991042198,
+    0.22078102046861214
+   ],
+   "expert_asked": [
+    0.15,
+    0.21666666666666667
+   ],
+   "flops": [
+    3529,
+    3557
+   ],
+   "seed": 615,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.10657052211046864,
+    0.11375697814195398
+   ],
+   "expert_asked": [
+    0.8833333333333333,
+    0.8166666666666667
+   ],
+   "flops": [
+    17648,
+    17793
+   ],
+   "seed": 615,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c4"
+   },
+   "err": [
+    0.13853895324375534,
+    0.1271635871352788
+   ],
+   "expert_asked": [
+    0.5333333333333333,
+    0.5666666666666667
+   ],
+   "flops": [
+    3525,
+    3555
+   ],
+   "seed": 615,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05453905324375532,
+    0.08302945380194547
+   ],
+   "expert_asked": [
+    0.8833333333333333,
+    0.8166666666666667
+   ],
+   "flops": [
+    3526,
+    3554
+   ],
+   "seed": 615,
+   "true_final": {
+    "t0": "c5",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.24670788341953023,
+    0.198138038849711
+   ],
+   "expert_asked": [
+    0.08333333333333333,
+    0.2
+   ],
+   "flops": [
+    3523,
+    3559
+   ],
+   "seed": 616,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.22521056675286358,
+    0.17604275551637769
+   ],
+   "expert_asked": [
+    0.18333333333333332,
+    0.16666666666666666
+   ],
+   "flops": [
+    3524,
+    3557
+   ],
+   "seed": 616,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.08142275463150954,
+    0.09223222167484071
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.8166666666666667
+   ],
+   "flops": [
+    17648,
+    17797
+   ],
+   "seed": 616,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c5"
+   },
+   "err": [
+    0.15900631675286359,
+    0.15277953884971102
+   ],
+   "expert_asked": [
+    0.48333333333333334,
+    0.43333333333333335
+   ],
+   "flops": [
+    3518,
+    3554
+   ],
+   "seed": 616,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.07592395008619691,
+    0.059458222183044335
+   ],
+   "expert_asked": [
+    0.8333333333333334,
+    0.8166666666666667
+   ],
+   "flops": [
+    3522,
+    3550
+   ],
+   "seed": 616,
+   "true_final": {
+    "t0": "c4",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.2387290596590282,
+    0.19273515610305617
+   ],
+   "expert_asked": [
+    0.03333333333333333,
+    0.2
+   ],
+   "flops": [
+    3529,
+    3558
+   ],
+   "seed": 617,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.20449079299236153,
+    0.17636437276972286
+   ],
+   "expert_asked": [
+    0.2,
+    0.2
+   ],
+   "flops": [
+    3529,
+    3559
+   ],
+   "seed": 617,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.09949127300613324,
+    0.08982779502936312
+   ],
+   "expert_asked": [
+    0.7833333333333333,
+    0.8
+   ],
+   "flops": [
+    17634,
+    17790
+   ],
+   "seed": 617,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   },
+   "err": [
+    0.14647369299236154,
+    0.13265927276972284
+   ],
+   "expert_asked": [
+    0.45,
+    0.48333333333333334
+   ],
+   "flops": [
+    3529,
+    3559
+   ],
+   "seed": 617,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.0718038596590282,
+    0.07401140610305618
+   ],
+   "expert_asked": [
+    0.7833333333333333,
+    0.8
+   ],
+   "flops": [
+    3527,
+    3554
+   ],
+   "seed": 617,
+   "true_final": {
+    "t0": "c1",
+    "t1": "c2",
+    "t2": "c0"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.21091159073874624,
+    0.17072036253462047
+   ],
+   "expert_asked": [
+    0.16666666666666666,
+    0.25
+   ],
+   "flops": [
+    3526,
+    3555
+   ],
+   "seed": 618,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.2156790574054129,
+    0.1827619625346205
+   ],
+   "expert_asked": [
+    0.15,
+    0.16666666666666666
+   ],
+   "flops": [
+    3523,
+    3553
+   ],
+   "seed": 618,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.0920629333770555,
+    0.09216884572161863
+   ],
+   "expert_asked": [
+    0.9166666666666666,
+    0.9
+   ],
+   "flops": [
+    17650,
+    17798
+   ],
+   "seed": 618,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c4"
+   },
+   "err": [
+    0.13719494073874622,
+    0.1286449458679538
+   ],
+   "expert_asked": [
+    0.4666666666666667,
+    0.5166666666666667
+   ],
+   "flops": [
+    3524,
+    3551
+   ],
+   "seed": 618,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.05418329073874625,
+    0.050516562534620474
+   ],
+   "expert_asked": [
+    0.9166666666666666,
+    0.9
+   ],
+   "flops": [
+    3519,
+    3550
+   ],
+   "seed": 618,
+   "true_final": {
+    "t0": "c0",
+    "t1": "c2",
+    "t2": "c4"
+   }
+  },
+  {
+   "arm": "random",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.23548085541852215,
+    0.19711745088476712
+   ],
+   "expert_asked": [
+    0.16666666666666666,
+    0.16666666666666666
+   ],
+   "flops": [
+    3537,
+    3559
+   ],
+   "seed": 619,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "fixed",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.22694393875185545,
+    0.17376418421810044
+   ],
+   "expert_asked": [
+    0.16666666666666666,
+    0.2833333333333333
+   ],
+   "flops": [
+    3535,
+    3559
+   ],
+   "seed": 619,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "broadcast",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.1118978995492824,
+    0.10340825121597486
+   ],
+   "expert_asked": [
+    0.7666666666666667,
+    0.8666666666666667
+   ],
+   "flops": [
+    17648,
+    17792
+   ],
+   "seed": 619,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "directory",
+   "audit_balanced": true,
+   "directory_final": {
+    "t0": "c3",
+    "t1": "c2",
+    "t2": "c5"
+   },
+   "err": [
+    0.16074358875185546,
+    0.13457456755143377
+   ],
+   "expert_asked": [
+    0.5166666666666667,
+    0.4666666666666667
+   ],
+   "flops": [
+    3533,
+    3559
+   ],
+   "seed": 619,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  },
+  {
+   "arm": "oracle",
+   "audit_balanced": true,
+   "directory_final": null,
+   "err": [
+    0.1020233220851888,
+    0.04506085088476711
+   ],
+   "expert_asked": [
+    0.7666666666666667,
+    0.8666666666666667
+   ],
+   "flops": [
+    3533,
+    3559
+   ],
+   "seed": 619,
+   "true_final": {
+    "t0": "c3",
+    "t1": "c2",
+    "t2": "c5"
+   }
+  }
+ ],
+ "summary": {
+  "broadcast": {
+   "audit_balanced": true,
+   "phase1": {
+    "err": {
+     "hi": 0.10214910770511162,
+     "lo": 0.09141604555446534,
+     "mean": 0.09678257662978848,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": -0.10264437670598486,
+     "lo": -0.12225639620425655,
+     "mean": -0.1124503864551207,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.8662026644250214,
+     "lo": 0.8254640022416455,
+     "mean": 0.8458333333333334,
+     "n": 20
+    },
+    "flops": {
+     "hi": 17645.884380842075,
+     "lo": 17639.115619157925,
+     "mean": 17642.5,
+     "n": 20
+    }
+   },
+   "phase2": {
+    "err": {
+     "hi": 0.10372846501257758,
+     "lo": 0.09445795355374013,
+     "mean": 0.09909320928315886,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": -0.09281913446886586,
+     "lo": -0.10952630674079766,
+     "mean": -0.10117272060483176,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.8555664392448955,
+     "lo": 0.8177668940884378,
+     "mean": 0.8366666666666667,
+     "n": 20
+    },
+    "flops": {
+     "hi": 17800.17147094854,
+     "lo": 17792.52852905146,
+     "mean": 17796.35,
+     "n": 20
+    }
+   }
+  },
+  "directory": {
+   "audit_balanced": true,
+   "final_expert_correct": {
+    "hi": 1.0035196307647294,
+    "lo": 0.8964803692352704,
+    "mean": 0.95,
+    "n": 20
+   },
+   "phase1": {
+    "err": {
+     "hi": 0.14546713563365246,
+     "lo": 0.13419036386949926,
+     "mean": 0.13982874975157586,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": -0.06309125911153157,
+     "lo": -0.07571716755513508,
+     "mean": -0.06940421333333333,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.4954889446115425,
+     "lo": 0.45117772205512413,
+     "mean": 0.47333333333333333,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3528.5507690941563,
+     "lo": 3525.049230905844,
+     "mean": 3526.8,
+     "n": 20
+    }
+   },
+   "phase2": {
+    "err": {
+     "hi": 0.14102120155063208,
+     "lo": 0.1283093048920158,
+     "mean": 0.13466525322132394,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": -0.05659858102576049,
+     "lo": -0.07460277230757284,
+     "mean": -0.06560067666666666,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.5013557199023968,
+     "lo": 0.44031094676426985,
+     "mean": 0.4708333333333333,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3557.9950257877254,
+     "lo": 3554.604974212275,
+     "mean": 3556.3,
+     "n": 20
+    }
+   }
+  },
+  "fixed": {
+   "audit_balanced": true,
+   "phase1": {
+    "err": {
+     "hi": 0.2156215406605247,
+     "lo": 0.19924211550929366,
+     "mean": 0.20743182808490918,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": 0.004918250506805999,
+     "lo": -0.008520520506805981,
+     "mean": -0.0018011349999999913,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.18019122578795813,
+     "lo": 0.14647544087870853,
+     "mean": 0.16333333333333333,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3530.491175149717,
+     "lo": 3527.4088248502826,
+     "mean": 3528.95,
+     "n": 20
+    }
+   },
+   "phase2": {
+    "err": {
+     "hi": 0.20764428658566977,
+     "lo": 0.18749730819031143,
+     "mean": 0.1975707973879906,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": 0.006035590201882069,
+     "lo": -0.011425855201882057,
+     "mean": -0.0026951324999999944,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.19922624839117914,
+     "lo": 0.15077375160882084,
+     "mean": 0.175,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3559.8351084297983,
+     "lo": 3556.3648915702015,
+     "mean": 3558.1,
+     "n": 20
+    }
+   }
+  },
+  "oracle": {
+   "audit_balanced": true,
+   "phase1": {
+    "err": {
+     "hi": 0.06715251635783295,
+     "lo": 0.05353063147865211,
+     "mean": 0.06034157391824253,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": -0.14161584531538024,
+     "lo": -0.1561669330179531,
+     "mean": -0.14889138916666667,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.8662026644250214,
+     "lo": 0.8254640022416455,
+     "mean": 0.8458333333333334,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3525.457048205683,
+     "lo": 3522.542951794317,
+     "mean": 3524.0,
+     "n": 20
+    }
+   },
+   "phase2": {
+    "err": {
+     "hi": 0.06547114856474671,
+     "lo": 0.05252738121123453,
+     "mean": 0.05899926488799062,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": -0.13507711585862142,
+     "lo": -0.1474562141413786,
+     "mean": -0.141266665,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.8555664392448955,
+     "lo": 0.8177668940884378,
+     "mean": 0.8366666666666667,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3555.329271928794,
+     "lo": 3551.670728071206,
+     "mean": 3553.5,
+     "n": 20
+    }
+   }
+  },
+  "random": {
+   "audit_balanced": true,
+   "phase1": {
+    "err": {
+     "hi": 0.21827976025385443,
+     "lo": 0.20018616591596394,
+     "mean": 0.20923296308490918,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.19195410906764748,
+     "lo": 0.14304589093235254,
+     "mean": 0.1675,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3529.667976579103,
+     "lo": 3526.432023420897,
+     "mean": 3528.05,
+     "n": 20
+    }
+   },
+   "phase2": {
+    "err": {
+     "hi": 0.2093008964627203,
+     "lo": 0.19123096331326092,
+     "mean": 0.2002659298879906,
+     "n": 20
+    },
+    "err_minus_random": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 20
+    },
+    "expert_asked": {
+     "hi": 0.18942900996011336,
+     "lo": 0.15890432337321997,
+     "mean": 0.17416666666666666,
+     "n": 20
+    },
+    "flops": {
+     "hi": 3560.2287191951573,
+     "lo": 3556.571280804843,
+     "mean": 3558.4,
+     "n": 20
+    }
+   }
+  }
+ }
+}
