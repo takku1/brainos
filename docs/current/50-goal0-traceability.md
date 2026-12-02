@@ -1,6 +1,6 @@
 # Goal-0 Implementation-to-Protocol Traceability (doc 50)
 
-Scope: `src/brainos/goal0_seq.py` + `exp_goal0_seq.py` against
+Scope: `src/brainos/cognition/goal0_seq.py` + `exp_goal0_seq.py` against
 docs 37+46+47 as corrected by doc 49. Scientific evaluation is
 **disabled**: the runner uses synthetic engineering seeds
 500–519 only; spent 31–110 and seals 9021/9022 are refused by

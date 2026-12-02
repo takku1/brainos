@@ -10,7 +10,7 @@ record responds to a source-level audit of commit 94bec57.
 - Doc 48's **engineering pass** and **scientific verdict**
   (formation / developmental success) are **withdrawn as
   protocol-compliant claims**. The implementation in
-  `src/brainos/goal0.py` classified a fully generated episode
+  `src/brainos/experiments/goal0.py` classified a fully generated episode
   retrospectively (`features_of` consumed ticks 50–99 before
   deciding), resolutions branched on the hidden `cell` label,
   investigations were priced but never executed, and spending
@@ -22,7 +22,7 @@ record responds to a source-level audit of commit 94bec57.
 - Doc 48's numbers stand as **exploratory observations of a
   retrospective classifier** (G2 0.53, G1 0.50, D1 0.17,
   Random 0.10 on seeds 31–110), kept verbatim, not overwritten.
-- `src/brainos/goal0.py` and `exp_goal0.py` are preserved as
+- `src/brainos/experiments/goal0.py` and `exp_goal0.py` are preserved as
   that exploratory checkpoint, now marked deprecated in their
   module docstrings by reference to this doc. Seeds 31–110
   remain spent; seals 9021/9022 remain untouched.
@@ -42,7 +42,7 @@ exist; cause-independent action semantics; kernel authority/
 budgets/journal with blocked ticks unserved; 10-bin calibration
 with UNKNOWN as a rejection state, generator hash recorded,
 no silent regeneration. Implemented in
-`src/brainos/goal0_seq.py` + `exp_goal0_seq.py`, validated on
+`src/brainos/cognition/goal0_seq.py` + `exp_goal0_seq.py`, validated on
 synthetic engineering streams only. Scientific evaluation
 awaits a fresh-seed protocol decision after this correction.
 

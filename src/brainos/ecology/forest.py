@@ -130,6 +130,17 @@ class Forest:
         self.comm_cap = None
         self.comm_spent_cycle = 0
         self.comm_skipped = 0
+        # Optional per-cycle cap on phase-1 EVIDENCE work (active-edge
+        # revalidation + candidate training/gating) on the training
+        # budget. None (default) = unlimited, the historical behaviour.
+        # When set, edge work past the cap is deferred to a later cycle
+        # (no hold, no charge, edge state untouched) and the visit
+        # order rotates each cycle so deferral is shared, not always
+        # the same edges. Without it a large edge population can spend
+        # the whole cycle's income before any cell trains.
+        self.evidence_cap = None
+        self.evidence_spent_cycle = 0
+        self.evidence_deferred = 0
         self.gains = GainPerCost()  # diagnostic magnitude-per-cost ledger
         # Evidence-gated growth (E5, experimental, default OFF): a net
         # that demonstrates sustained positive gain per flop may earn
@@ -360,6 +371,20 @@ class Forest:
                                                   target=e.target))
             self.store.event(event, cycle=self.cycle, **fields)
 
+    def _evidence_room(self, cost):
+        """Admit one phase-1 evidence unit under evidence_cap. True
+        books the cost against this cycle's cap (callers then hold and
+        charge as before; a later refusal only over-books the cap, which
+        is conservative). False defers the unit: nothing held, charged
+        or mutated, counted in evidence_deferred."""
+        if self.evidence_cap is None:
+            return True
+        if self.evidence_spent_cycle + cost > self.evidence_cap:
+            self.evidence_deferred += 1
+            return False
+        self.evidence_spent_cycle += cost
+        return True
+
     # -- phase 1: reserve, freeze endpoints, train + gate edges ----
     def phase1(self, train, probe):
         if self.edge_mode == "none":
@@ -370,7 +395,11 @@ class Forest:
         ts = [t for _, t in train]
         pxs = [x for x, _ in probe]
         pts = [t for _, t in probe]
-        for e in self.edges.values():
+        order = list(self.edges.values())
+        if self.evidence_cap is not None and order:
+            k = self.cycle % len(order)
+            order = order[k:] + order[:k]
+        for e in order:
             src, tgt = self.by_id[e.source], self.by_id[e.target]
             if e.state == "active":
                 self._revalidate(e, src, tgt, probe)
@@ -385,6 +414,8 @@ class Forest:
             reserved = ((len(xs) + len(pxs)) * (src.n_params()
                         + tgt.n_params())
                         + 5 * len(xs) * 2 * e.interface_params())
+            if not self._evidence_room(reserved):
+                continue
             try:
                 hold = self.budgets.hold(self.budget_id, self.principal,
                                          {"flops": int(reserved)})
@@ -477,6 +508,8 @@ class Forest:
         pxs = [x for x, _ in probe]
         pts = [t for _, t in probe]
         reserved = len(pxs) * (src.n_params() + tgt.n_params())
+        if not self._evidence_room(reserved):
+            return
         try:
             hold = self.budgets.hold(self.budget_id, self.principal,
                                      {"flops": int(reserved)})
@@ -647,6 +680,7 @@ class Forest:
         are exposure schedules, never permanent specialist identities.
         """
         self.comm_spent_cycle = 0
+        self.evidence_spent_cycle = 0
         self.phase1(train, probe)
         picked = self._pick() if trainees is None else list(trainees)
         for nid in picked:

@@ -476,6 +476,9 @@ class ReadoutsMixin:
             + per["edge_total"],
             "comm_cap": f.comm_cap, "comm_share": self.comm_share,
             "comm_skipped": f.comm_skipped,
+            "evidence_cap": getattr(f, "evidence_cap", None),
+            "evidence_share": getattr(self, "evidence_share", None),
+            "evidence_deferred": getattr(f, "evidence_deferred", 0),
             "science_every": self.science_every}
         res = self._reserves()
         deficit = out["spend"]["training_budget_per_cycle"] - income

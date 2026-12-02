@@ -153,6 +153,12 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         # science block (per-edge removal tests) is the most expensive
         # instrument and runs every science_every cycles.
         self.comm_share = 0.35
+        # Phase-1 edge evidence work (revalidation + candidate gating)
+        # gets its own share of income; past it, edges are revalidated
+        # on a rotating later cycle. Without this cap a grown edge
+        # population spent all income before any cell trained (live
+        # run, cycles ~10950+: cell-train 0, every slot budget-skipped).
+        self.evidence_share = 0.35
         self.science_every = 5
         self.reserve_cap = capacity
         self.life = {"cell_train": 0, "edge_total": 0, "measured": 0}
@@ -522,6 +528,9 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                      else self.comm_share)
         self.forest.comm_cap = (None if eff_share is None else
                                 int(eff_share * max(0, self.income)))
+        self.forest.evidence_cap = (
+            None if self.evidence_share is None else
+            int(self.evidence_share * max(0, self.income)))
         if not self.sun_on or self.income <= 0:
             return
         avail = self._reserves()

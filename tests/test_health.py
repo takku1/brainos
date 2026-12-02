@@ -51,6 +51,36 @@ class HealthTest(unittest.TestCase):
         finally:
             e.store.close()
 
+    def test_evidence_cap_leaves_room_for_training(self):
+        """Regression (live run, cycles ~10950+): phase-1 edge evidence
+        work (revalidation + candidate gating) spent the whole cycle's
+        income, so no cell trained and every slot was budget-skipped.
+        Under the live cap phase-1 evidence spend stays within its
+        share, deferral is counted, and cells still train."""
+        e = engine()
+        e.router.enabled = False
+        try:
+            self.assertIsNone(e.forest.evidence_cap)  # Forest default
+            for _ in range(6):
+                e.step_one()
+            e.evidence_share = 0.0   # starve evidence work entirely
+            trained_before = sum(e.forest.slot_counts.values())
+            deferred_before = e.forest.evidence_deferred
+            for _ in range(4):
+                e.step_one()
+                self.assertEqual(e.forest.evidence_cap, 0)
+                self.assertEqual(e.forest.evidence_spent_cycle, 0)
+            if e.forest.edges:
+                self.assertGreater(e.forest.evidence_deferred,
+                                   deferred_before)
+            self.assertGreater(sum(e.forest.slot_counts.values()),
+                               trained_before)
+            e.evidence_share = None
+            e.step_one()
+            self.assertIsNone(e.forest.evidence_cap)
+        finally:
+            e.store.close()
+
     def test_health_block_well_formed(self):
         e = engine()
         try:
