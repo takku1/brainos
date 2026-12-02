@@ -295,13 +295,11 @@ class ReadoutsMixin:
         metrics["best_owner_mse"] = min(owner_errors) if owner_errors else None
         burn = burn or dict.fromkeys(BURN_KEYS, 0)
         try:
-            all_budgets = self.store.find("budget")
-            charged_train = sum(
-                b.get("spent", {}).get("flops", 0) for b in all_budgets
-                if b.get("id") != f.measure_bid)
-            train_caps = sum(
-                b.get("capacity", {}).get("flops", 0) for b in all_budgets
-                if b.get("id") != f.measure_bid)
+            charged_train, train_caps = self.store.db.execute(
+                "SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.spent.flops'),0)),0),"
+                " COALESCE(SUM(COALESCE(json_extract(body,'$.capacity.flops'),0)),0)"
+                " FROM records WHERE kind='budget' AND id IS NOT ?",
+                (f.measure_bid,)).fetchone()
         except Exception:
             charged_train, train_caps = budget_train, self.capacity
         resources = {

@@ -3,9 +3,10 @@
 Threads provide overlapping work, not a promise of Python CPU acceleration.
 Every wave freezes residuals and probe messages before any result is promoted.
 """
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from copy import deepcopy
 import math
+import threading
 
 from ..kernel.contracts import Refused
 from ..kernel.development import spending
@@ -17,6 +18,31 @@ def _compute(candidate, residuals, epochs, lr):
         return candidate, None
     except BaseException as exc:
         return candidate, exc
+
+
+_POOLS = {}
+_POOLS_LOCK = threading.Lock()
+
+
+def _pool(workers):
+    """One long-lived executor per worker count. Creating and joining a
+    fresh pool every wave cost more than the training it overlapped."""
+    with _POOLS_LOCK:
+        pool = _POOLS.get(workers)
+        if pool is None:
+            pool = _POOLS[workers] = ThreadPoolExecutor(
+                max_workers=workers, thread_name_prefix="brainos-train")
+        return pool
+
+
+def _submit(workers, n_items, fn, *args):
+    """Run inline when no overlap is possible; otherwise use the pool.
+    Same function, same arguments, same result object either way."""
+    if workers <= 1 or n_items <= 1:
+        future = Future()
+        future.set_result(fn(*args))
+        return future
+    return _pool(workers).submit(fn, *args)
 
 
 def _loss(net, probe, contributions):
@@ -54,58 +80,57 @@ def train_wave(forest, ids, train, probe):
             pending.append(item)
             item.update(candidate=deepcopy(net), residuals=residuals)
 
-        with ThreadPoolExecutor(max_workers=f.training_workers,
-                                thread_name_prefix="brainos-train") as pool:
-            for item in pending:
-                item['future'] = pool.submit(_compute, item['candidate'], item['residuals'],
-                                             f.epochs, f.lr)
-            results = []
-            for item in pending:
-                net, cost = item['net'], item['cost']
-                try:
-                    with spending(f.budgets, item['hold'], cost,
-                                  lambda cost=cost: f._journal(
-                                      "spent", what="cell-train", flops=int(cost['flops'])),
-                                  fail_cost=cost):
-                        candidate, error = item['future'].result()
-                        # Conservation also applies to rejected/failed work.
-                        net.flops = max(net.flops, candidate.flops)
-                        net.experience = max(net.experience, candidate.experience)
-                        if error is not None:
-                            raise error
-                    after = _loss(candidate, probe, item['probe_contrib'])
-                    before = item['before']
-                    if not math.isfinite(before) or not math.isfinite(after):
-                        f._journal("slot-divergent", net=net.id,
-                                   reason="non-finite-held-probe-loss", flops=int(cost['flops']))
-                        results.append((net.id, 0.0, True))
-                        continue
-                    improved = after < before
-                    young = candidate.experience < 3 * len(train) * f.epochs
-                    if improved or (young and f.arm in ("F0", "F-E")):
-                        tok = f._permit(net.id, "promote")
-                        f.authority.check(tok, f.principal, "lifecycle", net.id, "promote")
-                        net.restore(candidate.snapshot())
-                        f._journal("promoted", net=net.id, before=before, after=after,
-                                   reason="improved" if improved else "canopy-young")
-                    else:
-                        f._journal("held", net=net.id, before=before, after=after,
-                                   reason="no-improvement")
-                    results.append((net.id, before - after, True))
-                except Refused:
-                    f._journal("slot-skipped-budget", net=net.id, reason="settlement-refused")
-                except BaseException as exc:
-                    f._journal("slot-failed", net=net.id, flops=int(cost['flops']))
-                    if first_error is None:
-                        first_error = exc
-                finally:
-                    # spending settled this hold, including failure paths.
-                    item['hold'] = None
-            # All started work has settled before publishing allocation state.
-            for result in results:
-                yield result
-            if first_error is not None:
-                raise first_error
+        for item in pending:
+            item['future'] = _submit(f.training_workers, len(pending), _compute,
+                                     item['candidate'], item['residuals'],
+                                     f.epochs, f.lr)
+        results = []
+        for item in pending:
+            net, cost = item['net'], item['cost']
+            try:
+                with spending(f.budgets, item['hold'], cost,
+                              lambda cost=cost: f._journal(
+                                  "spent", what="cell-train", flops=int(cost['flops'])),
+                              fail_cost=cost):
+                    candidate, error = item['future'].result()
+                    # Conservation also applies to rejected/failed work.
+                    net.flops = max(net.flops, candidate.flops)
+                    net.experience = max(net.experience, candidate.experience)
+                    if error is not None:
+                        raise error
+                after = _loss(candidate, probe, item['probe_contrib'])
+                before = item['before']
+                if not math.isfinite(before) or not math.isfinite(after):
+                    f._journal("slot-divergent", net=net.id,
+                               reason="non-finite-held-probe-loss", flops=int(cost['flops']))
+                    results.append((net.id, 0.0, True))
+                    continue
+                improved = after < before
+                young = candidate.experience < 3 * len(train) * f.epochs
+                if improved or (young and f.arm in ("F0", "F-E")):
+                    tok = f._permit(net.id, "promote")
+                    f.authority.check(tok, f.principal, "lifecycle", net.id, "promote")
+                    net.restore(candidate.snapshot())
+                    f._journal("promoted", net=net.id, before=before, after=after,
+                               reason="improved" if improved else "canopy-young")
+                else:
+                    f._journal("held", net=net.id, before=before, after=after,
+                               reason="no-improvement")
+                results.append((net.id, before - after, True))
+            except Refused:
+                f._journal("slot-skipped-budget", net=net.id, reason="settlement-refused")
+            except BaseException as exc:
+                f._journal("slot-failed", net=net.id, flops=int(cost['flops']))
+                if first_error is None:
+                    first_error = exc
+            finally:
+                # spending settled this hold, including failure paths.
+                item['hold'] = None
+        # All started work has settled before publishing allocation state.
+        for result in results:
+            yield result
+        if first_error is not None:
+            raise first_error
     finally:
         # Handles preparation/submission failures too. Submitted work must be
         # charged even if pool submission or owner settlement was interrupted.

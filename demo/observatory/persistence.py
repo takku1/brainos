@@ -81,6 +81,8 @@ class PersistenceMixin:
                              "auto_regulate": self.auto_regulate},
                 "framework": self.framework.snapshot_state(),
                 "runtime_budget_id": self.runtime.budget_id,
+                "train_budget_id": self.budget_id,
+                "rt_clock": self._rt_clock,
                 "edge_mode": f.edge_mode,
                 "measure_bid": f.measure_bid,
                 "measure_flops": f.measure_flops,
@@ -150,6 +152,15 @@ class PersistenceMixin:
             if temp_path is not None:
                 temp_path.unlink(missing_ok=True)
 
+    @staticmethod
+    def _restored_clock(data):
+        """Runtime clock to resume at. Older checkpoints did not save it;
+        the clock advances 1.0 per cycle from 1.0 at every (re)start, so
+        cycle + 1 is never behind any value it reached. Monotonic."""
+        saved = data.get("rt_clock")
+        floor = float(_int(data.get("cycle", 0)) + 1)
+        return max(floor, _num(saved, floor)) if saved is not None else floor
+
     def _restore_checkpoint(self, name):
         data = _clean(json.loads(self._ckpt_path(name).read_text(
             encoding="utf-8")))
@@ -179,7 +190,10 @@ class PersistenceMixin:
                        self.seed_start, fresh_store=False,
                        measure_bid=data.get("measure_bid"),
                        edge_mode=self.edge_mode, growth=self.growth,
-                       env_name=env_name, runtime_budget_id=data.get('runtime_budget_id'))
+                       env_name=env_name, runtime_budget_id=data.get('runtime_budget_id'),
+                       train_budget_id=data.get("train_budget_id"),
+                       rt_clock=self._restored_clock(data),
+                       discovery_state=data.get("concept_discovery"))
         f = self.forest
         self._restore_development(data.get("development", {}))
         f.measure_flops = _int(data.get("measure_flops", 0))
@@ -334,11 +348,6 @@ class PersistenceMixin:
             self.router.restore_state(data["router"])
         if data.get('framework'):
             self.framework.restore_state(data['framework'])
-        if getattr(self, "discovery", None) is not None                 and data.get("concept_discovery"):
-            try:
-                self._init_discovery(data["concept_discovery"])
-            except (Refused, KeyError, TypeError, ValueError) as exc:
-                self.store.event("discovery-state-discarded", why=str(exc))
         if getattr(self, "runtime", None) is not None:
             sync_runtime(self.runtime, f, statuses=self.net_status)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()

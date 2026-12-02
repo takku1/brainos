@@ -16,6 +16,9 @@ experiment semantics:
 - ``Lifecycle.dorm`` / ``wake`` / ``retire`` run under operation-bound
   permits when DevOps suspends, reactivates, or retires a cell.
 """
+from contextlib import suppress
+import sqlite3
+
 from brainos.ecology.cell import Cell
 from brainos.ecology.edges import EdgeAdapter
 from brainos.kernel.contracts import Refused
@@ -26,7 +29,9 @@ def _cell_step(state, params, msgs):
     seen = list(state.get("recent_from") or [])
     for m in msgs:
         src = m.get("from")
-        if src and src not in seen:
+        if src:
+            if src in seen:
+                seen.remove(src)   # most recent sender moves to the end
             seen.append(src)
     new_state = dict(state)
     new_state["recent_from"] = seen[-8:]
@@ -59,15 +64,15 @@ def sync_runtime(runtime, forest, statuses=None):
     for cid in list(sch.cells):
         if cid not in live_ids:
             sch.detach(cid)
-    for n in forest.nets:
-        cell = sch.cells.get(n.id)
-        if cell is None:
-            cell = _make_cell(n, forest.cycle)
-            sch.add_cell(cell)
-        with runtime.store.transaction():
+    with runtime.store.transaction():   # one commit for the whole sync
+        for n in forest.nets:
+            cell = sch.cells.get(n.id)
+            if cell is None:
+                cell = _make_cell(n, forest.cycle)
+                sch.add_cell(cell)
             try:
                 rec = runtime.store.get("cell", n.id)
-            except Exception:
+            except Refused:
                 rec = {"id": n.id}
             if "observations" not in rec or "net" not in rec \
                     or "state" not in rec:
@@ -78,6 +83,13 @@ def sync_runtime(runtime, forest, statuses=None):
             else:
                 cell.state["lc_obs"] = rec["observations"]
                 cell.state["lc_net"] = rec["net"]
+            # Retired peers can never send again: drop them from the
+            # recent-sender readout instead of listing dead cells.
+            if cell.state.get("recent_from"):
+                cell.state["recent_from"] = [
+                    c for c in cell.state["recent_from"] if c in live_ids]
+    for n in forest.nets:
+        cell = sch.cells[n.id]
         mse = forest.probe.get(n.id)
         cell.state["mse"] = (mse if isinstance(mse, (int, float))
                               and mse == mse and mse != float("inf")
@@ -199,14 +211,17 @@ def runtime_summary(runtime):
         ticks_avail = (tick_rec.get("available") or {}).get("ticks", 0)
     except Exception:
         ticks_spent, ticks_avail = 0, 0
-    try:
-        cell_recs = runtime.store.find("cell")
-    except Exception:
-        cell_recs = []
     states = {"active": 0, "dormant": 0, "retired": 0}
-    for r in cell_recs:
-        st = r.get("state", "active")
-        states[st] = states.get(st, 0) + 1
+    assessments = 0
+    with suppress(sqlite3.Error):   # monitor only: zeros if unreadable
+        db = runtime.store.db
+        for st, n in db.execute(
+                "SELECT COALESCE(json_extract(body,'$.state'),'active'), COUNT(*)"
+                " FROM records WHERE kind='cell' GROUP BY 1"):
+            states[st] = states.get(st, 0) + n
+        assessments = db.execute(
+            "SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.observations'),0)),0)"
+            " FROM records WHERE kind='cell'").fetchone()[0]
     topics = {}
     if med is not None:
         for k in med._topics:
@@ -238,6 +253,6 @@ def runtime_summary(runtime):
         "lifecycle": {
             "states": states,
             "dormant_cached": len(runtime.lifecycle._dormant_edges),
-            "assessments": sum(r.get("observations", 0) for r in cell_recs),
+            "assessments": assessments,
         },
     }

@@ -4,11 +4,26 @@ Capacity enters only through operator funding; developmental code can
 spend and hold but never mint. Holds are transactional reservations;
 charges consume them.
 """
+import json
 import time
 
 from .contracts import Refused, quantities, require_owner, uid
 
 KERNEL = "_kernel"
+
+# A pool and every budget carved beneath it. CROSS JOIN fixes the loop
+# order (SQLite honours it): each recursive step probes idx_budget_parent
+# and the final read uses the (kind, id) primary key, so the cost scales
+# with the subtree, not with every budget in the store. UNION dedupes, so
+# a malformed parent cycle still terminates.
+SUBTREE_SQL = (
+    "WITH RECURSIVE sub(id) AS ("
+    " SELECT ?"
+    " UNION"
+    " SELECT r.id FROM sub CROSS JOIN records r"
+    "  ON r.kind = 'budget' AND json_extract(r.body, '$.parent') = sub.id)"
+    " SELECT r.body FROM sub CROSS JOIN records r"
+    "  ON r.kind = 'budget' AND r.id = sub.id")
 
 
 class Budgets:
@@ -16,6 +31,14 @@ class Budgets:
         self.store = store
         self.clock = clock
         self.operators = frozenset(operators) | {KERNEL}
+        # Budgets own their records' query shape: parent links (audit
+        # subtree walks) and holding state (live-reservation scans).
+        with store.mutex:
+            store.db.executescript(
+                "CREATE INDEX IF NOT EXISTS idx_budget_parent ON records("
+                " json_extract(body, '$.parent')) WHERE kind = 'budget';"
+                "CREATE INDEX IF NOT EXISTS idx_holding_state ON records("
+                " json_extract(body, '$.state')) WHERE kind = 'holding';")
 
     def create(self, principal, capacity, *, issued_by="operator"):
         if issued_by not in self.operators:
@@ -72,20 +95,14 @@ class Budgets:
         Returns a breakdown with a balanced flag; never raises on
         imbalance, so monitors can report instead of crash.
         """
-        budgets = {r["id"]: r
-                   for r in self.store.find("budget")}
-        holdings = self.store.find("holding")
+        # Decode only this pool's subtree (see SUBTREE_SQL).
+        budgets = {r["id"]: r for r in self._subtree_records(root_bid)}
+        # Only live reservations can hold units; terminal holdings carry
+        # zero remaining by construction, so they are filtered in SQLite.
+        holdings = self.store.find("holding", state="HELD")
         if root_bid not in budgets:
             raise Refused("no such budget")
-        subtree = set()
-        stack = [root_bid]
-        while stack:
-            bid = stack.pop()
-            if bid in subtree:
-                continue
-            subtree.add(bid)
-            stack.extend(r["id"] for r in budgets.values()
-                         if r.get("parent") == bid)
+        subtree = set(budgets)
         root = budgets[root_bid]
         keys = set(root.get("capacity", {}))
         held = {k: 0 for k in keys}
@@ -111,6 +128,10 @@ class Budgets:
                          "held": held[k], "ok": ok}
         return {"balanced": balanced, "detail": detail,
                 "budgets": len(subtree)}
+
+    def _subtree_records(self, root_bid):
+        return [json.loads(body) for (body,) in
+                self.store.db.execute(SUBTREE_SQL, (root_bid,))]
 
     def fund(self, budget, principal, amount, *, issued_by="operator"):
         """Operator income into an EXISTING budget (no new record).
@@ -205,8 +226,8 @@ class Budgets:
         # instead of once per record (observed live: ~10^5 holdings
         # deleted one commit at a time held the engine for minutes).
         with self.store.transaction():
-            for h in self.store.find("holding"):
-                if h.get("state") in ("SPENT", "RELEASED"):
+            for state in ("SPENT", "RELEASED"):
+                for h in self.store.find("holding", state=state):
                     if any(h.get("remaining", {}).values()):
                         continue
                     self.store.delete("holding", h["id"])

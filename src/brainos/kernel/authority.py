@@ -9,6 +9,12 @@ from dataclasses import dataclass
 
 from .contracts import Refused, require_owner, uid
 
+# Upper bound on a permit's lifetime. A stored expiry further ahead than
+# this cannot have been issued by this clock (issue() enforces the bound),
+# so it came from another clock domain, e.g. a wall-clock permit replayed
+# under a restarted logical clock. Such permits are refused and reclaimed.
+MAX_TTL = 3600
+
 
 @dataclass(frozen=True)
 class Scope:
@@ -43,7 +49,7 @@ class Authority:
     def issue(self, scope: Scope, ttl=300):
         if scope.kind not in ("task", "effect", "lifecycle"):
             raise Refused("typed permit scope required")
-        if not (0 < ttl <= 3600):
+        if not (0 < ttl <= MAX_TTL):
             raise Refused("permit lifetime out of bounds")
         token = uid()
         with self.store.transaction():
@@ -62,8 +68,11 @@ class Authority:
         if (permit["kind"] != kind or permit["target"] != target
                 or permit["operation"] != operation):
             raise Refused("permit scope mismatch")
-        if permit["revoked"] or permit["expires"] <= self.clock():
+        now = self.clock()
+        if permit["revoked"] or permit["expires"] <= now:
             raise Refused("permit revoked or expired")
+        if permit["expires"] > now + MAX_TTL:
+            raise Refused("permit from a foreign clock domain")
         if permit["epoch"] != self.epoch():
             raise Refused("stale authority epoch")
         return permit
@@ -76,19 +85,20 @@ class Authority:
             self.store.event("revoked", permit=token)
 
     def reclaim(self):
-        """Delete dead permits (revoked, or expired past the clock).
+        """Delete dead permits: revoked, expired, or from a foreign clock.
 
         Deletion preserves refusal semantics: check() on a deleted
         token raises Refused ("no such record") exactly as it would
         for a revoked or expired permit, and tokens are unguessable
         uids so removal enables no replay. Live permits are never
-        touched. Returns the count removed.
+        touched. One SQL statement, so the sweep never decodes bodies.
+        Returns the count removed.
         """
         now = self.clock()
-        removed = 0
         with self.store.transaction():   # one commit for the sweep
-            for p in self.store.find("permit"):
-                if p.get("revoked") or p.get("expires", 0) <= now:
-                    self.store.delete("permit", p["id"])
-                    removed += 1
-        return removed
+            return self.store.db.execute(
+                "DELETE FROM records WHERE kind='permit' AND ("
+                " json_extract(body,'$.revoked') = 1"
+                " OR COALESCE(json_extract(body,'$.expires'), 0) <= ?"
+                " OR json_extract(body,'$.expires') > ?)",
+                (now, now + MAX_TTL)).rowcount

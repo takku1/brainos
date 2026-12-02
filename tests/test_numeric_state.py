@@ -303,7 +303,12 @@ class StarvedBudgetTest(unittest.TestCase):
             for _ in range(10):
                 e.step_one()
             rec = e.store.get("budget", e.budget_id)
-            self.assertLessEqual(rec["spent"]["flops"], 50000)
+            # Income funds the one live budget in place (Budgets.fund), so
+            # cumulative spend may pass the initial 50k; it may never pass
+            # what was issued, and reserves stay under the reserve cap.
+            self.assertLessEqual(rec["spent"]["flops"], rec["capacity"]["flops"])
+            self.assertLessEqual(rec["available"]["flops"], e.reserve_cap)
+            self.assertTrue(e.budgets.audit(e.budget_id)["balanced"])
             json.dumps(e._snapshot("stationary", [], {}))
         finally:
             e.store.close()

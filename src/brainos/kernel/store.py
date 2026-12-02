@@ -6,6 +6,7 @@ transaction, every event hash-chained. An effect journaled but never
 acknowledged reconciles exactly once on restart.
 """
 from contextlib import contextmanager
+import json
 import os
 from pathlib import Path
 import sqlite3
@@ -149,16 +150,41 @@ class Store:
                               (kind, key)).fetchone()
         if row is None:
             raise Refused(f"no such record: {kind}/{key}")
-        import json
         record = json.loads(row[0])
         if digest(record) != row[1]:
             raise Refused("record checksum mismatch")
         return record
 
-    def find(self, kind):
-        import json
-        return [json.loads(b) for (b,) in
-                self.db.execute("SELECT body FROM records WHERE kind=?", (kind,))]
+    def find(self, kind, **equals):
+        """Records of one kind, optionally filtered on top-level fields.
+
+        Filters run inside SQLite (JSON1), so callers that need a few
+        records of a large kind no longer decode every body in Python.
+        Booleans compare as SQLite integers, matching json_extract.
+        None is not a filter value (SQL equality never matches NULL).
+        """
+        sql, args = "SELECT body FROM records WHERE kind=?", [kind]
+        for field, value in equals.items():
+            if value is None:
+                raise Refused("record filters cannot match None")
+            # Path inlined (identifier-checked) so expression indexes on
+            # json_extract(body, '$.field') can serve the filter.
+            sql += f" AND json_extract(body, '$.{_field(field)}') = ?"
+            args.append(int(value) if isinstance(value, bool) else value)
+        return [json.loads(b) for (b,) in self.db.execute(sql, args)]
+
+    def count(self, kind=None):
+        """Record count for one kind, or {kind: count} for every kind."""
+        if kind is not None:
+            return self.db.execute("SELECT COUNT(*) FROM records WHERE kind=?",
+                                   (kind,)).fetchone()[0]
+        return dict(self.db.execute(
+            "SELECT kind, COUNT(*) FROM records GROUP BY kind").fetchall())
+
+    def event_count(self):
+        """Journal length. Events are append-only and never deleted, so the
+        highest sequence number equals the count without a table scan."""
+        return self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM events").fetchone()[0]
 
     def delete(self, kind, key):
         """Remove one record. Callers must ensure the record is terminal:
@@ -187,9 +213,14 @@ class Store:
             rows = self.db.execute(
                 "SELECT operation_id,body FROM effects WHERE state='PENDING'").fetchall()
             for op_id, body in rows:
-                import json
                 apply(op_id, json.loads(body))
                 self.db.execute("UPDATE effects SET state='ACKED' WHERE operation_id=?", (op_id,))
                 self._event_tx("effect-reconciled", operation=op_id)
                 applied.append(op_id)
         return applied
+
+
+def _field(name):
+    if not name.isidentifier():
+        raise Refused("record filter field must be an identifier")
+    return name

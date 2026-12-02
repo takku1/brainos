@@ -93,7 +93,8 @@ class Runtime:
 
     def open_forest(self, n_nets=8, hidden=6, arm="F0", edge_mode="none",
                     growth=False, capacity=None, seed=11,
-                    epochs_per_slot=6, lr=0.05, seasons=None):
+                    epochs_per_slot=6, lr=0.05, seasons=None,
+                    resume_budget_id=None, measure_bid=None):
         """Integrated population path (E7 groundwork): a Forest that
         lives inside this runtime's governance instead of a standalone
         script. Same store (journaled), same authority (operation-bound
@@ -101,12 +102,21 @@ class Runtime:
         training budget so population spend never mingles with the
         scheduler's tick budget. Capacity is required and explicit:
         there is no sensible default development allowance.
+        resume_budget_id continues an existing budget instead, and
+        measure_bid an existing measurement budget (else Forest mints one).
         """
         from ..ecology.forest import Forest
         from ..kernel.contracts import Refused
-        if capacity is None:
+        if resume_budget_id is not None:
+            # Continue an existing training budget (checkpoint restore):
+            # reserves and lifetime spend carry over instead of a restart
+            # minting a fresh full allowance. Ownership is still checked.
+            from ..kernel.contracts import require_owner
+            require_owner(self.store.get("budget", resume_budget_id), self.principal)
+            budget_id = resume_budget_id
+        elif capacity is None:
             raise Refused("population capacity must be declared")
-        if self.flops_pool_id is not None:
+        elif self.flops_pool_id is not None:
             budget_id = self.budgets.carve(
                 self.flops_pool_id, self.principal, dict(capacity),
                 issued_by="operator"
@@ -123,4 +133,5 @@ class Runtime:
                       n_nets=n_nets, hidden=hidden, arm=arm,
                       epochs_per_slot=epochs_per_slot, lr=lr,
                       edge_mode=edge_mode, clock=self.clock,
-                      growth=growth, seasons=seasons), budget_id
+                      growth=growth, seasons=seasons,
+                      measure_bid=measure_bid), budget_id

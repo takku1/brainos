@@ -159,9 +159,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.manifest = {"init": self._init_record(),
                          "cycles": [], "interventions": []}
         # Demo-side sunlight: recurring income into a bounded reserve,
-        # implemented ONLY with the existing Budgets API (fund a fresh
-        # budget carrying the leftover forward). No src/ semantics are
-        # touched, so the fixed-budget experiments are unchanged.
+        # implemented ONLY with the existing Budgets API (Budgets.fund on
+        # the one live training budget). No src/ semantics are touched,
+        # so the fixed-budget experiments are unchanged.
         self.sun_on = True
         self.income = 350000
         # Live-demo economics (not frozen evidence): consultation may use
@@ -265,9 +265,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         """Record counts by kind so store growth is visible. A monitor,
         not a gate -- reports zeros on any failure, never raises."""
         try:
-            rows = self.store.db.execute(
-                "SELECT kind, COUNT(*) FROM records GROUP BY kind").fetchall()
-            return {k: n for k, n in rows}
+            return self.store.count()
         except Exception:
             return {}
 
@@ -284,14 +282,12 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
     def _kernel_extra(self):
         """Store-level telemetry the snapshot does not carry: effect
         reconciliation backlog, journal length, DB size. Monitor only."""
+        db = self.store.db
         try:
-            pend = self.store.db.execute(
-                "SELECT COUNT(*) FROM effects WHERE state='PENDING'"
-            ).fetchone()[0]
-            total = self.store.db.execute(
-                "SELECT COUNT(*) FROM effects").fetchone()[0]
-            events = self.store.db.execute(
-                "SELECT COUNT(*) FROM events").fetchone()[0]
+            pend = db.execute(
+                "SELECT COUNT(*) FROM effects WHERE state='PENDING'").fetchone()[0]
+            total = db.execute("SELECT COUNT(*) FROM effects").fetchone()[0]
+            events = self.store.event_count()
         except Exception:
             pend, total, events = None, None, None
         try:
@@ -301,18 +297,22 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         except Exception:
             db_bytes = None
         try:
-            permits = self.store.find("permit")
+            # Classified inside SQLite: permits and holdings are the two
+            # fastest-growing kinds, so decoding them per cycle dominated
+            # the live step. Permits carry "expires" (not "expires_at").
             now = self.runtime.clock()
-            p_active = sum(
-                1 for p in permits
-                if not p.get("revoked") and p.get("expires_at", 0) > now)
-            p_revoked = sum(1 for p in permits if p.get("revoked"))
-            p_expired = sum(
-                1 for p in permits
-                if not p.get("revoked") and p.get("expires_at", 0) <= now)
-            holdings = self.store.find("holding")
-            h_live = sum(1 for h in holdings if h.get("state") == "HELD")
-            h_term = len(holdings) - h_live
+            p_active, p_revoked, p_expired = db.execute(
+                "SELECT"
+                " COALESCE(SUM(r = 0 AND e > ?), 0),"
+                " COALESCE(SUM(r = 1), 0),"
+                " COALESCE(SUM(r = 0 AND e <= ?), 0)"
+                " FROM (SELECT COALESCE(json_extract(body,'$.revoked'),0) AS r,"
+                "              COALESCE(json_extract(body,'$.expires'),0) AS e"
+                "       FROM records WHERE kind='permit')", (now, now)).fetchone()
+            h_live, h_all = db.execute(
+                "SELECT COALESCE(SUM(json_extract(body,'$.state') = 'HELD'), 0),"
+                " COUNT(*) FROM records WHERE kind='holding'").fetchone()
+            h_term = h_all - h_live
         except Exception:
             p_active = p_revoked = p_expired = h_live = h_term = None
         try:
@@ -429,9 +429,23 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             hist = self.forest.history_for(entity_id)
         return _clean(hist[-limit:])
 
+    def _existing_budget(self, budget_id, role):
+        """Resume a checkpointed budget if this store holds it. A
+        checkpoint copied into another store cannot name its budgets;
+        journal that and let construction issue a fresh one."""
+        if not budget_id:
+            return None
+        try:
+            self.store.get("budget", budget_id)
+            return budget_id
+        except Refused:
+            self.store.event("budget-reissued", role=role, missing=budget_id)
+            return None
+
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
                   measure_bid=None, edge_mode="learned", growth=False,
-                  env_name="seasons", runtime_budget_id=None):
+                  env_name="seasons", runtime_budget_id=None,
+                  train_budget_id=None, rt_clock=None, discovery_state=None):
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if fresh_store and self.db_path.exists():
@@ -441,7 +455,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 if side.exists():
                     side.unlink()
         _guard_seed(seed_start)
-        self._rt_clock = 1.0
+        # The runtime clock drives permit expiry and scheduler deadlines,
+        # so it must continue across restarts, never restart at 1.0.
+        self._rt_clock = 1.0 if rt_clock is None else float(rt_clock)
         resumed_from = None
         if runtime_budget_id:
             try:
@@ -463,14 +479,16 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.budgets = self.runtime.budgets
         self.spent_base = 0
         self.env_name = env_name
+        resume_train = self._existing_budget(train_budget_id, "train")
+        measure_bid = self._existing_budget(measure_bid, "measure")
         self.forest, self.budget_id = self.runtime.open_forest(
             n_nets=nets, hidden=hidden, arm="F-E", edge_mode=edge_mode,
-            growth=growth, capacity={"flops": capacity}, seed=seed_start,
+            growth=growth, seed=seed_start, resume_budget_id=resume_train,
+            measure_bid=measure_bid,
+            capacity=None if resume_train else {"flops": capacity},
             seasons=(ProceduralCyber() if env_name == "cyber"
                      and self.cyber_mode == "procedural" else ENVIRONMENTS[env_name]()))
         self.forest.training_workers = self.training_workers
-        if measure_bid is not None:
-            self.forest.measure_bid = measure_bid
         self.organ_reg = OrganismRegulator(
             auto_regulate=getattr(self, "auto_regulate", True))
         # Responsibility routing (doc 90): on a campaign's cycle only its
@@ -513,7 +531,11 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # Live concept discovery (doc 99) beside the cyber forest.
         self.discovery = None
         if env_name == "cyber":
-            self._init_discovery()
+            try:
+                self._init_discovery(discovery_state)
+            except (Refused, KeyError, TypeError, ValueError) as exc:
+                self.store.event("discovery-state-discarded", why=str(exc))
+                self._init_discovery()
         if env_name == "intent":
             self._init_intent()
         else:
@@ -569,17 +591,19 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         except Exception:
             return 0
 
-    def _fund(self, amount, carry=True):
-        """Fund a fresh training budget, optionally carrying the current
-        leftover forward so reserves are preserved under the cap. The
-        Forest charges whatever budget id it holds, so the engine's copy
-        must be switched too (a past demo bug switched only the
-        Engine's copy, silently stranding top-ups)."""
-        avail = self._reserves() if carry else 0
-        bid = self.budgets.create("operator", {"flops": avail + amount})
-        self.budget_id = bid
-        self.forest.budget_id = bid
-        return avail, amount
+    def _fund(self, amount):
+        """Operator income into the live training budget.
+
+        Uses the kernel's Budgets.fund so the pool keeps one identity:
+        capacity and lifetime spend accumulate on one record. (The demo
+        previously minted a fresh budget per top-up and carried the
+        reserve over, leaving every predecessor still showing its
+        available balance: ~1 orphaned budget per cycle.)
+        Returns (reserve before, amount added).
+        """
+        before = self._reserves()
+        self.budgets.fund(self.budget_id, "operator", {"flops": amount})
+        return before, amount
 
     def _sunlight(self):
         """Recurring income into a bounded reserve, journaled every cycle
@@ -599,7 +623,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         if add <= 0:
             return
         before = avail
-        self._fund(add, carry=True)
+        self._fund(add)
         with self.store.transaction():
             self.store.event("operator-sunlight", cycle=self.forest.cycle,
                              income=self.income, added=add,
@@ -863,7 +887,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                     raise ValueError("topup must be positive")
                 self.capacity += flops
                 self.reserve_cap += flops
-                avail, _ = self._fund(flops, carry=True)
+                avail, _ = self._fund(flops)
                 self._op("topup", flops=flops, reserve_before=avail)
             elif op == "sunlight":
                 if "on" in args:
