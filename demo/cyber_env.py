@@ -22,7 +22,7 @@ import hashlib
 import math
 import random
 
-from brainos.ecology.seasons import QUAL_SEEDS, g1, g2, interact
+from brainos.ecology.seasons import Seasons, g1, g2, interact
 
 __all__ = ["CyberSeasons", "REGIMES", "SCHEDULE", "INTEL"]
 
@@ -68,14 +68,16 @@ def _eff_seed(*keys):
     return eff % (2 ** 31)
 
 
-class CyberSeasons:
-    """Drop-in Seasons duck-type: schedule() + train_block()."""
+class CyberSeasons(Seasons):
+    """Seasons with cyber campaigns: own regimes, seed derivation and schedule.
+
+    train_block (70/30 split, sealed QUAL seeds, recurrence salt) is inherited.
+    """
 
     name = "cyber"
 
     def __init__(self, n_train=240, noise=0.05):
-        self.n_train = n_train
-        self.noise = noise
+        super().__init__(n_train=n_train, noise=noise)
 
     def _samples(self, regime, n, seed):
         a, b, lo, hi = REGIMES[regime]
@@ -87,13 +89,6 @@ class CyberSeasons:
                  + interact(*x) + rng.gauss(0.0, self.noise))
             out.append((x, y))
         return out
-
-    def train_block(self, regime, seed, salt=0):
-        if seed in QUAL_SEEDS:
-            raise ValueError("QUAL seed sealed: no training data")
-        data = self._samples(regime, self.n_train, (seed, salt))
-        k = int(len(data) * 0.7)
-        return data[:k], data[k:]  # train, held-back probe
 
     def schedule(self):
         return list(SCHEDULE)
