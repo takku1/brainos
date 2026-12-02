@@ -47,7 +47,7 @@ class HealthTest(unittest.TestCase):
                                     "science_every": 2})
             e.step_one()
             self.assertIsNone(e.forest.comm_cap)
-            self.assertEqual(e.science_every, 2)
+            self.assertEqual(e.measurement.science_every, 2)
         finally:
             e.store.close()
 

@@ -77,7 +77,7 @@ class PersistenceMixin:
                 "capacity": self.capacity, "spent_base": self.spent_base,
                 "development": self._development_state(),
                 "controls": {"comm_share": self.comm_share,
-                             "science_every": self.science_every,
+                             "science_every": self.measurement.science_every,
                              "auto_regulate": self.auto_regulate},
                 "framework": self.framework.snapshot_state(),
                 "runtime_budget_id": self.runtime.budget_id,
@@ -97,9 +97,9 @@ class PersistenceMixin:
                 "edge_discovery": list(f._discovery),
                 "edge_retired": sorted(f._retired),
                 "probe_cache": [[r, nid, sig, age] for (r, nid), (sig, age)
-                                in self._probe_sig.items()],
+                                in self.measurement.probe_cache.items()],
                 "recent_cell_spend": self.recent_cell_spend,
-                "lift": self.lift,
+                "lift": self.measurement.lift,
                 "net_status": self.net_status,
                 "gains": {"total_gain": f.gains.total_gain,
                           "total_cost": f.gains.total_cost,
@@ -118,11 +118,11 @@ class PersistenceMixin:
                 "div_waste": self.tally.div_waste,
                 "verdicts": self.tally.verdicts,
                 "prev_snaps": self.prev_snaps,
-                "competence_history": self.competence_history[-HISTORY_CAP:],
+                "competence_history": self.measurement.competence_history[-HISTORY_CAP:],
                 "gov_counts": self.tally.gov_counts,
-                "last_visit": self.last_visit,
-                "science": self.science,
-                "science_cycle": getattr(self, "science_cycle", None),
+                "last_visit": self.measurement.last_visit,
+                "science": self.measurement.science,
+                "science_cycle": self.measurement.science_cycle,
                 "lineage": list(self.division.lineage)
                            if self.division else [],
                 "pruned": [a["id"] for a in self.devops.archive]
@@ -192,7 +192,7 @@ class PersistenceMixin:
             raise ValueError("invalid checkpoint worker count")
         controls = data.get("controls", {})
         self.comm_share = controls.get("comm_share", self.comm_share)
-        self.science_every = controls.get("science_every", self.science_every)
+        self.measurement.science_every = controls.get("science_every", self.measurement.science_every)
         self.auto_regulate = controls.get("auto_regulate", self.auto_regulate)
         env_name = init.get("env", "seasons")
         if env_name not in ENVIRONMENTS:
@@ -331,13 +331,13 @@ class PersistenceMixin:
         self.tally.div_waste = _int(data.get("div_waste", 0))
         self.tally.verdicts = data.get("verdicts", {}) or {}
         self.prev_snaps = data.get("prev_snaps", {})
-        self.competence_history = data.get("competence_history", [])
+        self.measurement.competence_history = data.get("competence_history", [])
         self.tally.gov_counts = {k: int(v)
                            for k, v in data.get("gov_counts", {}).items()}
-        self.last_visit = data.get("last_visit", {})
-        self.science = data.get("science", {})
+        self.measurement.last_visit = data.get("last_visit", {})
+        self.measurement.science = data.get("science", {})
         if data.get("science_cycle") is not None:
-            self.science_cycle = data["science_cycle"]
+            self.measurement.science_cycle = data["science_cycle"]
         self.history = data.get("history", [])
         self.manifest = data.get("manifest", {"init": init, "cycles": [],
                                               "interventions": []})
@@ -383,7 +383,7 @@ class PersistenceMixin:
         if "edge_retired" in data:
             f._retired |= set(data["edge_retired"] or [])
         if "probe_cache" in data:
-            self._probe_sig = {
+            self.measurement.probe_cache = {
                 (r, nid): ((_int(sig[0]), tuple(tuple(x) for x in sig[1])),
                            _int(age))
                 for r, nid, sig, age in data["probe_cache"] or []
@@ -393,7 +393,7 @@ class PersistenceMixin:
                 {k: _int(v) for k, v in d.items()}
                 for d in data["recent_cell_spend"] or []]
         if "lift" in data:
-            self.lift = {k: _num(v) for k, v in (data["lift"] or {}).items()}
+            self.measurement.lift = {k: _num(v) for k, v in (data["lift"] or {}).items()}
         if "net_status" in data:
             self.net_status = dict(data["net_status"] or {})
 
@@ -505,10 +505,10 @@ class PersistenceMixin:
                        growth=init.get("growth", False),
                        env_name=init.get("env", "seasons"))
         self.history = []
-        self.competence_history = []
+        self.measurement.competence_history = []
         self.tally.gov_counts = {}
-        self.last_visit = {}
-        self.science = {}
+        self.measurement.last_visit = {}
+        self.measurement.science = {}
         self.manifest = {"init": init, "cycles": [], "interventions": []}
         self.running = False
         for c in cycles:

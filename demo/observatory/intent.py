@@ -94,7 +94,7 @@ class IntentMixin:
                 salt_used = f.run_cycle(regime, seed)
                 trained = [nid for nid in f.by_id
                            if f.slot_counts[nid] > before_slots[nid]]
-                self._probe_lift_record(f, regime, seed, salt_used,
+                self.measurement.record(f, regime, seed, salt_used,
                                         trained)
             x, demand = next(self._intent_stream(regime))
             I["consumed"][regime] = I["consumed"].get(regime, 0) + 1
@@ -148,7 +148,7 @@ class IntentMixin:
                 I["block"] += 1
             self._rt_clock += 1.0
             tick_runtime(self.runtime, f, regime, statuses=self.net_status,
-                         lift=self.lift, prev_probe=prev_probe)
+                         lift=self.measurement.lift, prev_probe=prev_probe)
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {

@@ -11,104 +11,6 @@ from .science_registry import hypothesis_registry
 
 
 class ReadoutsMixin:
-    def _science(self, regime, probe):
-        f = self.forest
-        solo = {n.id: sum((n.predict(x) - t) ** 2 for x, t in probe)
-                / max(1, len(probe)) for n in f.nets}
-        best_solo = min(solo.values())
-        deploy = f.deploy_routed(probe)
-        deploy_ctx = f.deploy_routed(probe, regime)
-        oracle = (sum(min((n.predict(x) - t) ** 2 for n in f.nets)
-                      for x, t in probe) / max(1, len(probe)))
-        signed = {n.id: [n.predict(x) - t for x, t in probe]
-                  for n in f.nets}
-        rep = error_report(signed)
-        ids = list(signed)
-        sq = {k: [v * v for v in vs] for k, vs in signed.items()}
-        sq_pairs = [pearson(sq[a], sq[b])
-                    for i, a in enumerate(ids) for b in ids[i + 1:]]
-        removals = {}
-        for e in f.edges.values():
-            if e.state != "active":
-                continue
-            full = f._eval_consult(f.by_id[e.target], probe)
-            cut = f._eval_consult(f.by_id[e.target], probe,
-                                  stripped=frozenset([e.id]))
-            removals[e.id] = {"delta": cut - full,
-                              "sends": e.sends, "w": e.w,
-                              "flops": e.flops}
-        prev = self.last_visit.get(regime)
-        cur = {n.id: solo[n.id] for n in f.nets}
-        retention = ({nid: _finite_or_none(prev[nid] - cur[nid])
-                      for nid in cur if prev.get(nid) is not None}
-                     if prev else {})
-        self.last_visit[regime] = cur
-        spent = sum(n.flops for n in f.nets) + sum(
-            e.flops for e in f.edges.values())
-        cum_gain = sum(f.gains.total_gain.values())
-        return {
-            "competence": {n.id: {
-                r: _finite_or_none(f.regime_probe.get(r, {}).get(n.id))
-                for r in f.seasons.schedule()} for n in f.nets},
-            "collective": {"deploy": deploy, "deploy_ctx": deploy_ctx,
-                            "best_solo": best_solo,
-                            "oracle_bound_diagnostic": oracle,
-                            "complementarity": complementarity_index(
-                                best_solo, deploy, oracle)},
-            "correlations": {
-                "mean_signed": rep["mean_signed_corr"],
-                "mean_sq": (sum(sq_pairs) / max(1, len(sq_pairs))),
-                "pairs_signed": [
-                    {"a": a, "b": b,
-                     "r": rep["signed_corr"][(a, b)]}
-                    for i, a in enumerate(ids) for b in ids[i + 1:]]},
-            "edge_utility": removals,
-            "retention": {"regime": regime, "delta_vs_last_visit": retention},
-            "differentiation": differentiation_index(
-                {n.id: {r: f.regime_probe.get(r, {}).get(n.id)
-                        for r in f.seasons.schedule()}
-                 for n in f.nets}),
-            "econ": {"gain_per_flop": {
-                        n.id: f.gains.expected(n.id) for n in f.nets},
-                     "cumulative_gain": cum_gain,
-                     "cumulative_gain_per_flop": (
-                         cum_gain / max(1, spent))},
-            "governance": dict(self.tally.gov_counts),
-        }
-
-    DEFS = {
-        "competence": "held-probe MSE per net per season (lower = better). "
-                      "Null = season not visited yet. Same probe split the "
-                      "engine validates promotion on.",
-        "deploy": "label-blind collective MSE: one validation-chosen net "
-                  "scores the probe. Selection never sees probe labels.",
-        "oracle_bound_diagnostic": "per-sample best net USING the answers. "
-                                   "Achievability upper bound, not "
-                                   "performance. Never a target.",
-        "complementarity": "fraction of the oracle gap captured without "
-                           "labels. 1 = routing matches oracle, 0 = no "
-                           "routing gain, negative = routing hurts.",
-        "mean_signed": "mean off-diagonal Pearson of SIGNED residuals. "
-                       "Near 0 or negative = nets miss in different "
-                       "directions (complementary). Near 1 = same mistakes.",
-        "mean_sq": "mean off-diagonal Pearson of SQUARED errors. High = "
-                   "nets miss on the same samples (shared difficulty).",
-        "removal_delta": "cut - full MSE with this edge stripped, on the "
-                         "probe. Positive = the edge currently helps. "
-                         "Traffic (sends) without delta is noise, not value.",
-        "retention": "previous-visit minus current probe MSE per net for "
-                     "this season. Positive = retained/improved. Fresh "
-                     "samples each visit: concept retention, not replay.",
-        "gain_per_flop": "mean validation-loss reduction per training "
-                         "flop from the GainPerCost ledger (diagnostic; "
-                         "allocation still ranks rho).",
-        "compute": "actual model flops (counters conserve rejected "
-                   "candidates, so this can exceed budget spent). "
-                   "budget_spent_train is the ledger, always within cap.",
-        "rho": "exponential moving average of validation improvement per "
-               "flop. Positive = helping. The 1B bug ranked its negation.",
-    }
-
     # ---------------- snapshot ----------------
     def _snapshot(self, regime, trained, deliveries, burn=None, *, committed=False):
         """Full operator view: the cycle record plus presentation."""
@@ -147,7 +49,7 @@ class ReadoutsMixin:
             r.get("child"): r
             for r in (list(self.division.lineage) if self.division else [])
         }
-        eu_map = (self.science or {}).get("edge_utility") or {}
+        eu_map = (self.measurement.science or {}).get("edge_utility") or {}
         unavailable_list = [
             "held-probe & inference ground-truth labels",
             "other cells' internal weights & activations",
@@ -185,7 +87,7 @@ class ReadoutsMixin:
                 "skips": self.tally.skip_tally.get(n.id, 0),
                 "in_msgs": in_delta.get(n.id, 0),
                 "out_msgs": out_delta.get(n.id, 0),
-                "lift": self.lift.get(n.id, 0.0),
+                "lift": self.measurement.lift.get(n.id, 0.0),
                 "parent": getattr(n, "parent", None),
                 "born": getattr(n, "born_cycle", None),
                 "lineage_reason": lrec.get("reason") if lrec else None,
@@ -210,7 +112,7 @@ class ReadoutsMixin:
                 "state": e.state, "w": e.w, "a": e.a, "b": e.b,
                 "sends": e.sends, "delta": deliveries.get(e.id, 0),
                 "flops": e.flops, "evidence": e.evidence,
-                "contrib": self._edge_contrib(e),
+                "contrib": self.measurement.edge_contrib(e),
                 "removal_delta": delta_v,
                 "delta_per_mflop": _finite_or_none(dpm),
                 "divs": self.tally.div_tally.get(e.id, 0),
@@ -325,8 +227,8 @@ class ReadoutsMixin:
             },
             "events": events, "trained": trained, "strip": strip,
             "history": list(self.history),
-            "science": _clean(self.science),
-            "science_cycle": getattr(self, "science_cycle", None),
+            "science": _clean(self.measurement.science),
+            "science_cycle": self.measurement.science_cycle,
             "health": health_block}
 
     def _present(self, core):
@@ -343,7 +245,7 @@ class ReadoutsMixin:
         # Per-cell operational record (doc 72): purpose, objective,
         # current action and measured contribution, for every env.
         OPV.attach(nets, self.env_name, regime,
-                   competence=(self.science or {}).get("competence"),
+                   competence=(self.measurement.science or {}).get("competence"),
                    tactics=({r: self._scenario_intel(r)["tactic"]
                              for r in f.seasons.schedule()}
                             if self.env_name == "cyber" else None),
@@ -390,14 +292,14 @@ class ReadoutsMixin:
                 "history": core["history"],
                 "science": core["science"],
                 "science_cycle": core["science_cycle"],
-                "science_defs": self.DEFS,
+                "science_defs": self.measurement.DEFS,
                 "science_registry": hypothesis_registry(),
                 "goal0_status": self.monitor.goal0_status,
                 "goal0_summary": (
                     _clean({k: v for k, v in self.monitor.goal0_cache.items()
                             if k != "rows"})
                     if self.monitor.goal0_cache else None),
-                "competence_history": list(self.competence_history),
+                "competence_history": list(self.measurement.competence_history),
                 "lineage": _clean(list(self.division.lineage)
                                   if self.division else
                                   sorted(self._lineage_records(),
@@ -436,7 +338,7 @@ class ReadoutsMixin:
                     "schedule": f.seasons.schedule(),
                     "procedural": hasattr(f.seasons, "regime_at"),
                     "metrics": metrics, "nets": nets, "edges": edges,
-                    "resources": resources, "science": _clean(self.science),
+                    "resources": resources, "science": _clean(self.measurement.science),
                     "telemetry": tel_summary, "tasks": tasks_block}),
                 "health": health_block,
                 "routing": _clean(self.router.block(self.forest)
@@ -489,7 +391,7 @@ class ReadoutsMixin:
             "evidence_cap": getattr(f, "evidence_cap", None),
             "evidence_share": getattr(self, "evidence_share", None),
             "evidence_deferred": getattr(f, "evidence_deferred", 0),
-            "science_every": self.science_every}
+            "science_every": self.measurement.science_every}
         res = self.treasury.reserves()
         deficit = out["spend"]["training_budget_per_cycle"] - income
         out["budget"] = {"reserves": res, "cap": self.reserve_cap,
@@ -542,13 +444,13 @@ class ReadoutsMixin:
         out["learning"] = learning
         out["learning_basis"] = "best-owner diagnostic; best-available fallback, not deployment utility"
         out["population_learning"] = trends(population)
-        sc = self.science or {}
+        sc = self.measurement.science or {}
         diff = sc.get("differentiation") or {}
         out["organization"] = {
             "cells": len(f.nets),
             "diversity": recs[-1].get("diversity") if recs else None,
             "differentiation_mean_D": diff.get("mean_D"),
-            "science_cycle": self.science_cycle}
+            "science_cycle": self.measurement.science_cycle}
         edges = []
         for eid, v in (sc.get("edge_utility") or {}).items():
             fl = v.get("flops")
@@ -690,9 +592,9 @@ class ReadoutsMixin:
              "status": ("warn" if unmeasured_cells > 0 or "science_stale" in last_diag_codes else "ok"),
              "evidence": "%d unmeasured cell(s) · science %s cycle(s) old (cadence %d)%s" % (
                  unmeasured_cells,
-                 (self.forest.cycle - self.science_cycle)
-                 if self.science_cycle is not None else "–",
-                 self.science_every,
+                 (self.forest.cycle - self.measurement.science_cycle)
+                 if self.measurement.science_cycle is not None else "–",
+                 self.measurement.science_every,
                  " · BEHIND CADENCE" if "science_stale" in last_diag_codes else "")},
         ]
         # --- Compact metabolism & reserve history for HEALTH chart ---
@@ -1140,7 +1042,7 @@ class ReadoutsMixin:
             recs = self.monitor.telemetry.history(limit=HISTORY_CAP)
             rec = next((r for r in recs if r.get("cycle") == cycle_num), None)
             strip = next((h for h in self.history if h.get("cycle") == cycle_num), None)
-            comp = next((c for c in self.competence_history
+            comp = next((c for c in self.measurement.competence_history
                          if c.get("cycle") == cycle_num), None)
             try:
                 rows = self.store.db.execute(

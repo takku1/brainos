@@ -95,6 +95,7 @@ from observatory.framework import FrameworkServices  # noqa: E402
 from observatory.treasury import Treasury  # noqa: E402
 from observatory.monitor import KernelMonitor  # noqa: E402
 from observatory.journal_tally import JournalTally  # noqa: E402
+from observatory.measurement import Measurement  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -121,6 +122,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.treasury = Treasury(self)   # owns every budget the run uses
         self.monitor = KernelMonitor(self)  # telemetry, timings, Goal-0 probe
         self.tally = JournalTally(self)     # journal cursor and its tallies
+        self.measurement = Measurement(self)  # held-probe readings, science
         self.subs = []  # SSE queues
         self.nets_n = nets
         self.hidden = hidden
@@ -143,11 +145,8 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             raise ValueError("training_workers must be an integer in 1..32")
         self.env_name = env_name
         self.started_at = time.time()
-        self._probe_sig = {}   # (campaign, cell) -> (signature, visits)
-        self.probe_stats = None
         self._rt_clock = 1.0
         self.auto_regulate = True
-        self._last_probe_samples = None
         self._open_run(nets, hidden, capacity, seed_start, fresh_store=False,
                        edge_mode=edge_mode, growth=growth,
                        env_name=env_name)
@@ -156,10 +155,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.tick = 1.0        # seconds per cycle at 1x
         self.pinned = None     # pinned regime name or None (follow schedule)
         self.history = []      # per-cycle aggregates, capped
-        self.competence_history = []  # per-cycle per-net probe MSE, capped
-        self.last_visit = {}     # regime -> {net: mse} at previous visit
-        self.science = {}        # last computed science block
-        self.science_cycle = None
         self.manifest = {"init": self._init_record(),
                          "cycles": [], "interventions": []}
         # Demo-side sunlight: recurring income into a bounded reserve,
@@ -172,8 +167,8 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # at most comm_share of per-cycle income from the training
         # budget, so messages (phase 1) cannot crowd out training slots;
         # None restores the historical unlimited behaviour. The full
-        # science block (per-edge removal tests) is the most expensive
-        # instrument and runs every science_every cycles.
+        # science block (Measurement.science_every) is the most expensive
+        # instrument.
         self.comm_share = 0.35
         # Phase-1 edge evidence work (revalidation + candidate gating)
         # gets its own share of income; past it, edges are revalidated
@@ -181,7 +176,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # population spent all income before any cell trained (live
         # run, cycles ~10950+: cell-train 0, every slot budget-skipped).
         self.evidence_share = 0.35
-        self.science_every = 5
         self.reserve_cap = capacity
         self.life = dict.fromkeys(BURN_KEYS, 0)
         # Per-cycle cell training spend for the last SPEND_WINDOW
@@ -191,7 +185,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.recent_cell_spend = []
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
-        self.lift = {}         # net_id -> consultation lift, last cycle
         self._current_regime = None  # regime of the cycle being stepped
         self.fault = None      # engine fault that tripped the breaker
         self.fail_streak = 0   # consecutive step_one failures
@@ -231,22 +224,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         if self.env_name == "cyber" and hasattr(env, "intel"):
             return env.intel(regime)
         return CY.INTEL.get(regime, CY.INTEL["baseline"])
-
-    def _edge_contrib(self, e):
-        """Display weight for one relationship. Scalar edges show |w|
-        when active. Joint edges have no scalar weight in the path, so
-        they show measured utility instead: the removal delta computed
-        in the science block (cut-minus-full, floored at zero)."""
-        if getattr(e, "joint", False):
-            if e.state != "active":
-                return 0.0
-            rem = ((self.science or {}).get("edge_utility", {}) or {}
-                   ).get(e.id, {})
-            d = rem.get("delta")
-            if isinstance(d, (int, float)) and math.isfinite(d):
-                return max(0.0, d)
-            return 0.0
-        return abs(e.w) if e.state == "active" else 0.0
 
     def entity_history(self, entity_id, limit=60):
         """Evolutionary-archive readout for one cell or edge: every
@@ -378,69 +355,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         s = sum(tot.values())
         return {k: v / s for k, v in tot.items()} if s > 0 else None
 
-    # ---------------- main loop ----------------
-    @staticmethod
-    def _probe_signature(f, net):
-        """What a cell's consulted probe output depends on: its own
-        training count and, per active in-edge, the edge version and the
-        source cell's training count."""
-        return (net.experience, tuple(sorted(
-            (e.id, e.version, f.by_id[e.source].experience)
-            for e in f._active_in(net.id) if e.source in f.by_id)))
-
-    def _probe_lift_record(self, f, regime, seed, salt, trained):
-        """Refresh every net's held-probe readout, consultation lift,
-        science block, and competence history. Shared by the cycle and
-        intent loops; identical content either way."""
-        _, probe = f.seasons.train_block(regime, seed, salt=salt)
-        # Change-gated measurement: re-probe a cell only when something
-        # its consulted output depends on changed since its last probe on
-        # this campaign (its weights, an active in-edge, or a source
-        # cell), or when the reading is PROBE_REFRESH visits old. An
-        # unchanged cell's last reading for this campaign stands; the
-        # sample noise it skips is not new evidence.
-        known = f.regime_probe.setdefault(regime, {})
-        sigs = self._probe_sig
-        probed = 0
-        for net in f.nets:
-            key = (regime, net.id)
-            sig = self._probe_signature(f, net)
-            last = sigs.get(key)
-            if (net.id not in known or last is None or last[0] != sig
-                    or last[1] >= PROBE_REFRESH):
-                known[net.id] = f._eval_consult(net, probe)
-                sigs[key] = (sig, 0)
-                probed += 1
-            else:
-                sigs[key] = (sig, last[1] + 1)
-            f.probe[net.id] = known[net.id]
-        live = set(f.by_id)
-        for key in [k for k in sigs if k[1] not in live]:
-            del sigs[key]
-        self.probe_stats = {"probed": probed, "cells": len(f.nets),
-                            "refresh": PROBE_REFRESH}
-        lift = {}
-        for nid in trained:
-            net = f.by_id[nid]
-            in_ids = frozenset(e.id for e in f._active_in(net.id))
-            if in_ids:
-                stripped = f._eval_consult(net, probe, stripped=in_ids)
-                lift[nid] = stripped - f.probe[net.id]
-            else:
-                lift[nid] = 0.0
-        self.lift = lift
-        due = (not self.science or self.science_cycle is None
-               or f.cycle - self.science_cycle >= self.science_every)
-        if due:
-            self.science = self._science(regime, probe)
-            self.science_cycle = f.cycle
-        self.competence_history.append(
-            {"cycle": f.cycle, "regime": regime,
-             "mse": {n.id: f.probe[n.id] for n in f.nets}})
-        del self.competence_history[:-HISTORY_CAP]
-        self._last_probe_samples = probe
-        return probe, lift
-
     def step_one(self):
         """One developmental cycle; returns the full operator snapshot."""
         with self.lock:
@@ -482,7 +396,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             # declared measurement budget (journaled "measured", never
             # mixed into training spend), and consultation lift: how much
             # of each net's performance is owed to its connections.
-            probe, lift = self._probe_lift_record(
+            probe, lift = self.measurement.record(
                 f, regime, seed, salt_used, trained)
             if router is not None:
                 router.observe(f, regime, f.cycle, set(trained))
@@ -596,7 +510,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         if getattr(self, "organ_reg", None) is not None:
             core["health"]["regulation"] = self.organ_reg.step(
                 self, core["health"],
-                probe=getattr(self, "_last_probe_samples", None))
+                probe=self.measurement.last_probe_samples)
         for n in f.nets:
             self.prev_snaps[n.id] = n.snapshot()
         self.fail_streak = 0
@@ -686,9 +600,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                                        else min(1.0, max(0.0, float(v))))
                     self.organ_reg.organism_comm_share = None
                 if "science_every" in args:
-                    self.science_every = max(1, int(args["science_every"]))
+                    self.measurement.science_every = max(1, int(args["science_every"]))
                 self._op("economics", comm_share=self.comm_share,
-                         science_every=self.science_every)
+                         science_every=self.measurement.science_every)
             elif op == "auto_regulate":
                 self.auto_regulate = bool(args.get("on", True))
                 self.organ_reg.auto_regulate = self.auto_regulate
@@ -722,15 +636,12 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 if self.pinned not in self.forest.seasons.schedule():
                     self.pinned = None
                 self.history = []
-                self.competence_history = []
+                self.measurement.reset()
                 self.tally.reset()
-                self.last_visit = {}
-                self.science = {}
                 self.life = dict.fromkeys(BURN_KEYS, 0)
                 self.recent_cell_spend = []
                 self.prev_snaps = {}
                 self.net_status = {}
-                self.lift = {}
                 self.fault = None
                 self.fail_streak = 0
                 self.manifest = {"init": self._init_record(),
@@ -772,7 +683,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             regime = self._regime(f)
             snap = self._snapshot(regime, [], {})
             snap["history"] = list(self.history)
-            snap["competence_history"] = list(self.competence_history)
+            snap["competence_history"] = list(self.measurement.competence_history)
             self._broadcast({"type": "snapshot", "snapshot": snap})
             if result is not None:
                 snap["control_result"] = result
