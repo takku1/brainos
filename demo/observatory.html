@@ -832,7 +832,7 @@ function renderTelemetry(){
     try{
       const response=await fetch("/api/control",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"research_request",regime:S.snap.regime})});
       const body=await response.json();if(!response.ok)throw new Error(body.error||"Request refused");
-      FrameworkRequestMessage="Request accepted. Step or resume to execute queued work.";
+      FrameworkRequestMessage=body.result?.status==="coalesced"?"Already queued: merged with the pending request for this evidence.":"Queued. Step or resume to run the measurement.";
       const current=await(await fetch("/api/snapshot")).json();await onSnap(current);
     }catch(error){FrameworkRequestMessage="Request refused: "+error.message;}
     finally{FrameworkRequestBusy=false;if(S.view==="telemetry")renderTelemetry();}

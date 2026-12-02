@@ -711,6 +711,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
 
     def control(self, op, args):
         with self.lock:
+            result = None
             if op == "pause":
                 self.running = False
                 self._op("pause")
@@ -828,6 +829,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             elif op == 'research_request':
                 ticket = self.framework.request(args.get('regime') or self._regime(), requester='operator')
                 self._op('research-request', key=ticket['key'], status=ticket['status'])
+                result = dict(status=ticket['status'], key=ticket['key'])
             else:
                 raise ValueError("unknown op")
             self.fail_streak = 0  # a human is driving; fault clears only
@@ -837,6 +839,8 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             snap["history"] = list(self.history)
             snap["competence_history"] = list(self.competence_history)
             self._broadcast({"type": "snapshot", "snapshot": snap})
+            if result is not None:
+                snap["control_result"] = result
             return snap
 
     # ---------------- checkpoints (full weight snapshots) ----------------
@@ -1014,8 +1018,8 @@ class Handler(BaseHTTPRequestHandler):
                 length = int(self.headers.get("Content-Length", 0))
                 args = json.loads(self.rfile.read(length) or b"{}")
                 snap = ENGINE.control(args.get("op", ""), args)
-                self._send(200, json.dumps({"ok": True,
-                                            "cycle": snap["cycle"]}))
+                self._send(200, json.dumps({"ok": True, "cycle": snap["cycle"],
+                                            "result": snap.get("control_result")}))
             else:
                 self._send(404, json.dumps({"error": "not found"}))
         except Exception as exc:  # noqa: BLE001 — demo surface, report it

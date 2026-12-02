@@ -123,6 +123,33 @@ class HttpSmokeTest(unittest.TestCase):
             httpd.shutdown()
             e.store.close()
 
+    def test_research_request_reports_status_over_http(self):
+        O = tmpwork()
+        e, httpd, port = start_server(O, env_name="cyber")
+        # The regulator may queue the same measurement itself; keep the
+        # operator as the only requester so statuses are deterministic.
+        e.auto_regulate = False
+        e.organ_reg.auto_regulate = False
+        try:
+            e.step_one()
+            regime = e._current_regime
+            results = []
+            for _ in range(2):
+                status, body = post(port, "/api/control",
+                                    {"op": "research_request", "regime": regime})
+                self.assertEqual(status, 200)
+                results.append(json.loads(body)["result"]["status"])
+            self.assertEqual(results, ["queued", "coalesced"])
+            status, body = post(port, "/api/control",
+                                {"op": "research_request", "regime": "nope"})
+            self.assertEqual(status, 400)
+            self.assertIn("unknown research regime", json.loads(body)["error"])
+            status, body = get(port, "/api/framework")
+            self.assertEqual(json.loads(body)["research"]["queued"], 1)
+        finally:
+            httpd.shutdown()
+            e.store.close()
+
 
 if __name__ == "__main__":
     unittest.main()

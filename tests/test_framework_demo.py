@@ -63,6 +63,22 @@ class FrameworkDemoTest(unittest.TestCase):
         self.assertTrue(self.e.budgets.audit(self.e.budget_id)['balanced'])
         self.assertTrue(self.e.budgets.audit(self.e.runtime.budget_id)['balanced'])
 
+    def test_operator_request_reports_queued_coalesced_completed_and_refused(self):
+        self.e.step_one()
+        regime = self.e._current_regime
+        first = self.e.control('research_request', {'regime': regime})['control_result']
+        again = self.e.control('research_request', {'regime': regime})['control_result']
+        self.assertEqual(first['status'], 'queued')
+        self.assertEqual(again, dict(first, status='coalesced'))
+        self.assertEqual(self.e.framework.block()['research']['queued'], 1)
+        self.e.control('step', {})
+        block = self.e.framework.block()['research']
+        self.assertEqual((block['queued'], block['completed']), (0, 1))
+        self.assertNotIn('control_result', self.e.control('pause', {}))
+        with self.assertRaises(Refused):
+            self.e.control('research_request', {'regime': 'not-a-regime'})
+        self.assertEqual(self.e.framework.block()['research']['queued'], 0)
+
     def test_read_only_snapshots_cannot_advance_framework_state(self):
         self.e.step_one()
         before = copy.deepcopy(self.e.framework.snapshot_state())
