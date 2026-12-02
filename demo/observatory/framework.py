@@ -154,7 +154,7 @@ class FrameworkServices:
         if probe is None and getattr(self.engine, '_current_regime', None) != regime:
             _, probe = self.engine.forest.seasons.train_block(
                 regime, self.engine.seed_start + self.engine.forest.cycle,
-                salt=self.engine.forest._regime_counts.get(regime, 0))
+                salt=self.engine.forest.next_salt(regime))
         probe = list(probe or getattr(self.engine, '_last_probe_samples', None) or [])[:8]
         if not probe:
             raise Refused('no learner-visible validation evidence available')

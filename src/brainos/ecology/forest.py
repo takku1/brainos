@@ -680,13 +680,24 @@ class Forest:
         slots = list(dict.fromkeys(floor + ranked))[:slots_n]
         return slots
 
-    def run_cycle(self, regime, seed):
-        # Fresh observations per recurrence: the n-th visit to a regime
-        # trains on new draws from the same concept, never replays.
+    def next_salt(self, regime):
+        """Salt the next visit to ``regime`` will draw with."""
+        return self._regime_counts.get(regime, 0)
+
+    def run_cycle(self, regime, seed, trainees=None):
+        """One cycle on a fresh block of ``regime``; returns its salt.
+
+        Fresh observations per recurrence: the n-th visit to a regime
+        trains on new draws from the same concept, never replays.
+        ``trainees`` routes training to exactly those nets (responsibility
+        routing); None selects via _pick. Callers rebuild the same block
+        with ``seasons.train_block(regime, seed, salt=<returned salt>)``.
+        """
         salt = self._regime_counts.get(regime, 0)
         self._regime_counts[regime] = salt + 1
         train, probe = self.seasons.train_block(regime, seed, salt=salt)
-        self.run_custom_cycle(train, probe, regime=regime)
+        self.run_custom_cycle(train, probe, regime=regime, trainees=trainees)
+        return salt
 
     def run_custom_cycle(self, train, probe, regime="custom",
                          trainees=None):

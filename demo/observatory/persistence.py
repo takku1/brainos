@@ -472,24 +472,16 @@ class PersistenceMixin:
             f = self.forest
             regime, seed = c["regime"], c["seed"]
             self._purge_ghosts()
-            if c.get("trainees"):
-                # faithful replay of a routed cycle (doc 90)
-                salt = f._regime_counts.get(regime, 0)
-                f._regime_counts[regime] = salt + 1
-                tb, pb = f.seasons.train_block(regime, seed, salt=salt)
-                f.run_custom_cycle(tb, pb, regime=regime,
-                                   trainees=[t for t in c["trainees"]
-                                             if t in f.by_id])
-            else:
-                f.run_cycle(regime, seed)
-            salt_used = f._regime_counts.get(regime, 1) - 1
+            # faithful replay, including routed cycles (doc 90)
+            salt_used = f.run_cycle(regime, seed, trainees=[
+                t for t in c.get("trainees") or [] if t in f.by_id] or None)
             _, probe = f.seasons.train_block(regime, seed, salt=salt_used)
             for net in f.nets:
                 f.probe[net.id] = f._eval_consult(net, probe)
                 f.regime_probe.setdefault(regime, {})[net.id] = f.probe[net.id]
             self.manifest["cycles"].append(c)
-            snap = self._snapshot(regime, [], {})
-            self.history.append(snap["strip"])
+            self.history.append(
+                self._cycle_core(regime, [], {})["strip"])
             del self.history[:-HISTORY_CAP]
 
     # ---------------- cell inspector (label-blind) ----------------

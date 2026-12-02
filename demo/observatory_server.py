@@ -783,25 +783,15 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             router = getattr(self, "router", None)
             owners = (router.trainees(f, regime)
                       if router is not None else None)
-            if owners:
-                # Same salt bookkeeping as Forest.run_cycle; only the
-                # trainee set differs (the campaign's owners).
-                salt = f._regime_counts.get(regime, 0)
-                f._regime_counts[regime] = salt + 1
-                tr_block, pr_block = f.seasons.train_block(regime, seed,
-                                                           salt=salt)
-                f.run_custom_cycle(tr_block, pr_block, regime=regime,
-                                   trainees=owners)
-            else:
-                f.run_cycle(regime, seed)
+            # Routed cycle (doc 90): on a campaign's cycle only its owners
+            # train; otherwise Forest picks.
+            salt_used = f.run_cycle(regime, seed, trainees=owners or None)
             trained = [nid for nid in f.by_id
                        if f.slot_counts[nid] > before_slots[nid]]
-            # Competence of EVERY net on this cycle's probe (measurement
-            # budget, journaled as "measured" — never silent, never
-            # mixed into training spend). Consultation lift: how much of
-            # this net's trained performance is owed to its connections.
-            # Runs on the declared measurement budget, never training.
-            salt_used = f._regime_counts.get(regime, 1) - 1
+            # Competence of EVERY net on this cycle's probe, on the
+            # declared measurement budget (journaled "measured", never
+            # mixed into training spend), and consultation lift: how much
+            # of each net's performance is owed to its connections.
             probe, lift = self._probe_lift_record(
                 f, regime, seed, salt_used, trained)
             if router is not None:

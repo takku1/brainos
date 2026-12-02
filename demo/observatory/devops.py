@@ -295,7 +295,7 @@ class DevopsMixin:
         try:
             train, _ = f.seasons.train_block(
                 campaign, self.seed_start + f.cycle,
-                salt=f._regime_counts.get(campaign, 0))
+                salt=f.next_salt(campaign))
             from brainos.kernel.governance import governed
             cost = int(3 * len(train) * child.n_params())
             governed(self.store, self.budgets, self.auth, "operator",

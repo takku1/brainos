@@ -91,10 +91,9 @@ class IntentMixin:
                 _guard_seed(seed)
                 before_slots = dict(f.slot_counts)
                 self._purge_ghosts()
-                f.run_cycle(regime, seed)
+                salt_used = f.run_cycle(regime, seed)
                 trained = [nid for nid in f.by_id
                            if f.slot_counts[nid] > before_slots[nid]]
-                salt_used = f._regime_counts.get(regime, 1) - 1
                 self._probe_lift_record(f, regime, seed, salt_used,
                                         trained)
             x, demand = next(self._intent_stream(regime))
