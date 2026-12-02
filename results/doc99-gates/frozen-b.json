@@ -1,0 +1,2040 @@
+{
+  "config": {
+    "train_ticks": 400,
+    "heldout_ticks": 200,
+    "task_every": 4,
+    "complexity_cost": 0.25,
+    "refine_every": 25,
+    "capacity": 20000
+  },
+  "seed_set": "frozen-b",
+  "seeds": [
+    9921,
+    9922,
+    9923,
+    9924,
+    9925,
+    9926,
+    9927,
+    9928,
+    9929,
+    9930,
+    9931,
+    9932,
+    9933,
+    9934,
+    9935,
+    9936,
+    9937,
+    9938,
+    9939,
+    9940
+  ],
+  "arms": {
+    "tasks+inquiry": {
+      "summary": {
+        "n": 20,
+        "d0_both_routes": true,
+        "budget_balanced": true,
+        "labels_in_journal": false,
+        "heldout_ari_mean": 0.9271665295757447,
+        "useful_concepts": {
+          "3": 10,
+          "4": 10
+        },
+        "false_split_rate": 0.0,
+        "mse_coarse": 7.088230300436204,
+        "mse_discovered": 1.694227640952798,
+        "mse_supplied": 0.0008611630915861211,
+        "discovered_beats_coarse": 20,
+        "heldout_net_mean": 6.13
+      },
+      "runs": [
+        {
+          "seed": 9921,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.8390743951157006,
+          "heldout_useful_samples": 183,
+          "heldout_mse": {
+            "coarse": 7.8642475190965415,
+            "discovered": 3.2149684434977392,
+            "supplied": 6.466841271380985e-05
+          },
+          "train_net_mean": 5.023,
+          "heldout_net_mean": 5.532,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 11,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9922,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.85164633693719,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 9.289605373130938,
+            "discovered": 3.2712084487534714,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.1585,
+          "heldout_net_mean": 6.07,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 15,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9923,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.8425172523238147,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 8.451081500524225,
+            "discovered": 3.7984526879587457,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.2655,
+          "heldout_net_mean": 6.02,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 14,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9924,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.9093392372363436,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 8.690066524067364,
+            "discovered": 1.8750000000000033,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.23,
+          "heldout_net_mean": 6.27,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 16,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9925,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.8987882822607763,
+          "heldout_useful_samples": 191,
+          "heldout_mse": {
+            "coarse": 7.089429977844664,
+            "discovered": 2.5264436142437545,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.748,
+          "heldout_net_mean": 6.022,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 12,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9926,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.8235728828222864,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 9.745052094303679,
+            "discovered": 3.7919550173010372,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.191,
+          "heldout_net_mean": 5.98,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 14,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9927,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 5.525111333955499,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.5135000000000005,
+          "heldout_net_mean": 6.5,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9928,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.7999753457049219,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 8.67251624964864,
+            "discovered": 3.364603024574669,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.304,
+          "heldout_net_mean": 5.95,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 15,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9929,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.7786685060864755,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.1125,
+          "heldout_net_mean": 6.45,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9930,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 6.165487233996786,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.9510000000000005,
+          "heldout_net_mean": 6.24,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 7,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9931,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.8278542403169803,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 8.76703483256165,
+            "discovered": 4.382998686432726,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.7425,
+          "heldout_net_mean": 6.05,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 14,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9932,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.9231422752351315,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 6.261276680925984,
+            "discovered": 2.3745835068721424,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.0065,
+          "heldout_net_mean": 6.52,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 10,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9933,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.827420343561749,
+          "heldout_useful_samples": 146,
+          "heldout_mse": {
+            "coarse": 13.556940885853127,
+            "discovered": 5.2740301110711565,
+            "supplied": 0.00684931506849315
+          },
+          "train_net_mean": 4.573,
+          "heldout_net_mean": 3.946,
+          "provenance": {
+            "induced": 6,
+            "taught": 2
+          },
+          "changes": 15,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9934,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 194,
+          "heldout_mse": {
+            "coarse": 10.14107264312447,
+            "discovered": 0.010309278350515464,
+            "supplied": 0.010309278350515464
+          },
+          "train_net_mean": 4.435,
+          "heldout_net_mean": 5.8,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 14,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9935,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.893716915293761,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.865,
+          "heldout_net_mean": 6.44,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9936,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 5.569473329713269,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.876,
+          "heldout_net_mean": 6.3,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 10,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9937,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 5.921484600177634,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.48,
+          "heldout_net_mean": 6.58,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 12,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9938,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 4.814556822946153,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.061,
+          "heldout_net_mean": 6.31,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9939,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.8658486456295464,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.4435,
+          "heldout_net_mean": 6.85,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 8,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9940,
+          "tasks": true,
+          "routes": {
+            "task": 100,
+            "inquiry": 500
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 4.701934339843668,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.841,
+          "heldout_net_mean": 6.77,
+          "provenance": {
+            "induced": 5,
+            "taught": 4
+          },
+          "changes": 8,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        }
+      ]
+    },
+    "inquiry-raw": {
+      "summary": {
+        "n": 20,
+        "d0_both_routes": true,
+        "budget_balanced": true,
+        "labels_in_journal": false,
+        "heldout_ari_mean": 0.6862905583191932,
+        "useful_concepts": {
+          "3": 7,
+          "4": 7,
+          "2": 5,
+          "1": 1
+        },
+        "false_split_rate": 0.04,
+        "mse_coarse": 6.74111402843886,
+        "mse_discovered": 4.5424017232761615,
+        "mse_supplied": 4.342728758169935,
+        "discovered_beats_coarse": 19,
+        "heldout_net_mean": 6.3763
+      },
+      "runs": [
+        {
+          "seed": 9921,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5793989078032352,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.8470842825422187,
+            "discovered": 0.010583670646511258,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.3175,
+          "heldout_net_mean": 6.16,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9922,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 4,
+            "r1": 1,
+            "r2": 3,
+            "r3": 1,
+            "r4": 1
+          },
+          "false_split_sources": 2,
+          "heldout_ari": 0.6458303067098767,
+          "heldout_useful_samples": 199,
+          "heldout_mse": {
+            "coarse": 3.041652458959738,
+            "discovered": 0.008979030789571312,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.5875,
+          "heldout_net_mean": 6.29,
+          "provenance": {
+            "induced": 13
+          },
+          "changes": 8,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9923,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 2
+          },
+          "false_split_sources": 1,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.0320483297037217,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.3205,
+          "heldout_net_mean": 6.34,
+          "provenance": {
+            "induced": 10
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9924,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.4997588813931997,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.8065,
+          "heldout_net_mean": 6.63,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9925,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.6525681641752689,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 1.6605725717372701,
+            "discovered": 0.006955179335689679,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.0395,
+          "heldout_net_mean": 6.73,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9926,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 2,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5289976212065067,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.503720601935501,
+            "discovered": 1.441390533089865,
+            "supplied": 0.0
+          },
+          "train_net_mean": 3.8760000000000003,
+          "heldout_net_mean": 6.25,
+          "provenance": {
+            "induced": 7
+          },
+          "changes": 6,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9927,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 2,
+            "r5": 1
+          },
+          "false_split_sources": 1,
+          "heldout_ari": 0.15254759330556725,
+          "heldout_useful_samples": 153,
+          "heldout_mse": {
+            "coarse": 86.85457516339869,
+            "discovered": 86.85457516339869,
+            "supplied": 86.85457516339869
+          },
+          "train_net_mean": 0.6010000000000001,
+          "heldout_net_mean": 4.956,
+          "provenance": {
+            "induced": 7
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9928,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.926190418837336,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.98,
+          "heldout_net_mean": 6.22,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9929,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5971164918092864,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 1.6469678559729402,
+            "discovered": 0.005237219201183156,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.864,
+          "heldout_net_mean": 6.45,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9930,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.9727842872506938,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.7735,
+          "heldout_net_mean": 6.3,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9931,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 2,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5131755462569945,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.9485884377015514,
+            "discovered": 0.9725352388634743,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.859,
+          "heldout_net_mean": 6.22,
+          "provenance": {
+            "induced": 7
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9932,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 1.7498869413995335,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.164,
+          "heldout_net_mean": 6.81,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9933,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.954095690564982,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.454,
+          "heldout_net_mean": 6.26,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9934,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 2,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5632930455237248,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.0632145464878815,
+            "discovered": 0.5198176778809117,
+            "supplied": 0.0
+          },
+          "train_net_mean": 6.131,
+          "heldout_net_mean": 6.64,
+          "provenance": {
+            "induced": 7
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9935,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.6081632067324443,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.020095790304831,
+            "discovered": 0.008077514792899419,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.63,
+          "heldout_net_mean": 6.38,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9936,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 2,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5505755542114903,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.954538010439631,
+            "discovered": 0.9802508974444027,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.123000000000001,
+          "heldout_net_mean": 6.3,
+          "provenance": {
+            "induced": 7
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9937,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5950559969740211,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 1.6697136839597428,
+            "discovered": 0.005590087010038629,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.769500000000001,
+          "heldout_net_mean": 6.57,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9938,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 2,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.1656733291090878,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 2.089775165940008,
+            "discovered": 0.028948570974073703,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.784,
+          "heldout_net_mean": 6.4,
+          "provenance": {
+            "induced": 7
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9939,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 3,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.5734154025663588,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 1.7116104941340735,
+            "discovered": 0.00509368209591392,
+            "supplied": 0.0
+          },
+          "train_net_mean": 5.5215,
+          "heldout_net_mean": 6.81,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9940,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 1.6754069561136393,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.9425,
+          "heldout_net_mean": 6.81,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        }
+      ]
+    },
+    "inquiry-only": {
+      "summary": {
+        "n": 20,
+        "d0_both_routes": true,
+        "budget_balanced": true,
+        "labels_in_journal": false,
+        "heldout_ari_mean": 0.7236160330955876,
+        "useful_concepts": {
+          "1": 6,
+          "4": 14
+        },
+        "false_split_rate": 0.08,
+        "mse_coarse": 13.628726427265473,
+        "mse_discovered": 9.507826490882005,
+        "mse_supplied": 6.063843269745271,
+        "discovered_beats_coarse": 14,
+        "heldout_net_mean": 4.9138
+      },
+      "runs": [
+        {
+          "seed": 9921,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.1866977829638273,
+          "heldout_useful_samples": 34,
+          "heldout_mse": {
+            "coarse": 29.544117647058822,
+            "discovered": 29.544117647058822,
+            "supplied": 11.411764705882353
+          },
+          "train_net_mean": 0.6290000000000001,
+          "heldout_net_mean": 0.52,
+          "provenance": {
+            "induced": 6
+          },
+          "changes": 6,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9922,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 4.458004543498651,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.4465,
+          "heldout_net_mean": 6.3,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9923,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.15476324954243184,
+          "heldout_useful_samples": 181,
+          "heldout_mse": {
+            "coarse": 58.747099760714626,
+            "discovered": 58.747099760714626,
+            "supplied": 23.50027248468448
+          },
+          "train_net_mean": -0.017999999999999967,
+          "heldout_net_mean": 5.09,
+          "provenance": {
+            "induced": 6
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9924,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 9.24054287681126,
+            "discovered": 0.00010204081632653052,
+            "supplied": 0.00010204081632653052
+          },
+          "train_net_mean": 1.5905,
+          "heldout_net_mean": 6.58,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 7,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9925,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r0": 2,
+            "r1": 1,
+            "r2": 1,
+            "r4": 2,
+            "r5": 2
+          },
+          "false_split_sources": 3,
+          "heldout_ari": 0.0,
+          "heldout_useful_samples": 6,
+          "heldout_mse": {
+            "coarse": 16.666666666666668,
+            "discovered": 16.666666666666668,
+            "supplied": 16.666666666666668
+          },
+          "train_net_mean": 0.4610000000000001,
+          "heldout_net_mean": 0.44000000000000006,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 10,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9926,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 8.054247564857562,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 2.12,
+          "heldout_net_mean": 6.25,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9927,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.0,
+          "heldout_useful_samples": 5,
+          "heldout_mse": {
+            "coarse": 0.0,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 0.5075000000000001,
+          "heldout_net_mean": -0.19899999999999998,
+          "provenance": {
+            "induced": 6
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9928,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 3,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 1,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 6.117374917418534,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 3.4055,
+          "heldout_net_mean": 6.31,
+          "provenance": {
+            "induced": 11
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9929,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.7283500437632067,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.8415,
+          "heldout_net_mean": 6.46,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9930,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 2,
+            "r5": 1
+          },
+          "false_split_sources": 1,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 6.562347020226608,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 2.4395000000000002,
+          "heldout_net_mean": 6.31,
+          "provenance": {
+            "induced": 10
+          },
+          "changes": 7,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9931,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 5.644544033899963,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.019,
+          "heldout_net_mean": 6.27,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9932,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.7630592975325583,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 3.8540000000000005,
+          "heldout_net_mean": 6.8,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 3,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9933,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 3.6425331100445772,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.7135,
+          "heldout_net_mean": 6.26,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 2,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9934,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 6.70018064872915,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.401,
+          "heldout_net_mean": 6.53,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 8,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9935,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 4.27701966613613,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.734,
+          "heldout_net_mean": 6.42,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 5,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9936,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 2,
+            "r3": 1,
+            "r4": 2,
+            "r5": 1
+          },
+          "false_split_sources": 2,
+          "heldout_ari": 0.09178294573643413,
+          "heldout_useful_samples": 117,
+          "heldout_mse": {
+            "coarse": 49.03792735042733,
+            "discovered": 49.03792735042733,
+            "supplied": 40.378086419753075
+          },
+          "train_net_mean": 0.6305000000000001,
+          "heldout_net_mean": 2.036,
+          "provenance": {
+            "induced": 8
+          },
+          "changes": 11,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9937,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 4.1263969612476386,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 4.8745,
+          "heldout_net_mean": 6.62,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9938,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 6.018886140511337,
+            "discovered": 0.0,
+            "supplied": 0.0
+          },
+          "train_net_mean": 2.805,
+          "heldout_net_mean": 6.41,
+          "provenance": {
+            "induced": 9
+          },
+          "changes": 4,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9939,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 1,
+          "distractor_concepts": {
+            "r1": 1,
+            "r2": 1,
+            "r3": 1,
+            "r4": 1,
+            "r5": 1
+          },
+          "false_split_sources": 0,
+          "heldout_ari": 0.03907668366905863,
+          "heldout_useful_samples": 57,
+          "heldout_mse": {
+            "coarse": 34.279844054580884,
+            "discovered": 34.279844054580884,
+            "supplied": 27.439200779727088
+          },
+          "train_net_mean": 0.007000000000000026,
+          "heldout_net_mean": 0.509,
+          "provenance": {
+            "induced": 6
+          },
+          "changes": 7,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        },
+        {
+          "seed": 9940,
+          "tasks": false,
+          "routes": {
+            "task": 0,
+            "inquiry": 600
+          },
+          "useful_concepts": 4,
+          "distractor_concepts": {
+            "r0": 1,
+            "r1": 1,
+            "r2": 1,
+            "r3": 2,
+            "r5": 1
+          },
+          "false_split_sources": 1,
+          "heldout_ari": 1.0,
+          "heldout_useful_samples": 200,
+          "heldout_mse": {
+            "coarse": 11.965386241183953,
+            "discovered": 1.8807722973754195,
+            "supplied": 1.8807722973754195
+          },
+          "train_net_mean": 1.119,
+          "heldout_net_mean": 6.36,
+          "provenance": {
+            "induced": 10
+          },
+          "changes": 11,
+          "budget_balanced": true,
+          "labels_in_journal": false
+        }
+      ]
+    }
+  }
+}
