@@ -7,17 +7,68 @@ from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
 from .runtime_bridge import sync_runtime
+import os
+import tempfile
 
 
 class PersistenceMixin:
+    def _development_state(self):
+        """Persist policy evidence as well as the population's weights."""
+        state = {}
+        fields = {
+            "devops": ("history", "trial", "archive", "suspended", "retired",
+                       "last_pruned_campaign", "ops"),
+            "division": ("last_division_cycle", "_id_highwater"),
+            "creation": ("last_attempt", "proposals", "creations"),
+            "task_learner": ("stats", "history", "total", "blocked_total"),
+            "pop_cap": ("current", "initial", "ceiling", "last_review_cycle",
+                        "history"),
+        }
+        for name, keys in fields.items():
+            obj = getattr(self, name, None)
+            if obj is not None:
+                state[name] = {k: getattr(obj, k) for k in keys
+                               if hasattr(obj, k)}
+        if self.division is not None:
+            state["division"]["_id_highwater"] = getattr(
+                self.division, "_id_highwater", 0)
+        if self.devops is not None:
+            state["devops"]["op_last"] = [
+                [list(k), v] for k, v in self.devops._op_last.items()]
+            state["devops"]["merge_rejected"] = [
+                sorted(pair) for pair in self.devops.merge_rejected]
+        return state
+
+    def _restore_development(self, state):
+        # Use the current schema as an allowlist; never restore object
+        # references (governors, controllers, callable caps) from JSON.
+        for name, defaults in self._development_state().items():
+            obj = getattr(self, name)
+            saved = state.get(name, {})
+            for key in defaults:
+                if key in saved and key not in ("op_last", "merge_rejected"):
+                    setattr(obj, key, saved[key])
+            if name == "devops":
+                obj._op_last = {tuple(k): v for k, v in saved.get("op_last", [])}
+                obj.merge_rejected = {frozenset(p)
+                                      for p in saved.get("merge_rejected", [])}
+
     def _ckpt_path(self, name):
         safe = "".join(c for c in name if c.isalnum() or c in "-_") or "x"
         return self.ckpt_dir / (safe + ".json")
 
     def _save_checkpoint(self, name):
+        with self.lock:
+            self._write_checkpoint(name)
+
+    def _write_checkpoint(self, name):
         f = self.forest
         data = {"init": self._init_record(), "cycle": f.cycle,
                 "capacity": self.capacity, "spent_base": self.spent_base,
+                "development": self._development_state(),
+                "controls": {"comm_share": self.comm_share,
+                             "science_every": self.science_every,
+                             "auto_regulate": self.auto_regulate},
                 "edge_mode": f.edge_mode,
                 "measure_bid": f.measure_bid,
                 "measure_flops": f.measure_flops,
@@ -66,8 +117,22 @@ class PersistenceMixin:
                             if k != "streams"}
                            if self.intent is not None else None)}
         self.ckpt_dir.mkdir(parents=True, exist_ok=True)
-        self._ckpt_path(name).write_text(json.dumps(_clean(data)),
-                                         encoding="utf-8")
+        # Never truncate the last good checkpoint. Replacement happens only
+        # after serialization and the complete temporary file have succeeded.
+        payload = json.dumps(_clean(data), allow_nan=False)
+        temp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                             dir=self.ckpt_dir, suffix=".tmp",
+                                             delete=False) as out:
+                temp_path = Path(out.name)
+                out.write(payload)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(temp_path, self._ckpt_path(name))
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
 
     def _restore_checkpoint(self, name):
         data = _clean(json.loads(self._ckpt_path(name).read_text(
@@ -78,6 +143,11 @@ class PersistenceMixin:
         self.seed_start = init["seed_start"]
         self.edge_mode = init.get("edge_mode", "learned")
         self.growth = init.get("growth", False)
+        self.divide_flag = init.get("divide", self.divide_flag)
+        controls = data.get("controls", {})
+        self.comm_share = controls.get("comm_share", self.comm_share)
+        self.science_every = controls.get("science_every", self.science_every)
+        self.auto_regulate = controls.get("auto_regulate", self.auto_regulate)
         env_name = init.get("env", "seasons")
         if env_name not in ENVIRONMENTS:
             env_name = "seasons"
@@ -88,6 +158,7 @@ class PersistenceMixin:
                        edge_mode=self.edge_mode, growth=self.growth,
                        env_name=env_name)
         f = self.forest
+        self._restore_development(data.get("development", {}))
         f.measure_flops = _int(data.get("measure_flops", 0))
         f.regime_probe = {
             k: {nk: _num(nv, float("inf")) for nk, nv in v.items()}
@@ -124,6 +195,11 @@ class PersistenceMixin:
         for n in f.nets:
             if n.id in nets_data:
                 n.restore(nets_data[n.id])
+        # Fresh founders may themselves have been pruned. Saved membership
+        # is authoritative, including suspended children absent from nets.
+        for n in list(f.nets):
+            if n.id not in nets_data:
+                f.remove_net(n.id)
         edges_data = data.get("edges", {}) or {}
         for eid, ed in edges_data.items():
             if eid not in f.edges:

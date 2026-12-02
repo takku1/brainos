@@ -64,6 +64,29 @@ Doc 88 = design (guarantees proved + tested). Phases 0–2 done (cell,
 smoke running. Final seeds 500–504 sealed until the Phase 5 prereg.
 No usefulness claim yet.
 
+Continuation check: the 5-node Phase 3 probes have no admissible training
+tables: validation/test exclusions cover all 24 single cycles. Their empty
+logs are not learning failures. The generator now rejects exhausted splits;
+small feasible spaces are sampled exactly and cached. The completed 10-node
+GRU run (12,000 updates) scored 0.141/0.104/0.092 across the three hop bands.
+A fresh 8-node GRU diagnostic (seed 3, 1,500 updates) scored
+0.125/0.109/0.121, with one-hop accuracy 0.141 (chance 0.125).
+See [continuation evidence](current/89-spiral-continuation.md).
+Phase 3 remains open; no pilot or final comparison is justified yet.
+
+The dedicated one-hop gate is now set up and passed: eight-node GRU,
+2,000 updates, seed 4, 1,039 disjoint held-out tables at every start.
+One-step accuracy is 100%; one hop plus 31 hold steps is 99.904%, vs
+12.5% chance and a 100% lookup oracle. Run `spiral_bench.probe` per
+`demo/spiral_bench/README.md`. This establishes baseline lookup/retention
+learnability, not multi-hop competence or a Spiral advantage.
+
+Fixed-hop follow-up (same seed/split, 2,000 updates, 32 steps): GRU k=2
+74.013%, k=3 25.866%, k=4 60.912%; every oracle 100%, all below the 90%
+gate. Outputs: `results/spiral/fixed_hop_gate_v1/`. Composition gate remains
+unpassed; five focused pointer tests pass. See continuation evidence for
+controls, limitations and the next discriminating diagnostic.
+
 ## Demonstrated Findings
 
 - Allocation by marginal productivity beats fixed scheduling

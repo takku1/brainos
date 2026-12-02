@@ -6,13 +6,10 @@ slice-1b experimental engine) cycle by cycle; the browser receives a live
 snapshot over SSE and sends operator interventions back over REST.
 
 Everything displayed traces to real engine state: journaled store events,
-measured edge deliveries, metered flops, held-probe MSE. Net spawning
-has no engine mechanism. Lifecycle dormancy/wake/retirement
-(Lifecycle) and peer teaching (Forest.teach) exist in the engine but
-are NOT wired into this live population: nothing here calls them, so
-the inspector says so instead of simulating them. Structural growth
-and dynamic discovery exist behind flags: enable them on a fresh
-population.
+measured edge deliveries, metered flops, held-probe MSE. Governed population
+changes, lifecycle dormancy/wake/retirement and peer teaching are wired
+through the demo's developmental controls. Structural growth and dynamic
+discovery exist behind flags: enable them on a fresh population.
 
 Demo seeds start at 1001. QUAL seeds (currently 903, 904 — read live
 from seasons.QUAL_SEEDS) are refused everywhere; qual_set() is never
@@ -33,6 +30,7 @@ import argparse
 import json
 import math
 import queue
+import signal
 import sqlite3
 import sys
 import threading
@@ -181,7 +179,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         return {"nets": self.nets_n, "hidden": self.hidden,
                 "capacity": self.capacity, "seed_start": self.seed_start,
                 "edge_mode": self.edge_mode, "growth": self.growth,
-                "env": self.env_name}
+                "env": self.env_name, "divide": self.divide_flag}
 
     def _regime(self, f=None):
         """Current demand regime, following the environment's own
@@ -973,16 +971,22 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"error": str(exc)}))
 
 
-def run_loop(engine):
+def run_loop(engine, stop=None):
+    stop = stop if stop is not None else threading.Event()
     # Crash-loop breaker: a faulting engine must halt loudly, not spin.
     # Five consecutive step failures auto-pause the run, journal one
     # operator-auto-pause event, and surface the fault in the UI.
     # A manual Step (fresh salt, journaled) or any operator control can
     # resume from there; a successful cycle clears everything.
-    while True:
+    while not stop.is_set():
         if engine.running:
             try:
                 engine.step_one()
+                if engine.forest.cycle % 25 == 0:
+                    try:
+                        engine._save_checkpoint("latest")
+                    except Exception as exc:
+                        print("automatic checkpoint failed:", exc, file=sys.stderr)
             except Exception as exc:  # noqa: BLE001 — breaker below
                 import traceback
                 print("step failed:", exc, file=sys.stderr)
@@ -1002,7 +1006,7 @@ def run_loop(engine):
                             pass
                         print("breaker tripped @ cycle %d: %s"
                               % (engine.forest.cycle, exc), file=sys.stderr)
-        time.sleep(max(0.05, engine.tick / max(0.1, engine.speed)))
+        stop.wait(max(0.05, engine.tick / max(0.1, engine.speed)))
 
 
 def main():
@@ -1029,8 +1033,10 @@ def main():
                   ENGINE.forest.cycle)
         except Exception as exc:  # noqa: BLE001 — start fresh instead
             print("checkpoint resume failed (%s); starting fresh" % exc)
-    threading.Thread(target=run_loop, args=(ENGINE,), daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    stop = threading.Event()
+    worker = threading.Thread(target=run_loop, args=(ENGINE, stop), daemon=True)
+    worker.start()
     print("observatory: http://localhost:%d  (Ctrl-C to stop; "
           "state persists in demo/.observatory/)" % args.port)
     try:
@@ -1038,11 +1044,25 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        # A second Ctrl-C must not interrupt checkpoint serialization. Finish
+        # the in-flight cycle before freezing state and closing the database.
+        previous_sigint = signal.signal(signal.SIGINT, signal.SIG_IGN)
+        stop.set()
+        print("stopping worker and saving checkpoint...")
         try:
-            ENGINE._save_checkpoint("latest")
-            print("saved checkpoint latest @ cycle", ENGINE.forest.cycle)
-        except Exception as exc:  # noqa: BLE001
-            print("checkpoint save failed:", exc)
+            worker.join()
+            srv.server_close()
+            with ENGINE.lock:
+                ENGINE.running = False
+                try:
+                    ENGINE._save_checkpoint("latest")
+                    print("saved checkpoint latest @ cycle", ENGINE.forest.cycle)
+                except Exception as exc:  # noqa: BLE001
+                    print("checkpoint save failed:", exc, file=sys.stderr)
+                finally:
+                    ENGINE.store.close()
+        finally:
+            signal.signal(signal.SIGINT, previous_sigint)
 
 
 if __name__ == "__main__":

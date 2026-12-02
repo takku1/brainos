@@ -1,0 +1,100 @@
+import json
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'demo'))
+import observatory_server as O
+
+
+class CheckpointSafetyTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.config = patch.multiple(O, WORK=root, DB_PATH=root / 'live.db',
+                                     CKPT_DIR=root / 'checkpoints')
+        self.config.start()
+        self.e = O.Engine(nets=1, env_name='cyber', divide=True)
+
+    def tearDown(self):
+        self.e.store.close()
+        self.config.stop()
+        self.tmp.cleanup()
+
+    def test_failed_replace_preserves_checkpoint(self):
+        self.e._save_checkpoint('latest')
+        original = self.e._ckpt_path('latest').read_bytes()
+        with patch('os.replace', side_effect=OSError('interrupted write')):
+            with self.assertRaises(OSError):
+                self.e._save_checkpoint('latest')
+        self.assertEqual(self.e._ckpt_path('latest').read_bytes(), original)
+        self.assertEqual(list(self.e.ckpt_dir.glob('*.tmp')), [])
+
+    def test_checkpoint_preserves_live_controls(self):
+        self.e.comm_share = 0.17
+        self.e.science_every = 13
+        self.e.auto_regulate = False
+        self.e.organ_reg.auto_regulate = False
+        self.e.router.rebalance_every = 17
+        self.e.router.stuck_dedicated = {'phishing': 2}
+        self.e.task_learner.total = 9
+        self.e._save_checkpoint('latest')
+        self.e.comm_share = 0.35
+        self.e.science_every = 5
+        self.e._restore_checkpoint('latest')
+        self.assertEqual(self.e.comm_share, 0.17)
+        self.assertEqual(self.e.science_every, 13)
+        self.assertFalse(self.e.auto_regulate)
+        self.assertEqual(self.e.router.rebalance_every, 17)
+        self.assertEqual(self.e.router.stuck_dedicated, {'phishing': 2})
+        self.assertEqual(self.e.task_learner.total, 9)
+        self.assertTrue(json.loads(self.e._ckpt_path('latest').read_text())['init']['divide'])
+
+    def test_stopped_loop_does_not_step(self):
+        stop = threading.Event()
+        stop.set()
+        with patch.object(self.e, 'step_one') as step:
+            O.run_loop(self.e, stop)
+        step.assert_not_called()
+
+    def test_suspended_child_and_cap_survive_restart(self):
+        child = self.e.division.divide(self.e.forest, self.e.forest.by_id['n0'], 'test', {})
+        cid = child['child']
+        self.assertTrue(self.e._prune_node(cid, {}, dest='suspend'))
+        self.e.pop_cap.current = 12
+        self.e._save_checkpoint('latest')
+        self.e._restore_checkpoint('latest')
+        self.assertNotIn(cid, self.e.forest.by_id)
+        self.assertEqual(self.e.devops.suspended[0]['id'], cid)
+        self.assertEqual(self.e.pop_cap.current, 12)
+
+    def test_shutdown_finishes_worker_before_saving(self):
+        with patch.object(O, 'Engine', return_value=self.e), \
+                patch.object(O, 'ThreadingHTTPServer') as server, \
+                patch.object(O.sys, 'argv', ['observatory_server.py']), \
+                patch.object(O, 'run_loop'), \
+                patch.object(O.signal, 'signal', wraps=O.signal.signal) as signals, \
+                patch.object(self.e, '_save_checkpoint') as save, \
+                patch.object(self.e.store, 'close') as close:
+            server.return_value.serve_forever.side_effect = KeyboardInterrupt
+            def check_save(name):
+                self.assertFalse(self.e.running)
+                self.assertEqual(name, 'latest')
+                self.assertEqual(signals.call_args.args,
+                                 (O.signal.SIGINT, O.signal.SIG_IGN))
+                close.assert_not_called()
+            save.side_effect = check_save
+            O.main()
+            save.assert_called_once_with('latest')
+            close.assert_called_once()
+
+    def test_live_loop_periodically_checkpoints(self):
+        stop = threading.Event()
+        self.e.forest.cycle = 25
+        with patch.object(self.e, 'step_one', side_effect=lambda: stop.set()), \
+                patch.object(self.e, '_save_checkpoint') as save:
+            O.run_loop(self.e, stop)
+        save.assert_called_once_with('latest')

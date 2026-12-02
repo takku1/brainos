@@ -154,6 +154,10 @@ excitation feedback a useful recurrent primitive? Primitive in `src/spiral/`, be
 (optional `spiral` extra; the kernel never imports it). Origin scripts:
 `tests/*model_test.py`, `tests/learned_primitive_test.py` (reference oracle).
 
+[Spiral continuation and one-hop gate](89-spiral-continuation.md): exhausted
+small-table split fixed; dedicated GRU lookup and retention gates pass.
+Run instructions: [benchmark README](../../demo/spiral_bench/README.md).
+
 | Doc | Kind | One-line verdict |
 | --- | --- | --- |
 | [87](87-prereg-development2.md) | Prereg (frozen) | Development-2: sequential acceptance, homogeneous negative control, consolidation; compute-matched baselines; seeds 880–887 |

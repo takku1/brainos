@@ -1,5 +1,11 @@
 # Demo & Observatory Guide
 
+Checkpoint shutdown and current source integration are documented in
+[92 Observatory integration audit](92-observatory-integration-audit.md).
+The live worker saves `latest` every 25 successful cycles. On Ctrl-C,
+shutdown finishes the current cycle and saves atomically before closing
+the store; additional Ctrl-C signals are ignored during cleanup.
+
 The demo is the live, inspectable face of BrainOS. It is
 experiment and operator tooling — not part of the `brainos`
 package, and never a source of frozen-protocol evidence.

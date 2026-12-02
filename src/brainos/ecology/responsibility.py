@@ -70,6 +70,11 @@ class ResponsibilityRouter:
     # ---------------- persistence ----------------
     def snapshot_state(self):
         return {"enabled": self.enabled, "owners": self.owners,
+                "config": {key: getattr(self, key) for key in (
+                    "rebalance_every", "grow_after", "reassign_margin",
+                    "stuck_err", "stuck_visits", "revert_margin",
+                    "verify_visits", "max_owners")},
+                "stuck_dedicated": dict(self.stuck_dedicated),
                 "memory": (self.memory.snapshot_state()
                            if self.memory is not None else None),
                 "visits": self.visits, "pending": self.pending,
@@ -78,6 +83,12 @@ class ResponsibilityRouter:
 
     def restore_state(self, d):
         self.enabled = d.get("enabled", True)
+        for key in ("rebalance_every", "grow_after", "reassign_margin",
+                    "stuck_err", "stuck_visits", "revert_margin",
+                    "verify_visits", "max_owners"):
+            if key in d.get("config", {}):
+                setattr(self, key, d["config"][key])
+        self.stuck_dedicated = dict(d.get("stuck_dedicated") or {})
         if self.memory is not None and d.get("memory"):
             self.memory.restore_state(d["memory"])
         self.owners = {k: list(v) for k, v in (d.get("owners") or {}).items()}

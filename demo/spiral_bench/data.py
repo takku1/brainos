@@ -12,6 +12,9 @@ and training tables that collide with a test table are resampled (C).
 from __future__ import annotations
 
 import hashlib
+import itertools
+import math
+from functools import lru_cache
 from dataclasses import dataclass
 
 import numpy as np
@@ -128,6 +131,8 @@ C_CLASSES = C_N
 
 def configure_pointer(n: int):
     """Set the node count for task C (one process = one run, so module-level state is safe)."""
+    if not isinstance(n, int) or isinstance(n, bool) or not 2 <= n <= 128:
+        raise ValueError("pointer node count must be an integer in [2, 128]")
     global C_N, C_DIM, C_CLASSES, C_SEQ_DIM
     C_N, C_CLASSES = n, n
     C_DIM = n * n + n + 1
@@ -143,6 +148,21 @@ def _random_cycles(rng, B):
     f = np.empty((B, C_N), np.int64)
     f[np.arange(B)[:, None], order] = np.roll(order, -1, axis=1)
     return f
+
+
+@lru_cache(maxsize=8)
+def _allowed_cycles(n, excluded):
+    allowed = []
+    for tail in itertools.permutations(range(1, n)):
+        order = np.array((0,) + tail)
+        table = np.empty(n, np.int64)
+        table[order] = np.roll(order, -1)
+        if _table_hash(table) not in excluded:
+            allowed.append(table)
+    if not allowed:
+        raise ValueError(f"No training cycles remain for C_N={n}: "
+                         "evaluation exclusions cover every table")
+    return np.stack(allowed)
 
 
 def pointer_inputs(b: "Batch", mode: str) -> torch.Tensor:
@@ -188,9 +208,20 @@ def gen_pointer(rng: np.random.Generator, B: int, ks: np.ndarray, exclude: set |
     """f is a single random N-cycle per example. ks: hop counts. Tables in `exclude` are resampled."""
     f = _random_cycles(rng, B)
     if exclude:
-        for b in range(B):
-            while _table_hash(f[b]) in exclude:
-                f[b] = _random_cycles(rng, 1)[0]
+        # Small-table probes can exclude the entire (N-1)! table space.
+        # Enumerate it exactly rather than hanging in rejection sampling.
+        if math.factorial(C_N - 1) <= 5040:
+            allowed = _allowed_cycles(C_N, frozenset(exclude))
+            f = allowed[rng.integers(len(allowed), size=B)]
+        else:
+            for b in range(B):
+                for attempt in range(10000):
+                    if _table_hash(f[b]) not in exclude:
+                        break
+                    f[b] = _random_cycles(rng, 1)[0]
+                else:
+                    raise ValueError("Pointer exclusion sampling exhausted 10000 attempts; "
+                                     "reduce exclusions or increase the node count")
     start = rng.integers(0, C_N, B)
     cur = start.copy()
     for step in range(int(ks.max())):
