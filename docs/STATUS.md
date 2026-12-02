@@ -22,6 +22,8 @@ Start at [00 Index](current/00-index.md).
 Next framework (proposed, not validated): [99 Discovery, competence and mentored functional fission](current/99-discovery-competence-mentored-fission.md), gates D0–D6.
 Evidence so far ([doc 100](current/100-evidence-doc99-d0-d1.md)): D0 passed; D1 partial (useful induced concepts, ARI 0.69). D3 needs a richer observation space; D2 is next.
 
+Communication Rev2 (root proposal): G0 audit and source review in [doc 101](current/101-communication-rev2-audit-and-review.md); minimal governed transport `src/brainos/ecology/exchange.py` passes G1–G3 and G4 is reported in [doc 102](current/102-evidence-communication-slice-g1-g4.md) (reuse halves cost when stable, is clearly harmful under drift; exchange equals an ordinary cache on quality). Not wired into the live organism; G5 (learned when/whom) waits on an observation-freshness policy.
+
 P0 correctness track: [97 Cross-system correctness and liveness audit](current/97-cross-system-correctness-audit.md).
 Shared trial progress, fair admission, observer purity, lifecycle references,
 fault recovery, research epoch guards and native clock validation have targeted

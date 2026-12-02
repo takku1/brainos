@@ -24,6 +24,7 @@ may never bypass kernel accounting.
 | [development.py](../../src/brainos/cognition/development.py) | Developmental loop: measured pressures (interference, redundancy, low value, saturation, divergence, disagreement) → catalogue operations → trials (doc 80) | `DevelopmentLoop`, `PRESSURES` |
 | [scheduler.py](../../src/brainos/ecology/scheduler.py) | Async scheduler: many clocks, one budget, no blocking | `Scheduler` |
 | [medium.py](../../src/brainos/ecology/medium.py) | Two planes, one object: semantic streams vs regulatory gain | `Medium` |
+| [exchange.py](../../src/brainos/ecology/exchange.py) | Governed, bounded cell-to-cell messages: generation-checked identities, idempotency, expiry, request/response, kernel-derived evidence lineage (docs 101/102) | `Exchange`, `Endpoint` |
 
 Invariant: reserve-before-compute everywhere; rollback keeps
 expenditure; journal events are never deleted. See docs 08/09.

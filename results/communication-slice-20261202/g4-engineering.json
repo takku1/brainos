@@ -1,0 +1,5015 @@
+{
+ "config": {
+  "DRIFT": 0.25,
+  "PRIVATE": 50,
+  "QUERY": 200,
+  "SAMPLES": 20,
+  "seed_class": "engineering (not QUAL)",
+  "seeds": [
+   100,
+   139
+  ]
+ },
+ "rows": [
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.02728431361262007,
+   "err_b": 0.11557282924452278,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 100,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.31299859932690577,
+   "theta_b": 0.31299859932690577
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02728431361262007,
+   "err_b": 0.020334734006427546,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 100,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.31299859932690577,
+   "theta_b": 0.31299859932690577
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02728431361262007,
+   "err_b": 0.020334734006427546,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 100,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.31299859932690577,
+   "theta_b": 0.31299859932690577
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1409103614225033,
+   "err_b": 0.009957980470122307,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 100,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4781372576251158,
+   "theta_b": 0.22813725762511577
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1409103614225033,
+   "err_b": 0.3909103614225033,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 100,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4781372576251158,
+   "theta_b": 0.22813725762511577
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1409103614225033,
+   "err_b": 0.3909103614225033,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 100,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4781372576251158,
+   "theta_b": 0.22813725762511577
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.16355420356604766,
+   "err_b": 0.11593515594700005,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 101,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.496887536899381,
+   "theta_b": 0.496887536899381
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.16355420356604766,
+   "err_b": 0.16355420356604766,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 101,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.496887536899381,
+   "theta_b": 0.496887536899381
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.16355420356604766,
+   "err_b": 0.16355420356604766,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 101,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.496887536899381,
+   "theta_b": 0.496887536899381
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.045927282877338715,
+   "err_b": 0.08502509807504227,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 101,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5731203361702804,
+   "theta_b": 0.32312033617028035
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.045927282877338715,
+   "err_b": 0.24830823525829104,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 101,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5731203361702804,
+   "theta_b": 0.32312033617028035
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.045927282877338715,
+   "err_b": 0.24830823525829104,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 101,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5731203361702804,
+   "theta_b": 0.32312033617028035
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.028998503110114537,
+   "err_b": 0.07661755072916215,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 102,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.25671578260417116,
+   "theta_b": 0.25671578260417116
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.028998503110114537,
+   "err_b": 0.07661755072916215,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 102,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.25671578260417116,
+   "theta_b": 0.25671578260417116
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.028998503110114537,
+   "err_b": 0.07661755072916215,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 102,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.25671578260417116,
+   "theta_b": 0.25671578260417116
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.11019994487308407,
+   "err_b": 0.05,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 102,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2054380401111793,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11019994487308407,
+   "err_b": 0.04523809523809523,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 102,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.2054380401111793,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11019994487308407,
+   "err_b": 0.04523809523809523,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 102,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2054380401111793,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.11919835773241594,
+   "err_b": 0.11919835773241594,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 103,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7858650243990826,
+   "theta_b": 0.7858650243990826
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11919835773241594,
+   "err_b": 0.1668174053514635,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 103,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7858650243990826,
+   "theta_b": 0.7858650243990826
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11919835773241594,
+   "err_b": 0.1668174053514635,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 103,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7858650243990826,
+   "theta_b": 0.7858650243990826
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.061414686480161906,
+   "err_b": 0.16477578971031426,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 103,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.25189087695635237,
+   "theta_b": 0.5018908769563524
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.061414686480161906,
+   "err_b": 0.3114146864801619,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 103,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.25189087695635237,
+   "theta_b": 0.5018908769563524
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.061414686480161906,
+   "err_b": 0.3114146864801619,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 103,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.25189087695635237,
+   "theta_b": 0.5018908769563524
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.09906961626128019,
+   "err_b": 0.051450568642232575,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 104,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4800219972136611,
+   "theta_b": 0.4800219972136611
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.09906961626128019,
+   "err_b": 0.1466886638803278,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 104,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4800219972136611,
+   "theta_b": 0.4800219972136611
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.09906961626128019,
+   "err_b": 0.1466886638803278,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 104,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4800219972136611,
+   "theta_b": 0.4800219972136611
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.15159309045396796,
+   "err_b": 0.07459738573650826,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 104,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5626926238317463,
+   "theta_b": 0.31269262383174634
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.15159309045396796,
+   "err_b": 0.3539740428349203,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 104,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5626926238317463,
+   "theta_b": 0.31269262383174634
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.15159309045396796,
+   "err_b": 0.3539740428349203,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 104,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5626926238317463,
+   "theta_b": 0.31269262383174634
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.11989304832527015,
+   "err_b": 0.02296409453187276,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 105,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4039164754842537,
+   "theta_b": 0.4039164754842537
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11989304832527015,
+   "err_b": 0.11989304832527015,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 105,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4039164754842537,
+   "theta_b": 0.4039164754842537
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11989304832527015,
+   "err_b": 0.11989304832527015,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 105,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4039164754842537,
+   "theta_b": 0.4039164754842537
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.055106899178487434,
+   "err_b": 0.05203595796436972,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 105,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6265354706070588,
+   "theta_b": 0.37653547060705883
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.055106899178487434,
+   "err_b": 0.19489310082151257,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 105,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6265354706070588,
+   "theta_b": 0.37653547060705883
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.055106899178487434,
+   "err_b": 0.19489310082151257,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 105,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6265354706070588,
+   "theta_b": 0.37653547060705883
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.013454148039196534,
+   "err_b": 0.12940299481794632,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 106,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3674982329131844,
+   "theta_b": 0.3674982329131844
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.013454148039196534,
+   "err_b": 0.06107319565824415,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 106,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3674982329131844,
+   "theta_b": 0.3674982329131844
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.013454148039196534,
+   "err_b": 0.06107319565824415,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 106,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3674982329131844,
+   "theta_b": 0.3674982329131844
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.10824982974531172,
+   "err_b": 0.0023809523809523725,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 106,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.796512075016593,
+   "theta_b": 0.95
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.10824982974531172,
+   "err_b": 0.04523809523809519,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 106,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.796512075016593,
+   "theta_b": 0.95
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.10824982974531172,
+   "err_b": 0.04523809523809519,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 106,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.796512075016593,
+   "theta_b": 0.95
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0561297875226634,
+   "err_b": 0.0867273553344795,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 107,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5629178315249557,
+   "theta_b": 0.5629178315249557
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0561297875226634,
+   "err_b": 0.008510739903615727,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 107,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5629178315249557,
+   "theta_b": 0.5629178315249557
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0561297875226634,
+   "err_b": 0.008510739903615727,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 107,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5629178315249557,
+   "theta_b": 0.5629178315249557
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.07633966354180066,
+   "err_b": 0.04523809523809519,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 107,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7430063302084673,
+   "theta_b": 0.95
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.07633966354180066,
+   "err_b": 0.2833333333333333,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 107,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7430063302084673,
+   "theta_b": 0.95
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.07633966354180066,
+   "err_b": 0.2833333333333333,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 107,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7430063302084673,
+   "theta_b": 0.95
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.17186497580302995,
+   "err_b": 0.018611214673160514,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 108,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3147221186601728,
+   "theta_b": 0.3147221186601728
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.17186497580302995,
+   "err_b": 0.21948402342207757,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 108,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3147221186601728,
+   "theta_b": 0.3147221186601728
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.17186497580302995,
+   "err_b": 0.21948402342207757,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 108,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3147221186601728,
+   "theta_b": 0.3147221186601728
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.05911678756691596,
+   "err_b": 0.07183559338546497,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 108,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.678164406614535,
+   "theta_b": 0.928164406614535
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05911678756691596,
+   "err_b": 0.30911678756691596,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 108,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.678164406614535,
+   "theta_b": 0.928164406614535
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05911678756691596,
+   "err_b": 0.30911678756691596,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 108,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.678164406614535,
+   "theta_b": 0.928164406614535
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.17023637232823047,
+   "err_b": 0.020239818147959998,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 109,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2654744675663257,
+   "theta_b": 0.2654744675663257
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.17023637232823047,
+   "err_b": 0.17023637232823047,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 109,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.2654744675663257,
+   "theta_b": 0.2654744675663257
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.17023637232823047,
+   "err_b": 0.17023637232823047,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 109,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2654744675663257,
+   "theta_b": 0.2654744675663257
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.09349630104344892,
+   "err_b": 0.03745607990893207,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 109,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.331591539138687,
+   "theta_b": 0.581591539138687
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.09349630104344892,
+   "err_b": 0.3434963010434489,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 109,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.331591539138687,
+   "theta_b": 0.581591539138687
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.09349630104344892,
+   "err_b": 0.3434963010434489,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 109,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.331591539138687,
+   "theta_b": 0.581591539138687
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.13745583260468974,
+   "err_b": 0.29111559596673886,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 110,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4815917864429293,
+   "theta_b": 0.4815917864429293
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.13745583260468974,
+   "err_b": 0.13745583260468974,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 110,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4815917864429293,
+   "theta_b": 0.4815917864429293
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.13745583260468974,
+   "err_b": 0.13745583260468974,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 110,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4815917864429293,
+   "theta_b": 0.4815917864429293
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.012533209215343732,
+   "err_b": 0.0469906003084658,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 110,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.34586654254867705,
+   "theta_b": 0.09586654254867705
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.012533209215343732,
+   "err_b": 0.23746679078465627,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 110,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.34586654254867705,
+   "theta_b": 0.09586654254867705
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.012533209215343732,
+   "err_b": 0.23746679078465627,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 110,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.34586654254867705,
+   "theta_b": 0.09586654254867705
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.12123189398921541,
+   "err_b": 0.16885094160826297,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 111,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6882919155345941,
+   "theta_b": 0.6882919155345941
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.12123189398921541,
+   "err_b": 0.16885094160826297,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 111,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6882919155345941,
+   "theta_b": 0.6882919155345941
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.12123189398921541,
+   "err_b": 0.16885094160826297,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 111,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6882919155345941,
+   "theta_b": 0.6882919155345941
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.01211848120160025,
+   "err_b": 0.14307086215398124,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 111,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4640719949888759,
+   "theta_b": 0.7140719949888759
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.01211848120160025,
+   "err_b": 0.2378815187983997,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 111,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4640719949888759,
+   "theta_b": 0.7140719949888759
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.01211848120160025,
+   "err_b": 0.2378815187983997,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 111,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4640719949888759,
+   "theta_b": 0.7140719949888759
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.053587714857492696,
+   "err_b": 0.08926942799965021,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 112,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4345400958098736,
+   "theta_b": 0.4345400958098736
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.053587714857492696,
+   "err_b": 0.10120676247654031,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 112,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4345400958098736,
+   "theta_b": 0.4345400958098736
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.053587714857492696,
+   "err_b": 0.10120676247654031,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 112,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4345400958098736,
+   "theta_b": 0.4345400958098736
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0004462352183348395,
+   "err_b": 0.04523809523809523,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 112,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.23764900287690324,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0004462352183348395,
+   "err_b": 0.1880952380952381,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 112,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.23764900287690324,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0004462352183348395,
+   "err_b": 0.1880952380952381,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 112,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.23764900287690324,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.02657550217617416,
+   "err_b": 0.07419454979522178,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 113,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3599088355095075,
+   "theta_b": 0.3599088355095075
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02657550217617416,
+   "err_b": 0.02657550217617416,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 113,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3599088355095075,
+   "theta_b": 0.3599088355095075
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02657550217617416,
+   "err_b": 0.02657550217617416,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 113,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3599088355095075,
+   "theta_b": 0.3599088355095075
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.26453725982735554,
+   "err_b": 0.014537259827355542,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 113,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3597753550654508,
+   "theta_b": 0.10977535506545077
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.26453725982735554,
+   "err_b": 0.014537259827355542,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 113,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3597753550654508,
+   "theta_b": 0.10977535506545077
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.26453725982735554,
+   "err_b": 0.014537259827355542,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 113,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3597753550654508,
+   "theta_b": 0.10977535506545077
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.027345904265541177,
+   "err_b": 0.1631302862106493,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 114,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.448844571924935,
+   "theta_b": 0.448844571924935
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.027345904265541177,
+   "err_b": 0.07496495188458885,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 114,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.448844571924935,
+   "theta_b": 0.448844571924935
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.027345904265541177,
+   "err_b": 0.07496495188458885,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 114,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.448844571924935,
+   "theta_b": 0.448844571924935
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0769625127551713,
+   "err_b": 0.06505775085040932,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 114,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.637323201530543,
+   "theta_b": 0.887323201530543
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0769625127551713,
+   "err_b": 0.1730374872448287,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 114,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.637323201530543,
+   "theta_b": 0.887323201530543
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0769625127551713,
+   "err_b": 0.1730374872448287,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 114,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.637323201530543,
+   "theta_b": 0.887323201530543
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1122823569178738,
+   "err_b": 0.06466330929882619,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 115,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.36390811927260236,
+   "theta_b": 0.36390811927260236
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1122823569178738,
+   "err_b": 0.1122823569178738,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 115,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.36390811927260236,
+   "theta_b": 0.36390811927260236
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1122823569178738,
+   "err_b": 0.1122823569178738,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 115,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.36390811927260236,
+   "theta_b": 0.36390811927260236
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1186624437891548,
+   "err_b": 0.04523809523809523,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 115,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.26151958664629765,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1186624437891548,
+   "err_b": 0.09285714285714285,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 115,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.26151958664629765,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1186624437891548,
+   "err_b": 0.09285714285714285,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 115,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.26151958664629765,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.009391327939062832,
+   "err_b": 0.18108486253712763,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 116,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5332008517485867,
+   "theta_b": 0.5332008517485867
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.009391327939062832,
+   "err_b": 0.03822771967998473,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 116,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5332008517485867,
+   "theta_b": 0.5332008517485867
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.009391327939062832,
+   "err_b": 0.03822771967998473,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 116,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5332008517485867,
+   "theta_b": 0.5332008517485867
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.056312298449807396,
+   "err_b": 0.0023809523809523864,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 116,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2770210348835259,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.056312298449807396,
+   "err_b": 0.2833333333333333,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 116,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.2770210348835259,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.056312298449807396,
+   "err_b": 0.2833333333333333,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 116,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2770210348835259,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1848207883157978,
+   "err_b": 0.041963645458654886,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 117,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4342268307318213,
+   "theta_b": 0.4342268307318213
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1848207883157978,
+   "err_b": 0.1848207883157978,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 117,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4342268307318213,
+   "theta_b": 0.4342268307318213
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1848207883157978,
+   "err_b": 0.1848207883157978,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 117,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4342268307318213,
+   "theta_b": 0.4342268307318213
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.14193285028643765,
+   "err_b": 0.17949572114213375,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 117,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.524733816380229,
+   "theta_b": 0.274733816380229
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.14193285028643765,
+   "err_b": 0.3443138026673901,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 117,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.524733816380229,
+   "theta_b": 0.274733816380229
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.14193285028643765,
+   "err_b": 0.3443138026673901,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 117,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.524733816380229,
+   "theta_b": 0.274733816380229
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.20608487023602567,
+   "err_b": 0.07962941547826002,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 118,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3013229654741209,
+   "theta_b": 0.3013229654741209
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.20608487023602567,
+   "err_b": 0.20608487023602567,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 118,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3013229654741209,
+   "theta_b": 0.3013229654741209
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.20608487023602567,
+   "err_b": 0.20608487023602567,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 118,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3013229654741209,
+   "theta_b": 0.3013229654741209
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.016576700769906805,
+   "err_b": 0.004671938865144942,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 118,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5548518706586646,
+   "theta_b": 0.8048518706586646
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.016576700769906805,
+   "err_b": 0.28104234684914076,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 118,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5548518706586646,
+   "theta_b": 0.8048518706586646
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.016576700769906805,
+   "err_b": 0.28104234684914076,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 118,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5548518706586646,
+   "theta_b": 0.8048518706586646
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0076107440916701186,
+   "err_b": 0.15046788694881297,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 119,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.38856312504405105,
+   "theta_b": 0.38856312504405105
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0076107440916701186,
+   "err_b": 0.0400083035273775,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 119,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.38856312504405105,
+   "theta_b": 0.38856312504405105
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0076107440916701186,
+   "err_b": 0.0400083035273775,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 119,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.38856312504405105,
+   "theta_b": 0.38856312504405105
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.16622571665390218,
+   "err_b": 0.1075838071556216,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 119,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5004409500127645,
+   "theta_b": 0.25044095001276445
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.16622571665390218,
+   "err_b": 0.3686066690348546,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 119,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5004409500127645,
+   "theta_b": 0.25044095001276445
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.16622571665390218,
+   "err_b": 0.3686066690348546,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 119,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5004409500127645,
+   "theta_b": 0.25044095001276445
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.015667935654538556,
+   "err_b": 0.1748082548216519,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 120,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.41290349291689,
+   "theta_b": 0.41290349291689
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.015667935654538556,
+   "err_b": 0.015667935654538556,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 120,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.41290349291689,
+   "theta_b": 0.41290349291689
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.015667935654538556,
+   "err_b": 0.015667935654538556,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 120,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.41290349291689,
+   "theta_b": 0.41290349291689
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.02735724913048454,
+   "err_b": 0.06307153484477024,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 120,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7892620110352464,
+   "theta_b": 0.5392620110352464
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02735724913048454,
+   "err_b": 0.1750237032504679,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 120,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7892620110352464,
+   "theta_b": 0.5392620110352464
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02735724913048454,
+   "err_b": 0.1750237032504679,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 120,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7892620110352464,
+   "theta_b": 0.5392620110352464
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.03008562884074245,
+   "err_b": 0.017533418778305165,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 121,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3984857997306861,
+   "theta_b": 0.3984857997306861
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03008562884074245,
+   "err_b": 0.017533418778305165,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 121,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3984857997306861,
+   "theta_b": 0.3984857997306861
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03008562884074245,
+   "err_b": 0.017533418778305165,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 121,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3984857997306861,
+   "theta_b": 0.3984857997306861
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.11109466870928203,
+   "err_b": 0.11509580748119419,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 121,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3491899068045201,
+   "theta_b": 0.5991899068045201
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11109466870928203,
+   "err_b": 0.3134756210902344,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 121,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3491899068045201,
+   "theta_b": 0.5991899068045201
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11109466870928203,
+   "err_b": 0.3134756210902344,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 121,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3491899068045201,
+   "theta_b": 0.5991899068045201
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.12260337269887611,
+   "err_b": 0.07498432507982855,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 122,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.734539484443981,
+   "theta_b": 0.734539484443981
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.12260337269887611,
+   "err_b": 0.07498432507982855,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 122,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.734539484443981,
+   "theta_b": 0.734539484443981
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.12260337269887611,
+   "err_b": 0.07498432507982855,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 122,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.734539484443981,
+   "theta_b": 0.734539484443981
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0660163170888558,
+   "err_b": 0.06493606386352518,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 122,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6482693971968585,
+   "theta_b": 0.3982693971968585
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0660163170888558,
+   "err_b": 0.3160163170888558,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 122,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6482693971968585,
+   "theta_b": 0.3982693971968585
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0660163170888558,
+   "err_b": 0.3160163170888558,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 122,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6482693971968585,
+   "theta_b": 0.3982693971968585
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.02706803535554214,
+   "err_b": 0.12230613059363737,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 123,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7348367265492197,
+   "theta_b": 0.7348367265492197
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02706803535554214,
+   "err_b": 0.02706803535554214,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 123,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7348367265492197,
+   "theta_b": 0.7348367265492197
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.02706803535554214,
+   "err_b": 0.02706803535554214,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 123,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7348367265492197,
+   "theta_b": 0.7348367265492197
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.05503270423932011,
+   "err_b": 0.004491105284489483,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 123,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.42115777195115606,
+   "theta_b": 0.6711577719511561
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05503270423932011,
+   "err_b": 0.14734824814163228,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 123,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.42115777195115606,
+   "theta_b": 0.6711577719511561
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05503270423932011,
+   "err_b": 0.14734824814163228,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 123,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.42115777195115606,
+   "theta_b": 0.6711577719511561
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.11198660455409082,
+   "err_b": 0.17372768116019488,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 124,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.20722469979218605,
+   "theta_b": 0.20722469979218605
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11198660455409082,
+   "err_b": 0.0643675569350432,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 124,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.20722469979218605,
+   "theta_b": 0.20722469979218605
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11198660455409082,
+   "err_b": 0.0643675569350432,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 124,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.20722469979218605,
+   "theta_b": 0.20722469979218605
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.01674488468651575,
+   "err_b": 0.004840122781753831,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 124,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.30245917040080145,
+   "theta_b": 0.05245917040080145
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.01674488468651575,
+   "err_b": 0.23325511531348425,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 124,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.30245917040080145,
+   "theta_b": 0.05245917040080145
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.01674488468651575,
+   "err_b": 0.23325511531348425,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 124,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.30245917040080145,
+   "theta_b": 0.05245917040080145
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.03524011356365514,
+   "err_b": 0.03524011356365514,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 125,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.41619249451603607,
+   "theta_b": 0.41619249451603607
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03524011356365514,
+   "err_b": 0.03524011356365514,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 125,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.41619249451603607,
+   "theta_b": 0.41619249451603607
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03524011356365514,
+   "err_b": 0.03524011356365514,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 125,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.41619249451603607,
+   "theta_b": 0.41619249451603607
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.006197610169200285,
+   "err_b": 0.16095951493110505,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 125,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3871499911215812,
+   "theta_b": 0.6371499911215812
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.006197610169200285,
+   "err_b": 0.2561976101692003,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 125,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3871499911215812,
+   "theta_b": 0.6371499911215812
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.006197610169200285,
+   "err_b": 0.2561976101692003,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 125,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3871499911215812,
+   "theta_b": 0.6371499911215812
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.03903217529259856,
+   "err_b": 0.056205919945496674,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 126,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4199845562449795,
+   "theta_b": 0.4199845562449795
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03903217529259856,
+   "err_b": 0.03903217529259856,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 126,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4199845562449795,
+   "theta_b": 0.4199845562449795
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03903217529259856,
+   "err_b": 0.03903217529259856,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 126,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4199845562449795,
+   "theta_b": 0.4199845562449795
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.004561318640619649,
+   "err_b": 0.0023809523809523864,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 126,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.23353391945461843,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.004561318640619649,
+   "err_b": 0.1880952380952381,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 126,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.23353391945461843,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.004561318640619649,
+   "err_b": 0.1880952380952381,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 126,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.23353391945461843,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.03343604574886716,
+   "err_b": 0.17629318860600995,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 127,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6808496685368471,
+   "theta_b": 0.6808496685368471
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03343604574886716,
+   "err_b": 0.08105509336791472,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 127,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6808496685368471,
+   "theta_b": 0.6808496685368471
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.03343604574886716,
+   "err_b": 0.08105509336791472,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 127,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6808496685368471,
+   "theta_b": 0.6808496685368471
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.05863680616011663,
+   "err_b": 0.07054156806487855,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 127,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.39197013949344994,
+   "theta_b": 0.6419701394934499
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05863680616011663,
+   "err_b": 0.30863680616011663,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 127,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.39197013949344994,
+   "theta_b": 0.6419701394934499
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05863680616011663,
+   "err_b": 0.30863680616011663,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 127,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.39197013949344994,
+   "theta_b": 0.6419701394934499
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.027922685607163933,
+   "err_b": 0.019696362011883628,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 128,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.646970304654783,
+   "theta_b": 0.646970304654783
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.027922685607163933,
+   "err_b": 0.0755417332262116,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 128,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.646970304654783,
+   "theta_b": 0.646970304654783
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.027922685607163933,
+   "err_b": 0.0755417332262116,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 128,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.646970304654783,
+   "theta_b": 0.646970304654783
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.015998873403464897,
+   "err_b": 0.04352493612034464,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 128,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.22209636469177318,
+   "theta_b": 0.4720963646917732
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.015998873403464897,
+   "err_b": 0.2340011265965351,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 128,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.22209636469177318,
+   "theta_b": 0.4720963646917732
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.015998873403464897,
+   "err_b": 0.2340011265965351,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 128,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.22209636469177318,
+   "theta_b": 0.4720963646917732
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.13037330970813565,
+   "err_b": 0.15534097600615004,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 129,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3208495001843261,
+   "theta_b": 0.3208495001843261
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.13037330970813565,
+   "err_b": 0.08275426208908804,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 129,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.3208495001843261,
+   "theta_b": 0.3208495001843261
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.13037330970813565,
+   "err_b": 0.08275426208908804,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 129,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.3208495001843261,
+   "theta_b": 0.3208495001843261
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.033994692750939526,
+   "err_b": 0.045899454655701444,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 129,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2720899308461776,
+   "theta_b": 0.5220899308461776
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.033994692750939526,
+   "err_b": 0.2839946927509395,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 129,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.2720899308461776,
+   "theta_b": 0.5220899308461776
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.033994692750939526,
+   "err_b": 0.2839946927509395,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 129,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2720899308461776,
+   "theta_b": 0.5220899308461776
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.04987770069532915,
+   "err_b": 0.09749674831437671,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 130,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6213062721239005,
+   "theta_b": 0.6213062721239005
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.04987770069532915,
+   "err_b": 0.0022586530762814805,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 130,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6213062721239005,
+   "theta_b": 0.6213062721239005
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.04987770069532915,
+   "err_b": 0.0022586530762814805,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 130,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6213062721239005,
+   "theta_b": 0.6213062721239005
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.15123595711446974,
+   "err_b": 0.020283576162088757,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 130,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4678116619331493,
+   "theta_b": 0.21781166193314933
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.15123595711446974,
+   "err_b": 0.40123595711446974,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 130,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.4678116619331493,
+   "theta_b": 0.21781166193314933
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.15123595711446974,
+   "err_b": 0.40123595711446974,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 130,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.4678116619331493,
+   "theta_b": 0.21781166193314933
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1498982559460328,
+   "err_b": 0.04057793453015768,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 131,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7072446011968243,
+   "theta_b": 0.7072446011968243
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1498982559460328,
+   "err_b": 0.1498982559460328,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 131,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7072446011968243,
+   "theta_b": 0.7072446011968243
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1498982559460328,
+   "err_b": 0.1498982559460328,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 131,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7072446011968243,
+   "theta_b": 0.7072446011968243
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.12498566272768385,
+   "err_b": 0.1845094722514934,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 131,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7797762420342209,
+   "theta_b": 0.5297762420342209
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.12498566272768385,
+   "err_b": 0.4226047103467314,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 131,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7797762420342209,
+   "theta_b": 0.5297762420342209
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.12498566272768385,
+   "err_b": 0.4226047103467314,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 131,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7797762420342209,
+   "theta_b": 0.5297762420342209
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.024131665324622853,
+   "err_b": 0.02348738229442482,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 132,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7853921441991867,
+   "theta_b": 0.7853921441991867
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.024131665324622853,
+   "err_b": 0.024131665324622853,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 132,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7853921441991867,
+   "theta_b": 0.7853921441991867
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.024131665324622853,
+   "err_b": 0.024131665324622853,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 132,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7853921441991867,
+   "theta_b": 0.7853921441991867
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.05744341296445821,
+   "err_b": 0.05,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 132,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2282708727498275,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05744341296445821,
+   "err_b": 0.2357142857142857,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 132,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.2282708727498275,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.05744341296445821,
+   "err_b": 0.2357142857142857,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 132,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.2282708727498275,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.13091459000122319,
+   "err_b": 0.20241874333211018,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 133,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5118669709536041,
+   "theta_b": 0.5118669709536041
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.13091459000122319,
+   "err_b": 0.08329554238217557,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 133,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5118669709536041,
+   "theta_b": 0.5118669709536041
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.13091459000122319,
+   "err_b": 0.08329554238217557,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 133,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5118669709536041,
+   "theta_b": 0.5118669709536041
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0018624499157514351,
+   "err_b": 0.08519578324908472,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 133,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.23623278817948665,
+   "theta_b": 0.4862327881794867
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0018624499157514351,
+   "err_b": 0.2481375500842486,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 133,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.23623278817948665,
+   "theta_b": 0.4862327881794867
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0018624499157514351,
+   "err_b": 0.2481375500842486,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 133,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.23623278817948665,
+   "theta_b": 0.4862327881794867
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.2144647191536136,
+   "err_b": 0.16648766179876734,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 134,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.40494090962980406,
+   "theta_b": 0.40494090962980406
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.2144647191536136,
+   "err_b": 0.16684567153456598,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 134,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.40494090962980406,
+   "theta_b": 0.40494090962980406
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.2144647191536136,
+   "err_b": 0.16684567153456598,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 134,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.40494090962980406,
+   "theta_b": 0.40494090962980406
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.09837720081961254,
+   "err_b": 0.03885339129580301,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 134,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.43171053415294586,
+   "theta_b": 0.18171053415294586
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.09837720081961254,
+   "err_b": 0.15162279918038746,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 134,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.43171053415294586,
+   "theta_b": 0.18171053415294586
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.09837720081961254,
+   "err_b": 0.15162279918038746,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 134,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.43171053415294586,
+   "theta_b": 0.18171053415294586
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1692162606443245,
+   "err_b": 0.2168353082633721,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 135,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.35969245112051496,
+   "theta_b": 0.35969245112051496
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1692162606443245,
+   "err_b": 0.1692162606443245,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 135,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.35969245112051496,
+   "theta_b": 0.35969245112051496
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1692162606443245,
+   "err_b": 0.1692162606443245,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 135,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.35969245112051496,
+   "theta_b": 0.35969245112051496
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0761558702736771,
+   "err_b": 0.08806063217843896,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 135,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.44765365353584674,
+   "theta_b": 0.19765365353584674
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0761558702736771,
+   "err_b": 0.2785368226546294,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 135,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.44765365353584674,
+   "theta_b": 0.19765365353584674
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0761558702736771,
+   "err_b": 0.2785368226546294,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 135,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.44765365353584674,
+   "theta_b": 0.19765365353584674
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.1476977366205754,
+   "err_b": 0.004840593763432599,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 136,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6142070252841865,
+   "theta_b": 0.6142070252841865
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1476977366205754,
+   "err_b": 0.19531678423962306,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 136,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6142070252841865,
+   "theta_b": 0.6142070252841865
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.1476977366205754,
+   "err_b": 0.19531678423962306,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 136,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6142070252841865,
+   "theta_b": 0.6142070252841865
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.037833967848704214,
+   "err_b": 0.0023809523809523864,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 136,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.20026127024653387,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.037833967848704214,
+   "err_b": 0.1880952380952381,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 136,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.20026127024653387,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.037833967848704214,
+   "err_b": 0.1880952380952381,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 136,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.20026127024653387,
+   "theta_b": 0.05
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.012663145049709557,
+   "err_b": 0.012663145049709557,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 137,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7269488593354239,
+   "theta_b": 0.7269488593354239
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.012663145049709557,
+   "err_b": 0.012663145049709557,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 137,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.7269488593354239,
+   "theta_b": 0.7269488593354239
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.012663145049709557,
+   "err_b": 0.012663145049709557,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 137,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.7269488593354239,
+   "theta_b": 0.7269488593354239
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.0743401392588231,
+   "err_b": 0.08042176550308167,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 137,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6933877583064422,
+   "theta_b": 0.44338775830644217
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0743401392588231,
+   "err_b": 0.22327890836022446,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 137,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6933877583064422,
+   "theta_b": 0.44338775830644217
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.0743401392588231,
+   "err_b": 0.22327890836022446,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 137,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6933877583064422,
+   "theta_b": 0.44338775830644217
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.10419458132121773,
+   "err_b": 0.10419458132121773,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 138,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6100911329644966,
+   "theta_b": 0.6100911329644966
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.10419458132121773,
+   "err_b": 0.10419458132121773,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 138,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6100911329644966,
+   "theta_b": 0.6100911329644966
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.10419458132121773,
+   "err_b": 0.10419458132121773,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 138,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6100911329644966,
+   "theta_b": 0.6100911329644966
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.07037988891621849,
+   "err_b": 0.05847512701145663,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 138,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.35819153965521006,
+   "theta_b": 0.60819153965521
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.07037988891621849,
+   "err_b": 0.13200106346473384,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 138,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.35819153965521006,
+   "theta_b": 0.60819153965521
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.07037988891621849,
+   "err_b": 0.13200106346473384,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 138,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.35819153965521006,
+   "theta_b": 0.60819153965521
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.002739275153407994,
+   "err_b": 0.0924988200846873,
+   "queries": 40,
+   "scenario": "stable",
+   "seed": 139,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5210702486561158,
+   "theta_b": 0.5210702486561158
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.002739275153407994,
+   "err_b": 0.002739275153407994,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 139,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.5210702486561158,
+   "theta_b": 0.5210702486561158
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.002739275153407994,
+   "err_b": 0.002739275153407994,
+   "queries": 20,
+   "scenario": "stable",
+   "seed": 139,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.5210702486561158,
+   "theta_b": 0.5210702486561158
+  },
+  {
+   "arm": "independent",
+   "audit_balanced": true,
+   "by": {
+    "private": 100,
+    "source": 8000
+   },
+   "err_a": 0.11369385833007273,
+   "err_b": 0.054170048806263194,
+   "queries": 40,
+   "scenario": "drift",
+   "seed": 139,
+   "spent": 8100,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6958299511937368,
+   "theta_b": 0.9458299511937368
+  },
+  {
+   "arm": "shared-cache",
+   "audit_balanced": true,
+   "by": {
+    "cache": 122,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11369385833007273,
+   "err_b": 0.13630614166992727,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 139,
+   "spent": 4222,
+   "support_b": null,
+   "theta_a": 0.6958299511937368,
+   "theta_b": 0.9458299511937368
+  },
+  {
+   "arm": "exchange",
+   "audit_balanced": true,
+   "by": {
+    "messages": 89,
+    "private": 100,
+    "source": 4000
+   },
+   "err_a": 0.11369385833007273,
+   "err_b": 0.13630614166992727,
+   "queries": 20,
+   "scenario": "drift",
+   "seed": 139,
+   "spent": 4189,
+   "support_b": {
+    "observations": 21,
+    "sources": 2
+   },
+   "theta_a": 0.6958299511937368,
+   "theta_b": 0.9458299511937368
+  }
+ ],
+ "summary": {
+  "drift": {
+   "exchange": {
+    "audit_balanced": true,
+    "cache_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "err_b": {
+     "hi": 0.2708900901823013,
+     "lo": 0.2101435390212585,
+     "mean": 0.24051681460177993,
+     "n": 40
+    },
+    "message_flops": {
+     "hi": 89.0,
+     "lo": 89.0,
+     "mean": 89.0,
+     "n": 40
+    },
+    "paired_vs_independent": {
+     "err_b_increase": {
+      "hi": 0.2063328138829607,
+      "lo": 0.1504178240567275,
+      "mean": 0.1783753189698441,
+      "n": 40
+     },
+     "flops_saved": {
+      "hi": 3911.0,
+      "lo": 3911.0,
+      "mean": 3911.0,
+      "n": 40
+     }
+    },
+    "queries": {
+     "hi": 20.0,
+     "lo": 20.0,
+     "mean": 20.0,
+     "n": 40
+    },
+    "spent": {
+     "hi": 4189.0,
+     "lo": 4189.0,
+     "mean": 4189.0,
+     "n": 40
+    },
+    "support_b": {
+     "observations": 21,
+     "sources": 2
+    }
+   },
+   "exchange_minus_cache_flops": {
+    "hi": -33.0,
+    "lo": -33.0,
+    "mean": -33.0,
+    "n": 40
+   },
+   "independent": {
+    "audit_balanced": true,
+    "cache_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "err_b": {
+     "hi": 0.07760648097535314,
+     "lo": 0.04667651028851857,
+     "mean": 0.06214149563193585,
+     "n": 40
+    },
+    "message_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "queries": {
+     "hi": 40.0,
+     "lo": 40.0,
+     "mean": 40.0,
+     "n": 40
+    },
+    "spent": {
+     "hi": 8100.0,
+     "lo": 8100.0,
+     "mean": 8100.0,
+     "n": 40
+    }
+   },
+   "shared-cache": {
+    "audit_balanced": true,
+    "cache_flops": {
+     "hi": 122.0,
+     "lo": 122.0,
+     "mean": 122.0,
+     "n": 40
+    },
+    "err_b": {
+     "hi": 0.2708900901823013,
+     "lo": 0.2101435390212585,
+     "mean": 0.24051681460177993,
+     "n": 40
+    },
+    "message_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "paired_vs_independent": {
+     "err_b_increase": {
+      "hi": 0.2063328138829607,
+      "lo": 0.1504178240567275,
+      "mean": 0.1783753189698441,
+      "n": 40
+     },
+     "flops_saved": {
+      "hi": 3878.0,
+      "lo": 3878.0,
+      "mean": 3878.0,
+      "n": 40
+     }
+    },
+    "queries": {
+     "hi": 20.0,
+     "lo": 20.0,
+     "mean": 20.0,
+     "n": 40
+    },
+    "spent": {
+     "hi": 4222.0,
+     "lo": 4222.0,
+     "mean": 4222.0,
+     "n": 40
+    }
+   }
+  },
+  "stable": {
+   "exchange": {
+    "audit_balanced": true,
+    "cache_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "err_b": {
+     "hi": 0.1119240841601887,
+     "lo": 0.07145053837045476,
+     "mean": 0.09168731126532173,
+     "n": 40
+    },
+    "message_flops": {
+     "hi": 89.0,
+     "lo": 89.0,
+     "mean": 89.0,
+     "n": 40
+    },
+    "paired_vs_independent": {
+     "err_b_increase": {
+      "hi": 0.020471187419436526,
+      "lo": -0.03853292240989439,
+      "mean": -0.009030867495228932,
+      "n": 40
+     },
+     "flops_saved": {
+      "hi": 3911.0,
+      "lo": 3911.0,
+      "mean": 3911.0,
+      "n": 40
+     }
+    },
+    "queries": {
+     "hi": 20.0,
+     "lo": 20.0,
+     "mean": 20.0,
+     "n": 40
+    },
+    "spent": {
+     "hi": 4189.0,
+     "lo": 4189.0,
+     "mean": 4189.0,
+     "n": 40
+    },
+    "support_b": {
+     "observations": 21,
+     "sources": 2
+    }
+   },
+   "exchange_minus_cache_flops": {
+    "hi": -33.0,
+    "lo": -33.0,
+    "mean": -33.0,
+    "n": 40
+   },
+   "independent": {
+    "audit_balanced": true,
+    "cache_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "err_b": {
+     "hi": 0.12171361718751428,
+     "lo": 0.07972274033358706,
+     "mean": 0.10071817876055067,
+     "n": 40
+    },
+    "message_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "queries": {
+     "hi": 40.0,
+     "lo": 40.0,
+     "mean": 40.0,
+     "n": 40
+    },
+    "spent": {
+     "hi": 8100.0,
+     "lo": 8100.0,
+     "mean": 8100.0,
+     "n": 40
+    }
+   },
+   "shared-cache": {
+    "audit_balanced": true,
+    "cache_flops": {
+     "hi": 122.0,
+     "lo": 122.0,
+     "mean": 122.0,
+     "n": 40
+    },
+    "err_b": {
+     "hi": 0.1119240841601887,
+     "lo": 0.07145053837045476,
+     "mean": 0.09168731126532173,
+     "n": 40
+    },
+    "message_flops": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "mean": 0.0,
+     "n": 40
+    },
+    "paired_vs_independent": {
+     "err_b_increase": {
+      "hi": 0.020471187419436526,
+      "lo": -0.03853292240989439,
+      "mean": -0.009030867495228932,
+      "n": 40
+     },
+     "flops_saved": {
+      "hi": 3878.0,
+      "lo": 3878.0,
+      "mean": 3878.0,
+      "n": 40
+     }
+    },
+    "queries": {
+     "hi": 20.0,
+     "lo": 20.0,
+     "mean": 20.0,
+     "n": 40
+    },
+    "spent": {
+     "hi": 4222.0,
+     "lo": 4222.0,
+     "mean": 4222.0,
+     "n": 40
+    }
+   }
+  }
+ }
+}

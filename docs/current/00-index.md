@@ -12,6 +12,10 @@ defines the separate discovery environment and the generic source acquisition co
 Proposed next framework: [99 Discovery, competence and mentored functional fission](99-discovery-competence-mentored-fission.md)
 (gates D0–D6; proposed, not validated). Integration status: [98 Source-first, then demo integration audit](98-src-demo-integration-audit.md).
 
+Communication: root `BrainOS_Adaptive_Cognitive_Communication_Rev2.html` (proposal) is audited in
+[101 G0 audit, source review and slice contract](101-communication-rev2-audit-and-review.md); the
+minimal slice and its gates G1–G4 are in [102 Evidence](102-evidence-communication-slice-g1-g4.md).
+
 ## How to read this tree
 
 | If you want | Read |
