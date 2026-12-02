@@ -47,10 +47,9 @@ class NestedFailureTest(unittest.TestCase):
         s.close()
 
     def test_caught_inner_failure_is_explicit(self):
-        # Join semantics: catching an inner failure and committing is
-        # an explicit caller decision. Nothing commits silently or
-        # partially: either the outer scope raises (full rollback) or
-        # it commits everything it chose to keep.
+        # Savepoint semantics (ADR 0007): an inner failure undoes the
+        # inner unit. If the caller catches it, the outer unit commits
+        # without those writes; if it propagates, everything rolls back.
         s = Store(tmpdb())
         with s.transaction():
             s.put("cell", "n0", {"id": "n0"})
@@ -61,7 +60,8 @@ class NestedFailureTest(unittest.TestCase):
             except RuntimeError:
                 pass
         self.assertEqual(s.get("cell", "n0"), {"id": "n0"})
-        self.assertEqual(s.get("cell", "n1"), {"id": "n1"})
+        with self.assertRaises(Refused):
+            s.get("cell", "n1")
         s.verify()
         with self.assertRaises(RuntimeError):
             with s.transaction():

@@ -250,8 +250,9 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         except Exception:
             pend, total, events = None, None, None
         try:
-            db_bytes = (self.db_path.stat().st_size
-                        if self.db_path.exists() else None)
+            db_bytes = (sum(p.stat().st_size for p in (
+                self.db_path, self.db_path.with_suffix(".db-wal")) if p.exists())
+                if self.db_path.exists() else None)
         except Exception:
             db_bytes = None
         try:
@@ -390,9 +391,10 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             raise ValueError("unknown environment")
         if fresh_store and self.db_path.exists():
             self.db_path.unlink()
-            lock = self.db_path.with_suffix(".db.lock")
-            if lock.exists():
-                lock.unlink()
+            for suffix in (".db.lock", ".db-wal", ".db-shm", ".db-journal"):
+                side = self.db_path.with_suffix(suffix)
+                if side.exists():
+                    side.unlink()
         _guard_seed(seed_start)
         self._rt_clock = 1.0
         resumed_from = None

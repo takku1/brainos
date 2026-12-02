@@ -38,7 +38,11 @@ class Store:
             raise Refused("database already has an owner") from exc
         try:
             self.db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
-            self.db.execute("PRAGMA journal_mode=DELETE")
+            # WAL + FULL: every COMMIT is still durable and atomic, with one
+            # log fsync instead of a rollback-journal create/sync/delete
+            # per transaction (~3x faster live cycles; ADR 0007). Requires
+            # a local filesystem, which the single-owner lock assumes too.
+            self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=FULL")
             self.db.execute("PRAGMA busy_timeout=2000")
             self.db.executescript("""
@@ -75,13 +79,24 @@ class Store:
             if self.closed:
                 raise Refused("store is closed")
             if self.db.in_transaction:
-                # Re-entrant join: the outermost scope owns commit /
-                # rollback, so batched units stay atomic without
-                # changing what success paths commit. An inner failure
-                # that escapes its scope rolls back the whole outer
-                # unit; catching one inside and committing anyway is
-                # an explicit caller decision, never silent.
-                yield self
+                # Nested unit: a SAVEPOINT inside the outermost scope,
+                # which alone owns durability (one COMMIT). A failure
+                # that escapes the inner scope first undoes the inner
+                # unit's writes; if the caller catches it, the outer
+                # unit commits without them, never half of them.
+                self._depth = getattr(self, "_depth", 0) + 1
+                name = "sp%d" % self._depth
+                self.db.execute("SAVEPOINT " + name)
+                try:
+                    yield self
+                    self.db.execute("RELEASE " + name)
+                except BaseException:
+                    if self.db.in_transaction:
+                        self.db.execute("ROLLBACK TO " + name)
+                        self.db.execute("RELEASE " + name)
+                    raise
+                finally:
+                    self._depth -= 1
                 return
             self.db.execute("BEGIN IMMEDIATE")
             try:
