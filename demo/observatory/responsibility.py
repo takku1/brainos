@@ -35,3 +35,8 @@ class ResponsibilityRouter(_CoreRouter):
 
     def block(self, forest):
         return super().block(ForestWorld(forest))
+
+    def reconcile(self, forest, cycle):
+        # The core calls reconcile(world, ...) internally; wrap only a Forest.
+        world = forest if isinstance(forest, ForestWorld) else ForestWorld(forest)
+        return super().reconcile(world, cycle)

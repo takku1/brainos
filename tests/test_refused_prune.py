@@ -27,7 +27,7 @@ def tmpwork():
 class RefusedPruneTest(unittest.TestCase):
     def test_unfunded_prune_is_refused_cleanly(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             for _ in range(3):

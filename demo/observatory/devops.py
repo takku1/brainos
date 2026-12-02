@@ -11,16 +11,18 @@ from .runtime_bridge import (dorm_cell, retire_cell, sync_runtime,
 
 
 class DevopsMixin:
-    def _structure_governor(self, operation, net_id, cost):
+    def _structure_governor(self, operation, net_id, cost, do=None):
         """Gate A governance for structural mutations: operation-
         bound lifecycle permit, budget hold -> charge, journaled by
         Forest.add/remove_net (cell-added/cell-removed). Refused
-        propagates and the mutation never happens."""
+        propagates and the mutation never happens. Pass `do` to run
+        the mutation INSIDE the governed boundary (preferred); callers
+        that omit it mutate after the permit (legacy division path)."""
         from brainos.kernel.governance import governed
         governed(self.store, self.budgets, self.auth, "operator",
                  self.budget_id, kind="lifecycle", target=net_id,
                  operation=operation, cap=int(cost or 0),
-                 do=lambda: None)
+                 do=do or (lambda: None))
 
     def _prune_node(self, net_id, competence, dest="archive"):
         """Remove a node (prune/merge/suspend). Weights go to

@@ -62,6 +62,7 @@ ENVIRONMENTS.update(ENVS)
 ENVIRONMENTS["intent"] = IntentService
 ENVIRONMENTS["cyber"] = CyberSeasons  # demo-only SOC scenario
 EDGE_MODES = ("none", "fixed", "learned", "dynamic")
+DEVELOPMENT_MODES = ("measured", "legacy")
 
 HISTORY_CAP = 1200
 

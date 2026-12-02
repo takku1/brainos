@@ -23,7 +23,7 @@ def tmpwork():
 class ConsolidationTest(unittest.TestCase):
     def test_clone_pair_absorbs_and_journals(self):
         O = tmpwork()
-        e = O.Engine(nets=2, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=2, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             for _ in range(4):
@@ -45,7 +45,7 @@ class ConsolidationTest(unittest.TestCase):
 
     def test_rejection_is_safe_default(self):
         O = tmpwork()
-        e = O.Engine(nets=2, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=2, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             keep = e.forest.nets[0]

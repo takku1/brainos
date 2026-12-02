@@ -77,10 +77,11 @@ DB_PATH = WORK / "live.db"
 CKPT_DIR = WORK / "checkpoints"
 DEMO_SEED_START = 1001
 
-from observatory._shared import (EDGE_MODES, ENVIRONMENTS,  # noqa: E402
+from observatory._shared import (DEVELOPMENT_MODES, EDGE_MODES, ENVIRONMENTS,  # noqa: E402
                                 HISTORY_CAP, IntentService, _clean,
                                 _finite_or_none, _guard_seed, _int, _num)
 from observatory.devops import DevopsMixin  # noqa: E402
+from observatory.development import MeasuredDevelopmentMixin  # noqa: E402
 from observatory.intent import IntentMixin  # noqa: E402
 from observatory.persistence import PersistenceMixin  # noqa: E402
 from observatory.readouts import ReadoutsMixin  # noqa: E402
@@ -92,14 +93,18 @@ from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
 
 
-class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
+class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
+             ReadoutsMixin, PersistenceMixin):
     """Owns one Forest and steps it forever. All mutation under self.lock."""
 
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
-                 growth=False, env_name="seasons", divide=False):
+                 growth=False, env_name="seasons", divide=False,
+                 development="measured"):
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
+        if development not in DEVELOPMENT_MODES:
+            raise ValueError("unknown development mode")
         if edge_mode not in EDGE_MODES:
             raise ValueError("unknown edge mode")
         # Paths are read once from the module config at construction
@@ -119,6 +124,9 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         self.edge_mode = edge_mode
         self.growth = growth
         self.divide_flag = divide
+        # measured: src ForestDevelopment (default). legacy: the demo
+        # DevOps/Division/Creation controllers, kept as a comparison arm.
+        self.development = development
         self.env_name = env_name
         self.started_at = time.time()
         self.step_ms_recent = []
@@ -449,38 +457,31 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
         self.last_seq = row[0] or 0
         self._last_events = []
-        # Demo-only self-division: cyber populations start from one
-        # sensor and divide on measured evidence (division.py).
         # Population ceiling is adaptive: earns slow increases
         # (population_cap.py), never unblocked outright.
-        self.pop_cap = AdaptiveCap() if (
-            getattr(self, "divide_flag", False)
-            or env_name == "cyber") else None
-        self.division = DivisionController(
-            max_pop=self.pop_cap) if self.pop_cap is not None else None
+        grows = getattr(self, "divide_flag", False) or env_name == "cyber"
+        self.pop_cap = AdaptiveCap() if grows else None
         # Demo task layer (cyber only): learn to DO tasks against a
         # simulated estate. Real connectors refuse until configured.
         self.task_learner = TSK.TaskLearner() if (
             env_name == "cyber") else None
         self.task_connector = TSK.SimulatedConnector()
-        # Self-directed creation (cyber): need -> research -> n-node
-        # agreement -> spawn blank -> train. Supersedes plain
-        # division as the population-growth path when present.
-        self.creation = CreationController(
-            self.division, max_pop=self.pop_cap) if (
-            self.division is not None) else None
-        # Full developmental repertoire: create / divide / prune /
-        # replace / compete, evidence-chosen (devops.py).
-        # An explicit experiment horizon: four full evidence-quota windows
-        # under the environment schedule. Missing participants cancel sooner.
-        self.devops = DevOps(self.creation, self.division,
-                             trial_horizon=4 * 5 * len(self.forest.seasons.schedule())) if (
-            self.creation is not None) else None
-        if self.division is not None:
-            # Gate A closure: structural mutations are governed —
-            # lifecycle permit + budget hold/charge + journal —
-            # or they do not happen (Refused propagates).
+        self.division = self.creation = self.devops = self.develop = None
+        if grows and getattr(self, "development", "measured") == "legacy":
+            # Comparison arm: demo-side division / creation / DevOps.
+            self.division = DivisionController(max_pop=self.pop_cap)
+            self.creation = CreationController(self.division,
+                                               max_pop=self.pop_cap)
+            self.devops = DevOps(self.creation, self.division,
+                                 trial_horizon=4 * 5 * len(
+                                     self.forest.seasons.schedule()))
+            # Structural mutations are governed or do not happen.
             self.division.governor = self._structure_governor
+        elif grows:
+            # Default: the general src DevelopmentLoop decides structure
+            # from measured pressure and commits it through the governed
+            # structure API (src/brainos/ecology/forest_development.py).
+            self._init_measured_development()
         if env_name == "intent":
             self._init_intent()
         else:
@@ -657,15 +658,17 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                     net = f.by_id.get(mv["cell"])
                     if net is not None:
                         try:
+                            cyc = f.cycle
                             self._structure_governor(
-                                "grow-cell", net.id, 4 * net.n_params())
-                            net.grow(2, seed=f.cycle * 31 + 11)
+                                "grow-cell", net.id, 4 * net.n_params(),
+                                do=lambda: net.grow(2, seed=cyc * 31 + 11))
                         except Refused as exc:
                             mv["why"] += " (refused: %s)" % exc
                 if mv:
                     self._op("routing-" + mv["op"], regime=mv["regime"],
                              to=",".join(mv["to"]), why=mv["why"][:160])
-            # Developmental operations (demo-only, cyber): create /
+            self._measured_development_step()
+            # Developmental operations (legacy arm): create /
             # divide / prune / replace / compete, evidence-chosen.
             if self.devops is not None:
                 comp = {n.id: {r: f.regime_probe.get(r, {}).get(n.id)
@@ -1120,11 +1123,28 @@ def main():
     ap.add_argument("--edge-mode", default="dynamic", choices=EDGE_MODES)
     ap.add_argument("--growth", action="store_true")
     ap.add_argument("--no-divide", action="store_true",
-                    help="disable demo-side self-division")
+                    help="disable demo-side self-division (non-cyber envs)")
+    ap.add_argument("--development", default="measured",
+                    choices=DEVELOPMENT_MODES,
+                    help="measured: src DevelopmentLoop (default); legacy: "
+                         "demo DevOps controllers (comparison arm)")
     args = ap.parse_args()
-    ENGINE = Engine(nets=args.nets, env_name=args.env,
-                    edge_mode=args.edge_mode, growth=args.growth,
-                    divide=not args.no_divide)
+    try:
+        ENGINE = Engine(nets=args.nets, env_name=args.env,
+                        edge_mode=args.edge_mode, growth=args.growth,
+                        divide=not args.no_divide,
+                        development=args.development)
+    except Refused as exc:
+        if "already has an owner" not in str(exc):
+            raise
+        # One engine owns the live store (single-owner lock). The usual
+        # cause is an observatory that is already running: say so.
+        print("observatory already running (another process owns %s).\n"
+              "  open:  http://localhost:%d\n"
+              "  stop:  Get-NetTCPConnection -LocalPort %d -State Listen | "
+              "%% { Stop-Process -Id $_.OwningProcess }  (checkpoints on exit)"
+              % (DB_PATH, args.port, args.port))
+        raise SystemExit(2)
     latest = CKPT_DIR / "latest.json"
     if latest.exists():
         try:

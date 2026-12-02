@@ -34,7 +34,7 @@ class CatalogueTest(unittest.TestCase):
 class OpsExecutionTest(unittest.TestCase):
     def test_population_uses_multiple_op_kinds_and_stays_balanced(self):
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             for _ in range(40):
@@ -54,7 +54,7 @@ class OpsExecutionTest(unittest.TestCase):
 
     def test_suspend_then_reactivate_restores_node(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             victim = e.forest.nets[1].id
@@ -75,7 +75,7 @@ class OpsExecutionTest(unittest.TestCase):
 
     def test_prune_decision_requires_window_and_no_unique_best(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             ops = e.devops

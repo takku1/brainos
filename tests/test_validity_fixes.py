@@ -22,7 +22,7 @@ def tmpwork():
 class IdIdentityTest(unittest.TestCase):
     def test_ids_never_recycled_after_prune(self):
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             seen = set()
@@ -47,7 +47,7 @@ class IdIdentityTest(unittest.TestCase):
 class CompetitionPurposeTest(unittest.TestCase):
     def test_trial_campaign_is_created_for_need(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             child = e.forest.nets[1].id
@@ -64,7 +64,7 @@ class CompetitionPurposeTest(unittest.TestCase):
 
     def test_repeat_specialize_cools_down(self):
         O = tmpwork()
-        e = O.Engine(nets=2, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=2, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             ops = e.devops

@@ -12,11 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "demo"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 
-def engine():
+def engine(**kw):
     import observatory_server as O
     t = Path(tempfile.mkdtemp(prefix="obs-health-"))
     O.WORK, O.DB_PATH, O.CKPT_DIR = t, t / "live.db", t / "ck"
-    return O.Engine(nets=3, env_name="cyber", edge_mode="dynamic")
+    return O.Engine(nets=3, env_name="cyber", edge_mode="dynamic", **kw)
 
 
 class HealthTest(unittest.TestCase):
@@ -57,7 +57,10 @@ class HealthTest(unittest.TestCase):
         income, so no cell trained and every slot was budget-skipped.
         Under the live cap phase-1 evidence spend stays within its
         share, deferral is counted, and cells still train."""
-        e = engine()
+        # Legacy development arm: its early structural ops (cooperate,
+        # division) guarantee pending edge evidence work in cycles 6-10,
+        # which is what this regression needs to observe deferral.
+        e = engine(development="legacy")
         e.router.enabled = False
         try:
             self.assertIsNone(e.forest.evidence_cap)  # Forest default

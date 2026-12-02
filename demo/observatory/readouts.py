@@ -405,7 +405,12 @@ class ReadoutsMixin:
                     if getattr(self, "goal0_cache", None) else None),
                 "competence_history": list(self.competence_history),
                 "lineage": _clean(list(self.division.lineage)
-                                  if self.division else []),
+                                  if self.division else
+                                  sorted(self._lineage_records(),
+                                         key=lambda r: (r.get("born", 0),
+                                                        str(r.get("child"))))[-40:]),
+                "development": _clean(self._development_readout()),
+                "development_mode": getattr(self, "development", "measured"),
                 "creations": _clean(
                     {"proposals": list(self.creation.proposals[-12:]),
                      "creations": list(self.creation.creations)}

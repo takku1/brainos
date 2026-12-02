@@ -34,7 +34,7 @@ class CheckpointSafetyTest(unittest.TestCase):
         self.config = patch.multiple(O, WORK=root, DB_PATH=root / 'live.db',
                                      CKPT_DIR=root / 'checkpoints')
         self.config.start()
-        self.e = O.Engine(nets=1, env_name='cyber', divide=True)
+        self.e = O.Engine(nets=1, env_name='cyber', development="legacy", divide=True)
 
     def tearDown(self):
         self.e.store.close()

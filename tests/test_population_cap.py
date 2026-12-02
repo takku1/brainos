@@ -53,7 +53,7 @@ class EngineCapTest(unittest.TestCase):
         O.WORK = tmp
         O.DB_PATH = tmp / "live.db"
         O.CKPT_DIR = tmp / "checkpoints"
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             self.assertEqual(e.pop_cap(), 8)

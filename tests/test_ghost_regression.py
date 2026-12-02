@@ -25,7 +25,7 @@ def tmpwork():
 class GhostTest(unittest.TestCase):
     def test_prune_with_pending_pairs_then_cycles_survive(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             for _ in range(6):
@@ -49,7 +49,7 @@ class GhostTest(unittest.TestCase):
 
     def test_injected_ghost_edge_is_purged_before_cycle(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             from brainos.ecology.edges import EdgeAdapter
@@ -66,7 +66,7 @@ class GhostTest(unittest.TestCase):
 
     def test_newborn_gets_connection_before_backlog(self):
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             # Backlog of pairs between established nodes first.

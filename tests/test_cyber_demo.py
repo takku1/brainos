@@ -85,7 +85,7 @@ class CyberEnvTest(unittest.TestCase):
 class DivisionTest(unittest.TestCase):
     def test_single_founder_self_divides_on_evidence(self):
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             self.assertEqual(len(e.forest.nets), 1)
@@ -126,7 +126,7 @@ class DivisionTest(unittest.TestCase):
     def test_no_evidence_no_division_and_checkpoint_keeps_children(self):
         from division import DivisionController
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             # Fresh founder: no slots, no finite track record yet.
@@ -149,7 +149,7 @@ class DivisionTest(unittest.TestCase):
         # 1 founder + learned mode: a divided child must not be
         # isolated — it gets real parent<->child EdgeAdapters.
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="learned")
         try:
             for _ in range(30):
@@ -178,7 +178,7 @@ class CyberHttpTest(unittest.TestCase):
         import urllib.request
         from http.server import ThreadingHTTPServer
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         O.ENGINE = e
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), O.Handler)

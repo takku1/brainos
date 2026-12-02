@@ -34,7 +34,7 @@ class QuorumTest(unittest.TestCase):
 class CreationFlowTest(unittest.TestCase):
     def test_population_creates_blank_child_for_demonstrated_need(self):
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             self.assertIsNotNone(e.creation)
@@ -74,7 +74,7 @@ class CreationFlowTest(unittest.TestCase):
 
     def test_no_need_no_creation_and_disagreement_spawns_nothing(self):
         O = tmpwork()
-        e = O.Engine(nets=3, capacity=8000000, env_name="cyber",
+        e = O.Engine(nets=3, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")
         try:
             ctrl = e.creation

@@ -106,7 +106,7 @@ class ObservatorySpecTest(unittest.TestCase):
             e.store.close()
 
     def test_structural_add_refused_on_low_budget_does_not_crash(self):
-        e = _engine(nets=1, capacity=200, env_name="cyber",
+        e = _engine(nets=1, capacity=200, env_name="cyber", development="legacy",
                     edge_mode="dynamic")
         try:
             e.sun_on = False
@@ -124,7 +124,7 @@ class ObservatorySpecTest(unittest.TestCase):
             e.store.close()
 
     def test_regulator_pending_persists_and_proposals_stay_honest(self):
-        e = _engine(nets=3, capacity=4_000_000, env_name="cyber",
+        e = _engine(nets=3, capacity=4_000_000, env_name="cyber", development="legacy",
                     edge_mode="dynamic")
         try:
             e.organ_reg.pending["comm-crowding"] = {
@@ -158,7 +158,7 @@ class ObservatorySpecTest(unittest.TestCase):
 
     def test_regulator_governed_edge_retirement_and_defer_growth(self):
         from brainos.ecology.edges import EdgeAdapter
-        e = _engine(nets=1, capacity=8_000_000, env_name="cyber",
+        e = _engine(nets=1, capacity=8_000_000, env_name="cyber", development="legacy",
                     edge_mode="dynamic")
         try:
             # Governed edge retirement through OrganismRegulator

@@ -7,6 +7,7 @@ from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
 from .runtime_bridge import sync_runtime
+from brainos.kernel.contracts import Refused
 import os
 import tempfile
 
@@ -37,12 +38,21 @@ class PersistenceMixin:
                 [list(k), v] for k, v in self.devops._op_last.items()]
             state["devops"]["merge_rejected"] = [
                 sorted(pair) for pair in self.devops.merge_rejected]
+        if getattr(self, "develop", None) is not None:
+            state["develop"] = self.develop.snapshot_state()
         return state
 
     def _restore_development(self, state):
         # Use the current schema as an allowlist; never restore object
         # references (governors, controllers, callable caps) from JSON.
+        if getattr(self, "develop", None) is not None and state.get("develop"):
+            try:
+                self.develop.restore_state(state["develop"])
+            except (Refused, KeyError, TypeError, ValueError) as exc:
+                self.store.event("development-state-discarded", why=str(exc))
         for name, defaults in self._development_state().items():
+            if name == "develop":
+                continue
             obj = getattr(self, name)
             saved = state.get(name, {})
             for key in defaults:
@@ -197,6 +207,16 @@ class PersistenceMixin:
                         rec.get("evidence") or {}, governed=False)
             # register_child appends; restore checkpoint lineage once
             self.division.lineage = list(data.get("lineage", []) or [])
+        # Any other saved cell (measured development spawns through the
+        # governed structure API, whose lineage lives in the store) is
+        # re-registered here; saved membership is authoritative.
+        from brainos.ecology.nets import TinyNet
+        for cid in sorted(nets_data):
+            if cid not in f.by_id:
+                f.add_net(TinyNet(cid, f.nets[0].n_in, self.hidden,
+                                  1000 + len(f.nets)))
+        if getattr(self, "develop", None) is not None:
+            self.develop.note_ids(nets_data)
         for n in f.nets:
             if n.id in nets_data:
                 n.restore(nets_data[n.id])
