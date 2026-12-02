@@ -1142,7 +1142,7 @@ def main():
         print("observatory already running (another process owns %s).\n"
               "  open:  http://localhost:%d\n"
               "  stop:  Get-NetTCPConnection -LocalPort %d -State Listen | "
-              "%% { Stop-Process -Id $_.OwningProcess }  (checkpoints on exit)"
+              "%% { Stop-Process -Id $_.OwningProcess }  (autosaved every 25 cycles; Ctrl-C in its own window saves exactly)"
               % (DB_PATH, args.port, args.port))
         raise SystemExit(2)
     latest = CKPT_DIR / "latest.json"
