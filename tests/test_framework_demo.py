@@ -50,7 +50,7 @@ class FrameworkDemoTest(unittest.TestCase):
         self.assertEqual(a['status'], 'queued')
         self.assertEqual(b['status'], 'coalesced')
         declared = f.descriptors[a['key']]['cost']
-        before = self.e._reserves()
+        before = self.e.treasury.reserves()
         result = f.serve_pending()
         self.assertEqual(result['served'], 1)
         self.assertEqual(len(result['delivered']), 2)
@@ -58,7 +58,7 @@ class FrameworkDemoTest(unittest.TestCase):
         # message per waiter (Communication Rev2 wiring, doc 103).
         sent = [r for r in f.exchange_recent if r['status'] == 'delivered']
         self.assertEqual(sorted(r['to'] for r in sent), ['a', 'b'])
-        self.assertEqual(before - self.e._reserves(),
+        self.assertEqual(before - self.e.treasury.reserves(),
                          declared + sum(r['cost'] for r in sent))
         # Coalesced waiters share ONE observation, not two.
         self.assertEqual(f.exchange.independent_support(
@@ -117,10 +117,10 @@ class FrameworkDemoTest(unittest.TestCase):
         self.e.step_one()
         self.e.framework.request(self.e._current_regime)
         self.e.forest.nets[0].w2[0] += 0.1
-        before = self.e._reserves()
+        before = self.e.treasury.reserves()
         result = self.e.framework.serve_pending()
         self.assertEqual(result['served'], 0)
-        self.assertEqual(self.e._reserves(), before)
+        self.assertEqual(self.e.treasury.reserves(), before)
         self.assertEqual(self.e.framework.research.queue, {})
 
     def test_unconfigured_real_connector_is_not_enabled_by_skill_binding(self):

@@ -61,7 +61,7 @@ class MeasuredDevelopmentMixin:
         reg = getattr(self, "organ_reg", None)
         if reg is not None and reg.auto_regulate and (
                 getattr(reg, "defer_growth", False)
-                or self._reserves() < 2500):
+                or self.treasury.reserves() < 2500):
             return None
         router = getattr(self, "router", None)
         owners = ({k: list(v) for k, v in router.owners.items()}

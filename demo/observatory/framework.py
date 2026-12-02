@@ -159,7 +159,7 @@ class FrameworkServices:
         if not probe:
             raise Refused('no learner-visible validation evidence available')
         cost = 2 * len(probe) * sum(n.n_params() for n in self.engine.forest.nets)
-        if cost > min(100_000, self.engine._reserves() // 10):
+        if cost > min(100_000, self.engine.treasury.reserves() // 10):
             raise Refused('investigation exceeds the bounded 10% reserve allowance')
         descriptor = dict(regime=regime, cycle=self.engine.forest.cycle,
                           versions=self._versions(), probe=deepcopy(probe), cost=cost)
@@ -260,7 +260,7 @@ class FrameworkServices:
         e = self.engine
         if not self.gate.claim(e.forest.cycle):
             return
-        reserve = e._reserves()
+        reserve = e.treasury.reserves()
         cap = max(1, e.reserve_cap)
         gap = band_error(reserve, 0.1 * cap, cap)
         self.pressure = dict(cycle=e.forest.cycle, reserve_gap_flops=gap,

@@ -210,13 +210,13 @@ class ObservatoryContinuityTest(unittest.TestCase):
     def test_restore_resumes_training_budget_and_clock(self):
         for _ in range(4):
             self.e.step_one()
-        bid, clock, reserves = self.e.budget_id, self.e._rt_clock, self.e._reserves()
+        bid, clock, reserves = self.e.budget_id, self.e._rt_clock, self.e.treasury.reserves()
         budgets_before = self.e.store.count("budget")
         self.e._save_checkpoint("t")
         self.e._restore_checkpoint("t")
         self.assertEqual(self.e.budget_id, bid)
         self.assertEqual(self.e.forest.budget_id, bid)
-        self.assertEqual(self.e._reserves(), reserves)   # no free refill
+        self.assertEqual(self.e.treasury.reserves(), reserves)   # no free refill
         self.assertEqual(self.e._rt_clock, clock)        # never resets to 1.0
         self.assertEqual(self.e.store.count("budget"), budgets_before)
         self.e.step_one()
@@ -225,13 +225,13 @@ class ObservatoryContinuityTest(unittest.TestCase):
     def test_orphan_pools_retired_live_pools_untouched(self):
         orphans = [self.e.budgets.create("operator", {"flops": 50})
                    for _ in range(5)]
-        live = self.e._live_budget_ids()
-        self.assertEqual(self.e._retire_orphan_budgets(), 5)
+        live = self.e.treasury.live_ids()
+        self.assertEqual(self.e.treasury.retire_orphans(), 5)
         for bid in orphans:
             self.assertTrue(self.e.store.get("budget", bid)["retired"])
         for bid in live:
             self.assertFalse(self.e.store.get("budget", bid).get("retired"))
-        self.assertEqual(self.e._retire_orphan_budgets(), 0)
+        self.assertEqual(self.e.treasury.retire_orphans(), 0)
         self.e.step_one()                       # engine still spends
 
     def test_old_checkpoint_clock_is_monotonic(self):

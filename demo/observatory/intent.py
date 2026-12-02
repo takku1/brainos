@@ -79,7 +79,7 @@ class IntentMixin:
             sched = f.seasons.schedule()
             regime = self.pinned or sched[I["block"] % len(sched)]
             self._current_regime = regime
-            self._sunlight()
+            self.treasury.sunlight()
             sends_before = {e.id: e.sends for e in f.edges.values()}
             nflops_before = {n.id: n.flops for n in f.nets}
             charged_before = dict(f.charged)

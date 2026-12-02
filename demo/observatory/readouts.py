@@ -313,17 +313,17 @@ class ReadoutsMixin:
         except Exception:
             charged_train, train_caps = budget_train, self.capacity
         resources = {
-            "spend_truth": self._charged_vs_metered(self.store),
+            "spend_truth": self.treasury.charged_vs_metered(),
             "income": self.income if self.sun_on else 0,
             "sun_on": self.sun_on,
             "reserve_cap": self.reserve_cap,
-            "reserves": self._reserves(),
+            "reserves": self.treasury.reserves(),
             "burn": burn,
             "lifetime_metered": dict(self.life),
             "lifetime_charged_train": charged_train,
             "lifetime_capacity_issued": train_caps,
             "reservations": held_n,
-            "audit": self._audit(),
+            "audit": self.treasury.audit(),
             "store_records": self._store_counts(),
         }
         intent_block = self._intent_block(regime)
@@ -535,7 +535,7 @@ class ReadoutsMixin:
             "evidence_share": getattr(self, "evidence_share", None),
             "evidence_deferred": getattr(f, "evidence_deferred", 0),
             "science_every": self.science_every}
-        res = self._reserves()
+        res = self.treasury.reserves()
         deficit = out["spend"]["training_budget_per_cycle"] - income
         out["budget"] = {"reserves": res, "cap": self.reserve_cap,
                          "fraction": (res / self.reserve_cap

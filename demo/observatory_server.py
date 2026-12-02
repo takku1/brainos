@@ -92,6 +92,7 @@ from observatory.self_regulation import OrganismRegulator  # noqa: E402
 from observatory.responsibility import ResponsibilityRouter  # noqa: E402
 from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
+from observatory.treasury import Treasury  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -115,6 +116,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.work.mkdir(parents=True, exist_ok=True)
         self.ckpt_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
+        self.treasury = Treasury(self)   # owns every budget the run uses
         self.subs = []  # SSE queues
         self.nets_n = nets
         self.hidden = hidden
@@ -252,15 +254,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             return 0.0
         return abs(e.w) if e.state == "active" else 0.0
 
-    def _audit(self):
-        """Conservation check on the live training budget via the
-        engine's audit: available + spent + held must equal capacity.
-        A monitor, not a gate -- reports imbalance, never raises."""
-        try:
-            return self.budgets.audit(self.budget_id)
-        except Exception:
-            return {"balanced": None, "detail": {}, "budgets": 0}
-
     def _store_counts(self):
         """Record counts by kind so store growth is visible. A monitor,
         not a gate -- reports zeros on any failure, never raises."""
@@ -268,15 +261,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             return self.store.count()
         except Exception:
             return {}
-
-    def _reclaim(self):
-        """Operator-triggered reclamation of terminal records: spent /
-        released holdings and revoked / expired permits. Budgets,
-        cells, edges, archives, and journaled events are never
-        touched. Returns counts removed."""
-        holdings = self.budgets.reclaim()
-        permits = self.auth.reclaim()
-        return {"holdings": holdings, "permits": permits}
 
     # ---------------- telemetry ----------------
     def _kernel_extra(self):
@@ -335,28 +319,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 "holdings_live": h_live, "holdings_terminal": h_term,
                 "ckpt_count": ckpt_count, "ckpt_bytes": ckpt_bytes,
                 "step_ms": step_ms}
-
-    def _charged_vs_metered(self, store):
-        """Charged (budget-ledger truth, always <= issued) vs metered
-        (work counters: training inference + measure-path + reserve
-        estimates). Metered can legitimately exceed charged — reserve
-        estimates count capacity assumed before refusal gates."""
-        try:
-            train = store.get("budget", self.budget_id)
-            charged = train.get("spent", {}).get("flops", 0)
-            cap = train.get("capacity", {}).get("flops", 0)
-        except Exception:
-            charged, cap = None, None
-        f = self.forest
-        metered_train = sum(n.flops for n in f.nets) + sum(
-            e.flops for e in f.edges.values())
-        return {"charged_flops_train": charged,
-                "capacity_issued": cap,
-                "metered_train_work": metered_train,
-                "metered_measured_flops": f.measure_flops,
-                "spent_base": self.spent_base,
-                "note": "charged = ledger (authoritative, <= issued); "
-                        "metered = model work counters (may exceed)"}
 
     def _review_pop_cap(self, snap):
         """Adaptive-cap review from measured health (telemetry
@@ -424,20 +386,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             hist = self.forest.history_for(entity_id)
         return _clean(hist[-limit:])
 
-    def _existing_budget(self, budget_id, role):
-        """Resume a checkpointed budget if this store holds it. A
-        checkpoint copied into another store cannot name its budgets;
-        journal that and let construction issue a fresh one."""
-        if not budget_id:
-            return None
-        try:
-            if not self.store.get("budget", budget_id).get("retired"):
-                return budget_id
-        except Refused:
-            pass
-        self.store.event("budget-reissued", role=role, missing=budget_id)
-        return None
-
     def _open_run(self, nets, hidden, capacity, seed_start, fresh_store,
                   measure_bid=None, edge_mode="learned", growth=False,
                   env_name="seasons", runtime_budget_id=None,
@@ -475,8 +423,8 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.budgets = self.runtime.budgets
         self.spent_base = 0
         self.env_name = env_name
-        resume_train = self._existing_budget(train_budget_id, "train")
-        measure_bid = self._existing_budget(measure_bid, "measure")
+        resume_train = self.treasury.resume(train_budget_id, "train")
+        measure_bid = self.treasury.resume(measure_bid, "measure")
         self.forest, self.budget_id = self.runtime.open_forest(
             n_nets=nets, hidden=hidden, arm="F-E", edge_mode=edge_mode,
             growth=growth, seed=seed_start, resume_budget_id=resume_train,
@@ -537,69 +485,8 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         else:
             self.intent = None
         self.framework = FrameworkServices(self)
-        self._retire_orphan_budgets()
-        self._reclaim()     # terminal holdings and dead permits from before
-
-    def _live_budget_ids(self):
-        live = {self.runtime.budget_id, self.budget_id, self.forest.measure_bid,
-                getattr(self.runtime, "flops_pool_id", None),
-                (self.discovery or {}).get("budget_id")}
-        live |= self._checkpoint_budget_ids()   # restorable later
-        live.discard(None)
-        for bid in list(live):           # pools these were carved from
-            while bid:
-                try:
-                    bid = self.store.get("budget", bid).get("parent")
-                except Refused:
-                    break
-                if bid:
-                    live.add(bid)
-        return live
-
-    def _checkpoint_budget_ids(self):
-        """Budgets named by any saved checkpoint: a restore may resume
-        them at any time, so they are never orphans."""
-        ids = set()
-        for path in self.ckpt_dir.glob("*.json"):
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                continue
-            ids.update(data.get(k) for k in (
-                "runtime_budget_id", "train_budget_id", "measure_bid"))
-            ids.add((data.get("concept_discovery") or {}).get("budget_id"))
-        return ids
-
-    def _retire_orphan_budgets(self):
-        """Withdraw root pools no live component can reach.
-
-        Earlier builds minted a fresh training budget on every income
-        cycle, and every restore issued fresh ones beside the checkpointed
-        pools; each abandoned pool still showed spendable available.
-        Retirement (Budgets.retire) keeps their figures for lifetime
-        accounting but closes them to holds, carves and funding. One
-        transaction for the sweep; a pool with a live reservation is
-        left open and journaled. Returns the number retired.
-        """
-        live = self._live_budget_ids()
-        rows = self.store.db.execute(
-            "SELECT id FROM records WHERE kind='budget'"
-            " AND json_extract(body,'$.parent') IS NULL"
-            " AND COALESCE(json_extract(body,'$.retired'),0)=0").fetchall()
-        orphans = [bid for (bid,) in rows if bid not in live]
-        retired = 0
-        with self.store.transaction():
-            for bid in orphans:
-                rec = self.store.get("budget", bid)
-                try:
-                    retired += self.budgets.retire(
-                        bid, rec.get("principal"), reason="orphaned pool")
-                except Refused as exc:
-                    self.store.event("budget-retire-skipped", budget=bid,
-                                     why=str(exc))
-        if retired:
-            self.store.event("orphan-budgets-retired", count=retired)
-        return retired
+        self.treasury.retire_orphans()
+        self.treasury.reclaim()     # terminal holdings and dead permits from before
 
     def _coverage(self):
         rows = T.coverage()
@@ -641,52 +528,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                     tot[k] = tot.get(k, 0) + v
         s = sum(tot.values())
         return {k: v / s for k, v in tot.items()} if s > 0 else None
-
-    def _reserves(self):
-        """Available flops on the live training budget (authoritative)."""
-        try:
-            rec = self.store.get("budget", self.budget_id)
-            return int(rec.get("available", {}).get("flops", 0))
-        except Exception:
-            return 0
-
-    def _fund(self, amount):
-        """Operator income into the live training budget.
-
-        Uses the kernel's Budgets.fund so the pool keeps one identity:
-        capacity and lifetime spend accumulate on one record. (The demo
-        previously minted a fresh budget per top-up and carried the
-        reserve over, leaving every predecessor still showing its
-        available balance: ~1 orphaned budget per cycle.)
-        Returns (reserve before, amount added).
-        """
-        before = self._reserves()
-        self.budgets.fund(self.budget_id, "operator", {"flops": amount})
-        return before, amount
-
-    def _sunlight(self):
-        """Recurring income into a bounded reserve, journaled every cycle
-        (traceable) but filtered from the live feed (too chatty)."""
-        eff_share = (self.organ_reg.effective_comm_share(self.comm_share)
-                     if getattr(self, "organ_reg", None) is not None
-                     else self.comm_share)
-        self.forest.comm_cap = (None if eff_share is None else
-                                int(eff_share * max(0, self.income)))
-        self.forest.evidence_cap = (
-            None if self.evidence_share is None else
-            int(self.evidence_share * max(0, self.income)))
-        if not self.sun_on or self.income <= 0:
-            return
-        avail = self._reserves()
-        add = min(self.income, max(0, self.reserve_cap - avail))
-        if add <= 0:
-            return
-        before = avail
-        self._fund(add)
-        with self.store.transaction():
-            self.store.event("operator-sunlight", cycle=self.forest.cycle,
-                             income=self.income, added=add,
-                             reserve_before=before, cap=self.reserve_cap)
 
     # ---------------- main loop ----------------
     @staticmethod
@@ -768,7 +609,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             if hasattr(f.seasons, "regime_at"):
                 f.seasons.regime_at(f.cycle)
                 self._expire_contexts()
-            self._sunlight()
+            self.treasury.sunlight()
             regime = self._regime(f)
             self._current_regime = regime
             seed = self.seed_start + f.cycle
@@ -835,7 +676,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 allow_growth = not (
                     reg is not None and reg.auto_regulate
                     and (getattr(reg, "defer_growth", False)
-                         or self._reserves() < 2500))
+                         or self.treasury.reserves() < 2500))
                 op = self.devops.evaluate(f, comp, allow_growth=allow_growth,
                                           evidence_id=dict(f._regime_counts))
                 if op:
@@ -888,7 +729,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                  "trainees": list(owners) if owners else None})
             core = self._commit_cycle(regime, trained, deliveries, burn, t0)
             if f.cycle % 25 == 0:
-                self._reclaim()
+                self.treasury.reclaim()
                 if getattr(self, "devmem", None) is not None:
                     self.devmem.evict(f.cycle)
             self._publish(core)
@@ -974,7 +815,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                     raise ValueError("topup must be positive")
                 self.capacity += flops
                 self.reserve_cap += flops
-                avail, _ = self._fund(flops)
+                avail, _ = self.treasury.fund(flops)
                 self._op("topup", flops=flops, reserve_before=avail)
             elif op == "sunlight":
                 if "on" in args:
@@ -1057,7 +898,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 self._restore_checkpoint(name)
                 self._op("restore", name=name)
             elif op == "reclaim":
-                counts = self._reclaim()
+                counts = self.treasury.reclaim()
                 self._op("reclaim", **counts)
             elif op == "replay":
                 depth = int(args.get("cycles", len(self.manifest["cycles"])))

@@ -56,7 +56,7 @@ class ObservationalContractTest(unittest.TestCase):
         before = e.forest.slot_counts['n1']
         e.step_one()
         self.assertGreater(e.forest.slot_counts['n1'], before)
-        self.assertTrue(e._audit()['balanced'])
+        self.assertTrue(e.treasury.audit()['balanced'])
 
     def test_population_mean_is_separate_from_best_owner_diagnostic(self):
         e = self.e
