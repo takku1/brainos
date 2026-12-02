@@ -25,6 +25,19 @@ mentored fission) is the active framework: D0 passed, D1 partial
   The front end is split into `demo/web/` with views grouped Purpose /
   Organization / Evidence.
 - **Communication Rev2.** Communication Rev2 (root proposal): G0 audit and source review in [doc 101](current/101-communication-rev2-audit-and-review.md); minimal governed transport `src/brainos/ecology/exchange.py` passes G1–G3 and G4 is reported in [doc 102](current/102-evidence-communication-slice-g1-g4.md) (reuse halves cost when stable, is clearly harmful under drift; exchange equals an ordinary cache on quality). [Doc 103](current/103-evidence-communication-freshness-directory-live.md): freshness (age-only re-query is too blunt; a verification probe cuts drift damage from +0.178 to +0.045), a learned expertise directory (G5; held-out: a third less error than random at equal cost, survives expert rotation), and live research deliveries now travel as governed messages with lineage (G6, read-only; training unchanged). Mentorship, archival recall and cell-to-cell requests remain open.
+- **Latent channel (engineering, not evidence).** [Doc 104](current/104-platos-key-source-notes.md)
+  summarizes Plato's Key; [doc 105](current/105-platos-key-application.md)
+  maps it to BrainOS and records the completed eight-seed standalone
+  fixture (800-807). Median held-out accuracy: rotation 0.75, random
+  0.28, rescaled ridge 0.84; rotation beats random on 93/96 pairs.
+  `ecology/latent.py` and 16 focused tests supply the math foundation
+  (including 80 generated matrix cases). The SVD layout refactor
+  reduced small-fixture time by 12.8% in local paired measurements;
+  all eight seeds reproduce exactly before and after the change.
+  [Doc 106](current/106-platos-key-final-report.md) consolidates the
+  findings and validation; the final repository suite passes 639 tests.
+  K1-K6 remain open, including equal-cost keys versus answers,
+  staleness and governed wiring. The Exchange is unchanged.
 - **P0 correctness** ([doc 97](current/97-cross-system-correctness-audit.md)):
   full Observatory continuation equivalence and global atomic dependency
   reconciliation remain open.

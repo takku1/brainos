@@ -4,19 +4,20 @@
 
 ```powershell
 py -3 -m pip install -e . --no-build-isolation
-py -3 -m unittest discover -s tests -v   # 159 tests, ~37 s, all green at last check
+py -3 -m unittest discover -s tests -v
 ```
 
 Python ≥3.12, stdlib only. No torch, no network, no arbitrary-code
 execution in the kernel. If `python` resolves to the Microsoft
 Store shim on Windows, use `py -3` everywhere (as above).
 
-## Test map (21 files, `tests/`)
+## Test map (`tests/`, selected areas)
 
 | Area | Files | Guards |
 | --- | --- | --- |
 | Kernel | `test_kernel`, `test_transactions`, `test_runtime`, `test_numeric_state` | Conservation, rollback-keeps-spend, journal integrity |
 | Ecology | `test_forest`, `test_growth`, `test_edges`, `test_lifecycle`, `test_reclaim`, `test_reconcile` | Gates, growth-on-value, lifecycle transitions |
+| Latent alignment | `test_latent`, `test_latent_properties` | SVD reconstruction, orthogonality, input ownership, affine maps and standalone fixture controls (doc 105) |
 | Slices | `test_1bc`, `test_1br`, `test_adne`, `test_compose`, `test_dynamic`, `test_teach` | Frozen-protocol mechanics (not verdicts) |
 | Intent/demo | `test_intent0`, `test_intent01`, `test_demo_config`, `test_observatory_http`, `test_observatory_intent` | Permit/budget gating, held-out trains nothing, HTTP surface |
 | Failure semantics | (in kernel suites) | Refusals, unbatched teach/growth, live cap re-reads |

@@ -62,6 +62,15 @@ Regenerate both: `py -3 -m brainos.exp_goal0`. Test seeds
 | `results/reliability-fixture/report.json` | [79](79-evidence-collective-hallucination.md) | 5 scenarios × arms S/M/W/WI, seeds 740–747 | Majority wrong on shared-error context (0.19); weighted 0.76; contamination tips 6/8 to chance |
 | `results/critical-inheritance-fixture/report.json` | [85](85-evidence-critical-inheritance.md) | 3 envs × arms R/W/C/F/CF × 4 gens, seeds 760–767 | Frozen inheritance worse after shift 8/8; critical reset 8/8; capped frozen copies pass the check |
 
+## Plato's Key engineering artifacts (gitignored)
+
+| Artifact | Citing doc | Contents | Supported conclusion |
+| --- | --- | --- | --- |
+| `results/platos-key/engineering.json` | [105](105-platos-key-application.md), [106](106-platos-key-final-report.md) | Eight engineering seeds 800-807, controls and per-pair results | Rotation median 0.75, random 0.28, ridge 0.84; research gates open |
+| `results/platos-key/refactor/reproduction-before-refactor.json` and `reproduction-after-refactor.json` | [106](106-platos-key-final-report.md) | Full fixture repeats around the SVD refactor | All original detailed results and summary exactly reproduced |
+| `results/platos-key/refactor/comparison.json` | [105](105-platos-key-application.md), [106](106-platos-key-final-report.md) | Four alternating process pairs; output hashes and timings | Local small-fixture time reduced 12.8%, identical observed outputs |
+| `results/platos-key/refactor/suite-*.log` | [106](106-platos-key-final-report.md) | Baseline and final suite logs; interrupted sandbox attempt retained | Unrestricted baseline 638 tests and final 639 tests passed |
+
 ## Demo live data (not evidence)
 
 | Artifact | What it is | Handling |

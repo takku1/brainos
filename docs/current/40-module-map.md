@@ -52,6 +52,7 @@ remain in `demo/discovery/`; the separate runner is `demo/epistemic_development.
 | --- | --- | --- |
 | [cell.py](../../src/brainos/ecology/cell.py) | Single execution primitive: persistent state, native period | `Cell` |
 | [nets.py](../../src/brainos/ecology/nets.py) | Trainable micronets that discover specialization | `TinyNet`, `mask_pull` |
+| [latent.py](../../src/brainos/ecology/latent.py) | Standalone latent alignment math, declared arithmetic costs and rounded fit-data provenance; not wired into the Exchange (doc 105) | `LatentMap`, `fit_rotation`, `fit_ridge`, `compose`, `fit_hub` |
 | [forest.py](../../src/brainos/ecology/forest.py) | Population + learned consultation (1B, repaired in 1B-R) | `Forest`, `run_arm` |
 | [edges.py](../../src/brainos/ecology/edges.py) | Learned edges: consultation without imitation (a·z+b, receiver w) | `EdgeAdapter`, `FIXED_GRAPH` |
 | [gating.py](../../src/brainos/ecology/gating.py) | Promotion gate: must beat no-edge and shuffled baselines by margin | `gate_decision`, `gate_verdict` |

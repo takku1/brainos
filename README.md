@@ -47,8 +47,8 @@ and verdicts: [STATUS](docs/STATUS.md) and the
 
 ```text
 docs/STATUS.md              single source of truth
-docs/current/               active docs (00 index + 01–66, see 00-index.md)
-docs/archive/               superseded docs (none yet; policy in 00-index.md)
+docs/current/               active docs (see 00-index.md)
+docs/archive/               superseded docs (policy in 00-index.md)
 src/brainos/                one package (see 40-module-map.md):
   kernel/                     trusted substrate: journal, permits, budgets
   ecology/                    cells, edges, scheduler, valuation, forest
@@ -57,7 +57,7 @@ src/brainos/                one package (see 40-module-map.md):
   experiments/                batch evidence runners (not live paths)
 demo/                       observatory, cyber ecosystem, fixtures (see 42, 61)
 results/                    evidence artifacts, gitignored (see 41-results-catalog.md)
-tests/                      43 files, 268 tests: kernel + ecology + slices + demo
+tests/                      kernel, ecology, cognition, slices and demo checks
 ```
 
 `Z:\brainos-old` is the preserved 1.x reference archive and is not

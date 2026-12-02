@@ -15,7 +15,11 @@ Proposed next framework: [99 Discovery, competence and mentored functional fissi
 Communication: root `BrainOS_Adaptive_Cognitive_Communication_Rev2.html` (proposal) is audited in
 [101 G0 audit, source review and slice contract](101-communication-rev2-audit-and-review.md); the
 minimal slice and its gates G1–G4 are in [102 Evidence](102-evidence-communication-slice-g1-g4.md); freshness, the learned
-whom-to-ask directory (G5) and live research-delivery wiring (G6) are in [103 Evidence](103-evidence-communication-freshness-directory-live.md).
+whom-to-ask directory (G5) and live research-delivery wiring (G6) are in [103 Evidence](103-evidence-communication-freshness-directory-live.md). The latent
+(representational) channel: [104 Plato's Key source notes](104-platos-key-source-notes.md) and
+[105 application, `ecology/latent.py` and engineering fixture](105-platos-key-application.md).
+[106 final engineering report](106-platos-key-final-report.md) consolidates
+findings, exact reproductions, the measured refactor and open gates.
 
 ## How to read this tree
 
@@ -200,6 +204,9 @@ Run instructions: [benchmark README](../../demo/spiral_bench/README.md).
 | [98](98-src-demo-integration-audit.md) | Engineering audit | Which `src` mechanisms are live in the demo; framework adapters |
 | [99](99-discovery-competence-mentored-fission.md) | Proposed framework | Discovery, competence graduation and mentored functional fission; gates D0–D6 |
 | [100](100-evidence-doc99-d0-d1.md) | Evidence | D0 passed; D1 induced concepts beat coarse 19/20 on fresh seeds, ARI 0.69 (partial recovery); no D1 pass claimed |
+| [104](104-platos-key-source-notes.md) | Source notes | Hazy Research "Plato's Key" (2026-11-25), paraphrased section by section |
+| [105](105-platos-key-application.md) | Design + engineering fixture | Closed-form latent key exchange between cells; gates K0–K6; not evidence |
+| [106](106-platos-key-final-report.md) | Final engineering report | All Plato's Key findings, limitations, reproducibility, SVD optimization and open research gates |
 
 The root [Rev3 architecture](../../BrainOS_Cumulative_Cognitive_Architecture_Rev3.html)
 contains the working-tree reconciliation. Doc 81 remains the historical
