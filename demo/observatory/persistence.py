@@ -125,6 +125,7 @@ class PersistenceMixin:
                 "organ_reg": (self.organ_reg.snapshot_state()
                               if getattr(self, "organ_reg", None) is not None
                               else None),
+                "concept_discovery": self._discovery_state(),
                 "router": (self.router.snapshot_state()
                            if getattr(self, "router", None) is not None
                            else None),
@@ -255,6 +256,10 @@ class PersistenceMixin:
         # is not saved separately, so rebuild it from restored states.
         f._retired |= {eid for eid, e in f.edges.items()
                        if e.state == "retired"}
+        # Edges were written straight into f.edges above: invalidate the
+        # consultation index, or restored active edges stay invisible to
+        # _active_in until some later edge change happens to mark it dirty.
+        f._edge_dirty = True
         f.rho = {k: _num(v) for k, v in data["rho"].items()}
         f.last_trained = {k: _int(v, -10)
                           for k, v in data["last_trained"].items()}
@@ -270,9 +275,9 @@ class PersistenceMixin:
         self.income = int(sun.get("income", 350000))
         self.reserve_cap = int(sun.get("cap", data.get("capacity",
                                                        self.capacity)))
-        self.life = {k: int(v) for k, v in
-                     data.get("life", {"cell_train": 0, "edge_total": 0,
-                                       "measured": 0}).items()}
+        self.life = dict.fromkeys(BURN_KEYS, 0)
+        self.life.update({k: int(v) for k, v in
+                          (data.get("life") or {}).items() if k in self.life})
         self.skip_tally = {k: int(v)
                            for k, v in data.get("skip_tally", {}).items()}
         self.div_tally = {k: int(v)
@@ -320,6 +325,11 @@ class PersistenceMixin:
             self.router.restore_state(data["router"])
         if data.get('framework'):
             self.framework.restore_state(data['framework'])
+        if getattr(self, "discovery", None) is not None                 and data.get("concept_discovery"):
+            try:
+                self._init_discovery(data["concept_discovery"])
+            except (Refused, KeyError, TypeError, ValueError) as exc:
+                self.store.event("discovery-state-discarded", why=str(exc))
         if getattr(self, "runtime", None) is not None:
             sync_runtime(self.runtime, f, statuses=self.net_status)
         row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()

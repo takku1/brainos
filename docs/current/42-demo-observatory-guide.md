@@ -14,7 +14,7 @@ package, and never a source of frozen-protocol evidence.
 
 | Piece | Purpose |
 | --- | --- |
-| `observatory_server.py` + `observatory/` mixins + `observatory.html` | Live Developmental Observatory: competence, utility, retention, governance instruments over a running forest |
+| `observatory_server.py` + `observatory/` mixins + `web/` front end | Live Developmental Observatory: competence, utility, retention, governance instruments over a running forest |
 | `forest_demo.html` | Static forest demo page |
 | `intent0.py`, `intent0_env.py` | Intent-0 closed loop + deterministic service environment (doc 21) |
 | `intent01.py` | Intent-0.1 attribution harness (doc 22): frontier, ablation, diagnose |

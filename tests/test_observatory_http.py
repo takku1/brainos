@@ -150,6 +150,32 @@ class HttpSmokeTest(unittest.TestCase):
             httpd.shutdown()
             e.store.close()
 
+    def test_front_end_assets_served_and_traversal_refused(self):
+        import re
+        O = tmpwork()
+        e, httpd, port = start_server(O, env_name="seasons")
+        try:
+            code, page = get(port, "/")
+            self.assertEqual(code, 200)
+            page = page.decode("utf-8")
+            refs = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
+            self.assertIn("/static/observatory.css", refs)
+            self.assertTrue(any(r.endswith("/app.js") for r in refs))
+            for ref in refs:
+                code, body = get(port, ref)
+                self.assertEqual(code, 200, ref)
+                self.assertTrue(body)
+            for bad in ("/static/../observatory_server.py",
+                        "/static/%2e%2e/observatory_server.py",
+                        "/static/js/../../observatory_server.py",
+                        "/static/index.html", "/static/",
+                        "/static/js/missing.js"):
+                code, _ = get(port, bad)
+                self.assertEqual(code, 404, bad)
+        finally:
+            httpd.shutdown()
+            e.store.close()
+
 
 if __name__ == "__main__":
     unittest.main()

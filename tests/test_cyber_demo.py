@@ -178,7 +178,7 @@ class CyberHttpTest(unittest.TestCase):
         import urllib.request
         from http.server import ThreadingHTTPServer
         O = tmpwork()
-        e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
+        e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
                      edge_mode="dynamic")
         O.ENGINE = e
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), O.Handler)
@@ -190,8 +190,14 @@ class CyberHttpTest(unittest.TestCase):
             with urllib.request.urlopen(base + "/", timeout=30) as r:
                 html = r.read().decode()
             self.assertIn('data-v="cyber"', html)
-            self.assertIn("CYBER ECOSYSTEM", html)
             self.assertIn("cyberpanel", html)
+            # Panel renderers live in the page's scripts (demo/web/js).
+            import re
+            assets = ""
+            for ref in re.findall(r'src="(/static/[^"]+)"', html):
+                with urllib.request.urlopen(base + ref, timeout=30) as r:
+                    assets += r.read().decode()
+            self.assertIn("CYBER ECOSYSTEM", assets)
             with urllib.request.urlopen(base + "/api/snapshot",
                                         timeout=30) as r:
                 snap = json.loads(r.read())

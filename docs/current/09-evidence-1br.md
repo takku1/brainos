@@ -62,7 +62,7 @@ is, without hard-coding specialist roles.
 
 ## Demo observatory
 
-New SCIENCE view (`demo/observatory.html` + `observatory_server.py`):
+New SCIENCE view (then `demo/observatory.html`, now `demo/web/`; + `observatory_server.py`):
 competence heatmap, edge utility (removal Δ vs traffic), error
 structure, retention vs last visit, gain-per-flop productivity,
 cumulative governance outcomes, metric definitions. All numbers trace

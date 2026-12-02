@@ -25,6 +25,7 @@ may never bypass kernel accounting.
 | [scheduler.py](../../src/brainos/ecology/scheduler.py) | Async scheduler: many clocks, one budget, no blocking | `Scheduler` |
 | [medium.py](../../src/brainos/ecology/medium.py) | Two planes, one object: semantic streams vs regulatory gain | `Medium` |
 | [exchange.py](../../src/brainos/ecology/exchange.py) | Governed, bounded cell-to-cell messages: generation-checked identities, idempotency, expiry, request/response, kernel-derived evidence lineage (docs 101/102) | `Exchange`, `Endpoint` |
+| [directory.py](../../src/brainos/cognition/directory.py) | Expertise directory: who can answer, learned from verified outcomes (discounted UCB; doc 103) | `Directory` |
 
 Invariant: reserve-before-compute everywhere; rollback keeps
 expenditure; journal events are never deleted. See docs 08/09.
@@ -54,12 +55,14 @@ remain in `demo/discovery/`; the separate runner is `demo/epistemic_development.
 | [forest.py](../../src/brainos/ecology/forest.py) | Population + learned consultation (1B, repaired in 1B-R) | `Forest`, `run_arm` |
 | [edges.py](../../src/brainos/ecology/edges.py) | Learned edges: consultation without imitation (a·z+b, receiver w) | `EdgeAdapter`, `FIXED_GRAPH` |
 | [gating.py](../../src/brainos/ecology/gating.py) | Promotion gate: must beat no-edge and shuffled baselines by margin | `gate_decision`, `gate_verdict` |
+| [structure.py](../../src/brainos/ecology/structure.py) | Governed structural operations: spawn (via `Forest.add_net`) and retire (archive, then `Forest.remove_net`) under permit, hold/charge and journal | `spawn_cell`, `retire_cell` |
 | [lifecycle.py](../../src/brainos/ecology/lifecycle.py) | Contribution-aware development, not survival-of-fittest | `Lifecycle` |
 | [topology.py](../../src/brainos/ecology/topology.py) | Stable edge identity; dynamic discovery bounds (E2) | `edge_seed` |
 | [development.py](../../src/brainos/kernel/development.py) | Unified `spending()` interface for all developmental mutations | `spending` |
 | [valuation.py](../../src/brainos/ecology/valuation.py) | Folded-in economics (pure helpers, no state) | `marginal_gain`, `voi_net`, `GainPerCost`, `ThompsonSunlight` |
 | [complement.py](../../src/brainos/ecology/complement.py) | Measurement apparatus: routing/compositional/developmental indices | `complementarity_index`, `compositional_index`, `developmental_index`, `task_affinity`, `lookahead_affinity` |
 | [organization.py](../../src/brainos/ecology/organization.py) | Organization of cells, responsibilities (owner/ensemble/context), links, archive, lineage; 31-operation CATALOGUE; transactional budget-matched `trial` (doc 80) | `Organization`, `CATALOGUE` |
+| [forest_development.py](../../src/brainos/ecology/forest_development.py) | The general `DevelopmentLoop` over a live `Forest`: mirror cells + responsibilities into an `Organization`, run one measured-pressure window, commit kept changes only through `structure.spawn_cell`/`retire_cell`; window compute metered and charged (ADR 0008) | `ForestDevelopment` |
 | [responsibility.py](../../src/brainos/ecology/responsibility.py) | Responsibility routing over any world (`live`, `err`): owners, cheapest-first ownership moves, verification/revert (doc 90) | `ResponsibilityRouter` |
 | [operational.py](../../src/brainos/ecology/operational.py) | Per-cell operational record: purpose, objective, action + selector, measured contribution (doc 72) | `record`, `competence_leads`, `contribution_from_competence`, `contribution_from_share` |
 | [inheritance.py](../../src/brainos/ecology/inheritance.py) | Critical inheritance: adopt a predecessor's learner, check once, reset to blank on stall; discarded spend stays charged (docs 84/85) | `critical_adopt` |
@@ -105,9 +108,9 @@ of the protocol, not a courtesy — do not weaken it.
 | [demo/intent0.py](../../demo/intent0.py) | Intent-0 closed loop: arms A–E, permit/budget-gated actions |
 | [demo/intent01.py](../../demo/intent01.py) | Intent-0.1 attribution: `--mode frontier\|ablation\|diagnose` |
 | [demo/observatory_server.py](../../demo/observatory_server.py) | Live observatory server (stdlib only): config, `Engine` core (run lifecycle, stepping, controls), HTTP handler, main loop (~900 lines) |
-| [demo/observatory/](../../demo/observatory/) | `Engine` mixins: `devops` (governed structural ops, consolidation, created-child training, tasks), `intent` (live intent loop), `readouts` (snapshot, science, journal tail, cell detail), `persistence` (checkpoints, quarantine, replay), `_shared` (imports + helpers) |
+| [demo/observatory/](../../demo/observatory/) | `Engine` mixins: `development` (measured development, default: src `ForestDevelopment` with campaign data and router owners), `discovery` (live doc 99 concept learner on the Estate, governed "units" budget, bounded memory), `devops` (legacy development arm: governed structural ops, consolidation, created-child training; also tasks), `intent` (live intent loop), `readouts` (snapshot, science, journal tail, cell detail), `persistence` (checkpoints, quarantine, replay), `_shared` (imports + helpers) |
 | [demo/operational.py](../../demo/operational.py) | Observatory wording for the per-cell operational record: env purposes, cyber objective phrasing, status descriptions (doc 72) |
-| [demo/observatory.html](../../demo/observatory.html) | Observatory front-end |
+| [demo/web/](../../demo/web/) | Observatory front end: `index.html`, `observatory.css`, `js/` (one file per concern; views grouped Purpose / Organization / Evidence) |
 | [demo/visualizer.py](../../demo/visualizer.py) | Tiny forest visualizer (throwaway) |
 | [demo/_provenance.py](../../demo/_provenance.py) | Asserts runners import this repo's `src`, not an installed copy |
 | [demo/probe_budget.py](../../demo/probe_budget.py) | Probe-budget utility |

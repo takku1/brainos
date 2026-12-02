@@ -151,8 +151,14 @@ class ObservatorySpecTest(unittest.TestCase):
                 snap = e.step_one()
             reg_props = [p for p in snap["intent_view"]["proposals"]
                          if p["id"].startswith("reg:")]
+            diag = ((snap.get("health") or {}).get("regulation")
+                    or {}).get("disagreement") or {}
             for p in reg_props:
-                self.assertNotEqual(p["status"], "committed")
+                # Honest: "committed" only for the selected operation, and
+                # only when its actuator actually executed.
+                if p["status"] == "committed":
+                    self.assertTrue(diag.get("executed"))
+                    self.assertEqual(p["action"], diag.get("selected"))
         finally:
             e.store.close()
 

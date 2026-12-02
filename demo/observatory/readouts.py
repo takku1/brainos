@@ -293,7 +293,7 @@ class ReadoutsMixin:
         owner_errors = [n["mse"] for n in nets if n["id"] in owners
                         and n["mse"] is not None]
         metrics["best_owner_mse"] = min(owner_errors) if owner_errors else None
-        burn = burn or {"cell_train": 0, "edge_total": 0, "measured": 0}
+        burn = burn or dict.fromkeys(BURN_KEYS, 0)
         try:
             all_budgets = self.store.find("budget")
             charged_train = sum(
@@ -410,6 +410,7 @@ class ReadoutsMixin:
                                          key=lambda r: (r.get("born", 0),
                                                         str(r.get("child"))))[-40:]),
                 "development": _clean(self._development_readout()),
+                "concept_discovery": _clean(self._discovery_readout()),
                 "development_mode": getattr(self, "development", "measured"),
                 "creations": _clean(
                     {"proposals": list(self.creation.proposals[-12:]),
@@ -445,11 +446,15 @@ class ReadoutsMixin:
                                   if getattr(self, "router", None) is not None
                                   else None),
                 "coverage": self._coverage(),
-                "not_implemented": [
-                    "net spawning/division: demo-side Creation/DivisionController "
-                    "(core Forest has no spawn mechanism — growth only widens hidden units)",
-                    "cognition.development / ecology.organization: separate experimental trial owner; not live Forest policy",
-                    "research value calibration, full learning-artifact versioning, and collective reliability routing remain open"]}
+                "not_implemented": (
+                    ["structural development: legacy demo DevOps/Division/"
+                     "Creation arm is running (src ForestDevelopment is off)"]
+                    if getattr(self, "develop", None) is None else []) + (
+                    ["concept discovery (cognition.concepts / acquisition) "
+                     "runs only in cyber runs"]
+                    if getattr(self, "discovery", None) is None else []) + [
+                    "research value calibration, full learning-artifact "
+                    "versioning, and collective reliability routing remain open"]}
 
     def _health(self, nets, resources=None, window=120):
         """What the run is telling us, from committed measurements only.
@@ -466,7 +471,7 @@ class ReadoutsMixin:
         out = {"window": len(recs),
                "cycles": ([recs[0]["cycle"], recs[-1]["cycle"]]
                           if recs else None)}
-        burn = {k: 0 for k in ("cell_train", "edge_total", "measured")}
+        burn = dict.fromkeys(BURN_KEYS, 0)
         for r in recs:
             b = (r.get("resources") or {}).get("burn") or {}
             for k in burn:

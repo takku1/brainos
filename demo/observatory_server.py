@@ -78,10 +78,11 @@ CKPT_DIR = WORK / "checkpoints"
 DEMO_SEED_START = 1001
 
 from observatory._shared import (DEVELOPMENT_MODES, EDGE_MODES, ENVIRONMENTS,  # noqa: E402
-                                HISTORY_CAP, IntentService, _clean,
+                                BURN_KEYS, HISTORY_CAP, PROBE_REFRESH, IntentService, _clean,
                                 _finite_or_none, _guard_seed, _int, _num)
 from observatory.devops import DevopsMixin  # noqa: E402
 from observatory.development import MeasuredDevelopmentMixin  # noqa: E402
+from observatory.discovery import DiscoveryMixin  # noqa: E402
 from observatory.intent import IntentMixin  # noqa: E402
 from observatory.persistence import PersistenceMixin  # noqa: E402
 from observatory.readouts import ReadoutsMixin  # noqa: E402
@@ -93,7 +94,7 @@ from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
 
 
-class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
+class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
              ReadoutsMixin, PersistenceMixin):
     """Owns one Forest and steps it forever. All mutation under self.lock."""
 
@@ -130,6 +131,8 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
         self.env_name = env_name
         self.started_at = time.time()
         self.step_ms_recent = []
+        self._probe_sig = {}   # (campaign, cell) -> (signature, visits)
+        self.probe_stats = None
         self._rt_clock = 1.0
         self.auto_regulate = True
         self._last_probe_samples = None
@@ -169,7 +172,7 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
         self.evidence_share = 0.35
         self.science_every = 5
         self.reserve_cap = capacity
-        self.life = {"cell_train": 0, "edge_total": 0, "measured": 0}
+        self.life = dict.fromkeys(BURN_KEYS, 0)
         self.skip_tally = {}   # net_id -> lifetime slot-skips
         # Per-cycle cell training spend for the last SPEND_WINDOW
         # cycles; concentration (HHI) is computed on this window, not
@@ -482,6 +485,10 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
             # from measured pressure and commits it through the governed
             # structure API (src/brainos/ecology/forest_development.py).
             self._init_measured_development()
+        # Live concept discovery (doc 99) beside the cyber forest.
+        self.discovery = None
+        if env_name == "cyber":
+            self._init_discovery()
         if env_name == "intent":
             self._init_intent()
         else:
@@ -574,14 +581,46 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
                              reserve_before=before, cap=self.reserve_cap)
 
     # ---------------- main loop ----------------
+    @staticmethod
+    def _probe_signature(f, net):
+        """What a cell's consulted probe output depends on: its own
+        training count and, per active in-edge, the edge version and the
+        source cell's training count."""
+        return (net.experience, tuple(sorted(
+            (e.id, e.version, f.by_id[e.source].experience)
+            for e in f._active_in(net.id) if e.source in f.by_id)))
+
     def _probe_lift_record(self, f, regime, seed, salt, trained):
         """Refresh every net's held-probe readout, consultation lift,
         science block, and competence history. Shared by the cycle and
         intent loops; identical content either way."""
         _, probe = f.seasons.train_block(regime, seed, salt=salt)
+        # Change-gated measurement: re-probe a cell only when something
+        # its consulted output depends on changed since its last probe on
+        # this campaign (its weights, an active in-edge, or a source
+        # cell), or when the reading is PROBE_REFRESH visits old. An
+        # unchanged cell's last reading for this campaign stands; the
+        # sample noise it skips is not new evidence.
+        known = f.regime_probe.setdefault(regime, {})
+        sigs = self._probe_sig
+        probed = 0
         for net in f.nets:
-            f.probe[net.id] = f._eval_consult(net, probe)
-            f.regime_probe.setdefault(regime, {})[net.id] = f.probe[net.id]
+            key = (regime, net.id)
+            sig = self._probe_signature(f, net)
+            last = sigs.get(key)
+            if (net.id not in known or last is None or last[0] != sig
+                    or last[1] >= PROBE_REFRESH):
+                known[net.id] = f._eval_consult(net, probe)
+                sigs[key] = (sig, 0)
+                probed += 1
+            else:
+                sigs[key] = (sig, last[1] + 1)
+            f.probe[net.id] = known[net.id]
+        live = set(f.by_id)
+        for key in [k for k in sigs if k[1] not in live]:
+            del sigs[key]
+        self.probe_stats = {"probed": probed, "cells": len(f.nets),
+                            "refresh": PROBE_REFRESH}
         lift = {}
         for nid in trained:
             net = f.by_id[nid]
@@ -667,7 +706,16 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
                 if mv:
                     self._op("routing-" + mv["op"], regime=mv["regime"],
                              to=",".join(mv["to"]), why=mv["why"][:160])
+            # Development windows train mirror cells and copy accepted
+            # weights back; that compute is charged as "development",
+            # so shift it out of the per-cell training tally.
+            dev_before = {n.id: n.flops for n in f.nets}
             self._measured_development_step()
+            for n in f.nets:
+                moved = n.flops - dev_before.get(n.id, n.flops)
+                if n.id not in dev_before:
+                    moved = n.flops   # born this window
+                nflops_before[n.id] = nflops_before.get(n.id, 0) + moved
             # Developmental operations (legacy arm): create /
             # divide / prune / replace / compete, evidence-chosen.
             if self.devops is not None:
@@ -705,6 +753,7 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
                             prop["spawned"], prop["curriculum"])
                     self._apply_devop(op, comp)
             self._run_task(regime)  # learn to do, not just detect
+            self._discovery_step()  # learn which distinctions matter
             self._rt_clock += 1.0
             tick_runtime(self.runtime, f, regime, statuses=self.net_status,
                          lift=lift, prev_probe=prev_probe)
@@ -720,10 +769,12 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
                 "edge_total": sum(
                     v - charged_before.get(k, 0)
                     for k, v in f.charged.items() if k.startswith("edge-")),
+                "development": (f.charged.get("development", 0)
+                                - charged_before.get("development", 0)),
                 "measured": f.measure_flops - meas_before,
             }
             for k in self.life:
-                self.life[k] += burn[k]
+                self.life[k] += burn.get(k, 0)
             self.framework.advance(regime, burn)
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "regime": regime, "seed": seed,
@@ -833,8 +884,7 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
                 self.gov_counts = {}
                 self.last_visit = {}
                 self.science = {}
-                self.life = {"cell_train": 0, "edge_total": 0,
-                             "measured": 0}
+                self.life = dict.fromkeys(BURN_KEYS, 0)
                 self.skip_tally = {}
                 self.recent_cell_spend = []
                 self.prev_snaps = {}
@@ -904,6 +954,24 @@ class Engine(MeasuredDevelopmentMixin, DevopsMixin, IntentMixin,
 ENGINE = None
 
 
+WEB = ROOT / "web"   # front end: index.html, observatory.css, js/*.js
+STATIC_TYPES = {".css": "text/css; charset=utf-8",
+                ".js": "text/javascript; charset=utf-8"}
+
+
+def _static_asset(rel):
+    """Resolve a /static/ path inside WEB, or None. Only known asset
+    types are served and the resolved path must stay inside WEB (no
+    traversal, no absolute paths, no other files)."""
+    if not rel or "\\" in rel or rel.startswith("/"):
+        return None
+    path = (WEB / rel).resolve()
+    root = WEB.resolve()
+    if root not in path.parents or path.suffix not in STATIC_TYPES             or not path.is_file():
+        return None
+    return path
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Observatory/0.1"
 
@@ -931,8 +999,15 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         try:
             if url.path == "/":
-                self._send(200, (ROOT / "observatory.html").read_bytes(),
-                           "text/html")
+                self._send(200, (WEB / "index.html").read_bytes(),
+                           "text/html; charset=utf-8")
+            elif url.path.startswith("/static/"):
+                asset = _static_asset(url.path[len("/static/"):])
+                if asset is None:
+                    self._send(404, json.dumps({"error": "not found"}))
+                else:
+                    self._send(200, asset.read_bytes(),
+                               STATIC_TYPES[asset.suffix])
             elif url.path == "/api/snapshot":
                 with ENGINE.lock:
                     f = ENGINE.forest

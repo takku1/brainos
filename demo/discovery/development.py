@@ -91,4 +91,21 @@ class DevelopmentalAgent:
     def snapshot(self):
         return {"version": 1, "values": self.values.snapshot(),
                 "concepts": self.concepts.snapshot(), "steps": self.steps,
-                "routes": dict(self.routes), "refine_every": self.refine_every}
+                "routes": dict(self.routes), "refine_every": self.refine_every,
+                "changes": self.changes[-50:],
+                "revalue_on_change": self.revalue_on_change,
+                "abstraction": self.abstraction}
+
+    @classmethod
+    def restore(cls, data):
+        if data.get("version") != 1:
+            raise ValueError("unsupported agent version")
+        agent = cls(refine_every=data["refine_every"],
+                    revalue_on_change=data.get("revalue_on_change", True),
+                    abstraction=data.get("abstraction", True))
+        agent.values = AcquisitionLearner.restore(data["values"])
+        agent.concepts = ConceptRefiner.restore(data["concepts"])
+        agent.steps = int(data["steps"])
+        agent.routes = dict(data["routes"])
+        agent.changes = list(data.get("changes", []))
+        return agent

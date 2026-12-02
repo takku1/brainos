@@ -65,6 +65,11 @@ EDGE_MODES = ("none", "fixed", "learned", "dynamic")
 DEVELOPMENT_MODES = ("measured", "legacy")
 
 HISTORY_CAP = 1200
+# Per-cycle resource categories (training budget unless noted):
+# cell training, edge messages/evidence, structural development
+# windows, and the separate measurement budget.
+BURN_KEYS = ("cell_train", "edge_total", "development", "measured")
+PROBE_REFRESH = 8          # visits before an unchanged cell is re-probed anyway
 
 
 def _guard_seed(seed):

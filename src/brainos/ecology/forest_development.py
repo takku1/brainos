@@ -35,15 +35,60 @@ from .organization import Organization
 __all__ = ["ForestDevelopment"]
 
 
-class _ForestOrganization(Organization):
-    """Organization whose new cells take forest-style, never-reused ids."""
+class _Meter:
+    """Compute actually performed inside one development window."""
 
-    def __init__(self, allocate, *args, **kwargs):
+    def __init__(self):
+        self.total = 0
+
+
+class _MeteredCell:
+    """Mixin for mirror cells: every real flop increment (training,
+    evaluation) is reported to the window meter. Construction and
+    restore() (copying a parent or rolling back a trial) move the
+    counter without doing work, so they are silent."""
+
+    def __init__(self, meter, *args, **kwargs):
+        self._meter, self._quiet, self._flops = meter, True, 0
+        try:
+            super().__init__(*args, **kwargs)
+        finally:
+            self._quiet = False
+
+    @property
+    def flops(self):
+        return self._flops
+
+    @flops.setter
+    def flops(self, value):
+        if not self._quiet and value > self._flops:
+            self._meter.total += value - self._flops
+        self._flops = value
+
+    def restore(self, snap):
+        self._quiet = True
+        try:
+            super().restore(snap)
+        finally:
+            self._quiet = False
+
+
+class _ForestOrganization(Organization):
+    """Organization whose new cells take forest-style, never-reused ids
+    and whose teacher inference during distillation is metered."""
+
+    def __init__(self, allocate, meter, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._allocate = allocate
+        self._allocate, self._meter = allocate, meter
 
     def _id(self):
         return self._allocate()
+
+    def _distill_set(self, teacher_id, keys, n, tag):
+        before = self.flops
+        out = super()._distill_set(teacher_id, keys, n, tag)
+        self._meter.total += self.flops - before
+        return out
 
 
 class ForestDevelopment:
@@ -103,13 +148,19 @@ class ForestDevelopment:
                 org._train(cid, batch, self.train_epochs, self.loop.lr)
 
     # -- mirror ------------------------------------------------------
-    def _mirror(self, owners):
+    def _mirror(self, owners, meter):
         f = self.forest
         n_in = f.nets[0].n_in
-        org = _ForestOrganization(self._allocate, self.factory,
+        base = type(self.factory(f.nets[0].id, n_in, 1, 0))
+        metered = type("Metered" + base.__name__, (_MeteredCell, base), {})
+
+        def factory(cid, n_in, n_hidden, seed):
+            return metered(meter, cid, n_in, n_hidden, seed)
+
+        org = _ForestOrganization(self._allocate, meter, factory,
                                   self._window_data, n_in)
         for net in f.nets:
-            cell = self.factory(net.id, net.n_in, net.n_hidden, 0)
+            cell = factory(net.id, net.n_in, net.n_hidden, 0)
             cell.restore(net.snapshot())
             org.cells[net.id] = cell
         for key, cells in sorted((owners or {}).items()):
@@ -122,15 +173,6 @@ class ForestDevelopment:
         if self.loop.memory is not None:
             org.memory = self.loop.memory
         return org
-
-    @staticmethod
-    def _compute(org, start):
-        """Lower bound on window compute: training/distillation plus the
-        growth of every surviving cell's own counter (rollback keeps the
-        maximum, so rejected trials' evaluations stay counted)."""
-        grown = sum(max(0, c.flops - start.get(cid, 0))
-                    for cid, c in org.cells.items())
-        return int(org.flops + grown)
 
     # -- one window --------------------------------------------------
     def step(self, window, owners):
@@ -154,14 +196,14 @@ class ForestDevelopment:
             report["refused"] = str(exc)
             self.history.append(report)
             return report
-        org = self._mirror(owners)
-        start = {cid: c.flops for cid, c in org.cells.items()}
+        meter = _Meter()
+        org = self._mirror(owners, meter)
         try:
             entry = self.loop.step(window)
         except BaseException:
             # Attempted development is expenditure: charge what was
             # measurably consumed, release the rest, and propagate.
-            spent = min(self._compute(org, start), cap)
+            spent = min(meter.total, cap)
             try:
                 rt.budgets.charge(hold, {"flops": spent})
             finally:
@@ -170,7 +212,7 @@ class ForestDevelopment:
                 except Refused:
                     pass
             raise
-        compute = self._compute(org, start)
+        compute = int(meter.total)
         paid = min(compute, cap)
         rt.budgets.charge(hold, {"flops": paid})
         try:

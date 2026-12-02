@@ -62,7 +62,7 @@ says so in its `basis` field.
 | `demo/operational.py` | Observatory wording: per-environment purpose, cyber objective phrasing ("detect the phishing campaign (initial access — credential phishing)"), status descriptions |
 | `demo/observatory/readouts.py` | Attaches `operational` to every snapshot net, every environment |
 | `demo/cyber.py` | SOC sensor `goal` is now the objective; adds `contribution` |
-| `demo/observatory.html` | CELL panel "WHAT THIS CELL IS DOING" block replaces "intent link"; SOC table gains objective / actions / contribution columns |
+| `demo/observatory.html` (now `demo/web/js/panels.js`) | CELL panel "WHAT THIS CELL IS DOING" block replaces "intent link"; SOC table gains objective / actions / contribution columns |
 | `tests/test_operational.py` | Core rules, demo wording, and an HTTP end-to-end check on cyber and intent environments |
 
 ## Limits

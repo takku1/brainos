@@ -160,7 +160,7 @@ class IntentMixin:
                 "measured": f.measure_flops - meas_before,
             }
             for k in self.life:
-                self.life[k] += burn[k]
+                self.life[k] += burn.get(k, 0)
             self.framework.advance(regime, burn)
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "tick": I["ticks"], "regime": regime,

@@ -24,7 +24,7 @@ class Primitive:
 
 class PrimitiveExecutor:
     def __init__(self, runtime, operations, *, target, allowed=None,
-                 unit="units", utility_per_unit=1.0):
+                 unit="units", utility_per_unit=1.0, keep=None):
         if not math.isfinite(utility_per_unit) or utility_per_unit < 0:
             raise ValueError("cost conversion must be finite and nonnegative")
         self._runtime = runtime
@@ -34,7 +34,12 @@ class PrimitiveExecutor:
             raise ValueError("allowlist contains unregistered operations")
         self.target, self.unit = target, unit
         self.utility_per_unit = utility_per_unit
+        # Receipts kept in memory (None = all, for bounded harness runs;
+        # a long-lived service passes a bound). The journal keeps every
+        # execution regardless; ids stay unique via the running count.
+        self.keep = keep
         self._receipts = []
+        self._count = 0
 
     @property
     def receipts(self):
@@ -65,8 +70,11 @@ class PrimitiveExecutor:
             journal=lambda result, actual: (
                 "primitive-executed", {"target": self.target,
                                        "operation": operation, "observation": result}))
-        receipt = {"id": len(self._receipts), "operation": operation,
+        receipt = {"id": self._count, "operation": operation,
                    "units": units, "utility_cost": utility_cost,
                    "observation": copy.deepcopy(observation)}
         self._receipts.append(copy.deepcopy(receipt))
+        self._count += 1
+        if self.keep is not None:
+            del self._receipts[:-self.keep]
         return receipt

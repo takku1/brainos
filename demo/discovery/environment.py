@@ -29,6 +29,23 @@ class Estate:
         self.records = []
         self._arrivals()
 
+    def snapshot(self, records=64):
+        """Simulator state for checkpoints (trusted side only)."""
+        return copy.deepcopy({"version": 1, "seed": self._seed, "tick": self.tick,
+                              "drivers": self._drivers, "damage": self._damage,
+                              "records": self.records[-records:]})
+
+    @classmethod
+    def restore(cls, data):
+        if data.get("version") != 1:
+            raise ValueError("unsupported estate version")
+        w = cls(data["seed"])
+        w.tick = int(data["tick"])
+        w._drivers = {e: int(v) for e, v in data["drivers"].items()}
+        w._damage = {e: int(v) for e, v in data["damage"].items()}
+        w.records = copy.deepcopy(data.get("records", []))
+        return w
+
     def _rng(self, *parts):
         # Policy actions never consume the exogenous random stream.
         return random.Random(f"{self._seed}:{self.tick}:{parts}")
@@ -79,7 +96,8 @@ class PrimitivePort:
         "remember": 1, "compare": 1, "request": 3, "execute": 3}
     ACTIONS = ("wait", "allocate", "refresh", "restrict")
 
-    def __init__(self, world, runtime, *, allowed=None, utility_per_unit=0.1):
+    def __init__(self, world, runtime, *, allowed=None, utility_per_unit=0.1,
+                 keep=None):
         self._world = world
         self.utility_per_unit = utility_per_unit
         self._memory = {}
@@ -92,7 +110,7 @@ class PrimitivePort:
             for name in self.COSTS}
         self._executor = PrimitiveExecutor(
             runtime, operations, target="discovery-estate", allowed=allowed,
-            utility_per_unit=utility_per_unit)
+            utility_per_unit=utility_per_unit, keep=keep)
 
     @property
     def receipts(self):
