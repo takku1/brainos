@@ -94,6 +94,7 @@ from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
 from observatory.treasury import Treasury  # noqa: E402
 from observatory.monitor import KernelMonitor  # noqa: E402
+from observatory.journal_tally import JournalTally  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -119,6 +120,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.lock = threading.RLock()
         self.treasury = Treasury(self)   # owns every budget the run uses
         self.monitor = KernelMonitor(self)  # telemetry, timings, Goal-0 probe
+        self.tally = JournalTally(self)     # journal cursor and its tallies
         self.subs = []  # SSE queues
         self.nets_n = nets
         self.hidden = hidden
@@ -155,7 +157,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.pinned = None     # pinned regime name or None (follow schedule)
         self.history = []      # per-cycle aggregates, capped
         self.competence_history = []  # per-cycle per-net probe MSE, capped
-        self.gov_counts = {}     # cumulative journaled outcomes
         self.last_visit = {}     # regime -> {net: mse} at previous visit
         self.science = {}        # last computed science block
         self.science_cycle = None
@@ -183,7 +184,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.science_every = 5
         self.reserve_cap = capacity
         self.life = dict.fromkeys(BURN_KEYS, 0)
-        self.skip_tally = {}   # net_id -> lifetime slot-skips
         # Per-cycle cell training spend for the last SPEND_WINDOW
         # cycles; concentration (HHI) is computed on this window, not
         # on lifetime flops (lifetime shares rank cells by AGE: the one
@@ -192,10 +192,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
         self.lift = {}         # net_id -> consultation lift, last cycle
-        self.div_tally = {}    # edge/net id -> lifetime divergence count
-        self.div_by_regime = {}  # regime -> divergence count
-        self.div_waste = 0     # flops charged on divergent attempts
-        self.verdicts = {}     # edge id -> latest gate verdict detail
         self._current_regime = None  # regime of the cycle being stepped
         self.fault = None      # engine fault that tripped the breaker
         self.fail_streak = 0   # consecutive step_one failures
@@ -317,9 +313,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.router = ResponsibilityRouter(
             enabled=getattr(self, "routing", True), memory=self.devmem)
         sync_runtime(self.runtime, self.forest)
-        row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
-        self.last_seq = row[0] or 0
-        self._last_events = []
+        self.tally.sync_to_tip()
         # Population ceiling is adaptive: earns slow increases
         # (population_cap.py), never unblocked outright.
         grows = getattr(self, "divide_flag", False) or env_name == "cyber"
@@ -595,7 +589,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         decision that reads it (statuses, regulation, population cap).
         Shared by the forest and intent steps."""
         f = self.forest
-        self._last_events = self._tail_events()
+        self.tally.last_events = self.tally.tail()
         core = self._cycle_core(regime, trained, deliveries, burn,
                                 committed=True)
         self.net_status = {n["id"]: n["status"] for n in core["nets"]}
@@ -729,21 +723,16 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                     self.pinned = None
                 self.history = []
                 self.competence_history = []
-                self.gov_counts = {}
+                self.tally.reset()
                 self.last_visit = {}
                 self.science = {}
                 self.life = dict.fromkeys(BURN_KEYS, 0)
-                self.skip_tally = {}
                 self.recent_cell_spend = []
                 self.prev_snaps = {}
                 self.net_status = {}
                 self.lift = {}
                 self.fault = None
                 self.fail_streak = 0
-                self.div_tally = {}
-                self.div_by_regime = {}
-                self.div_waste = 0
-                self.verdicts = {}
                 self.manifest = {"init": self._init_record(),
                                  "cycles": [], "interventions": []}
                 self._op("fresh", seed_start=seed, edge_mode=edge_mode,
@@ -866,7 +855,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/events":
                 with ENGINE.lock:
                     q = parse_qs(url.query)
-                    since = int(q.get("since", [ENGINE.last_seq])[0])
+                    since = int(q.get("since", [ENGINE.tally.last_seq])[0])
                     rows = ENGINE.store.db.execute(
                         "SELECT seq, body FROM events WHERE seq > ? "
                         "ORDER BY seq LIMIT 200", (since,)).fetchall()

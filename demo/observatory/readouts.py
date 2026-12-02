@@ -73,7 +73,7 @@ class ReadoutsMixin:
                      "cumulative_gain": cum_gain,
                      "cumulative_gain_per_flop": (
                          cum_gain / max(1, spent))},
-            "governance": dict(self.gov_counts),
+            "governance": dict(self.tally.gov_counts),
         }
 
     DEFS = {
@@ -109,50 +109,6 @@ class ReadoutsMixin:
                "flop. Positive = helping. The 1B bug ranked its negation.",
     }
 
-    # ---------------- journal tail ----------------
-    def _tail_events(self, limit=60):
-        rows = self.store.db.execute(
-            "SELECT seq, body FROM events WHERE seq > ? ORDER BY seq",
-            (self.last_seq,)).fetchall()
-        if rows:
-            self.last_seq = max(self.last_seq, max(r[0] for r in rows))
-        out = []
-        for seq, body in rows:
-            try:
-                rec = json.loads(body)
-            except ValueError:
-                continue
-            rec["seq"] = seq
-            out.append(rec)
-            k = rec.get("kind")
-            if k:
-                self.gov_counts[k] = self.gov_counts.get(k, 0) + 1
-            if k == "slot-skipped-budget" and rec.get("net"):
-                net = rec["net"]
-                self.skip_tally[net] = self.skip_tally.get(net, 0) + 1
-            if k in ("edge-divergent", "slot-divergent"):
-                ent = rec.get("edge") or rec.get("net")
-                if ent:
-                    self.div_tally[ent] = self.div_tally.get(ent, 0) + 1
-                    self.div_waste += _int(rec.get("flops", 0))
-                reg = self._current_regime
-                if reg:
-                    self.div_by_regime[reg] = self.div_by_regime.get(reg, 0) + 1
-            if k in ("edge-promoted", "edge-dormant", "edge-divergent",
-                     "edge-retired", "edge-demoted"):
-                ent = rec.get("edge")
-                if ent:
-                    self.verdicts[ent] = {
-                        "verdict": rec.get("verdict") or rec.get("reason")
-                                   or k,
-                        "age": rec.get("age"), "flops": rec.get("flops"),
-                        "cycle": rec.get("cycle"), "kind": k}
-                    # Attributed to the regime being stepped when the
-                    # event was journaled (manifest cycles are numbered
-                    # post-increment, so a lookup by event cycle would
-                    # miss by one).
-        return out[-limit:]
-
     # ---------------- snapshot ----------------
     def _snapshot(self, regime, trained, deliveries, burn=None, *, committed=False):
         """Full operator view: the cycle record plus presentation."""
@@ -175,7 +131,7 @@ class ReadoutsMixin:
         maxflops = max((n.flops for n in f.nets), default=1) or 1
         total = sum(n.flops for n in f.nets) + sum(
             e.flops for e in f.edges.values())
-        events = list(getattr(self, "_last_events", []))
+        events = list(self.tally.last_events)
         skipped_now = {r.get("net") for r in events
                        if r.get("kind") == "slot-skipped-budget"}
         in_delta, out_delta = {}, {}
@@ -226,7 +182,7 @@ class ReadoutsMixin:
                 "flops_share": n.flops / max(1, total),
                 "size_norm": (n.flops / maxflops) ** 0.5,
                 "status": st,
-                "skips": self.skip_tally.get(n.id, 0),
+                "skips": self.tally.skip_tally.get(n.id, 0),
                 "in_msgs": in_delta.get(n.id, 0),
                 "out_msgs": out_delta.get(n.id, 0),
                 "lift": self.lift.get(n.id, 0.0),
@@ -257,10 +213,10 @@ class ReadoutsMixin:
                 "contrib": self._edge_contrib(e),
                 "removal_delta": delta_v,
                 "delta_per_mflop": _finite_or_none(dpm),
-                "divs": self.div_tally.get(e.id, 0),
+                "divs": self.tally.div_tally.get(e.id, 0),
                 "streak": getattr(e, "dormant_streak", 0),
                 "born": getattr(e, "born_cycle", 0),
-                "verdict": self.verdicts.get(e.id),
+                "verdict": self.tally.verdicts.get(e.id),
                 "joint": bool(getattr(e, "joint", False)),
                 "jv_len": len(getattr(e, "jv", None) or []),
             })
@@ -360,13 +316,12 @@ class ReadoutsMixin:
             "nets": nets, "edges": edges, "metrics": metrics,
             "resources": resources, "freeze": freeze, "intent": intent_block,
             "stability": {
-                "div_by_edge": dict(self.div_tally),
-                "div_by_regime": dict(self.div_by_regime),
-                "div_waste_flops": self.div_waste,
-                "quarantines": self.gov_counts.get(
+                "div_by_edge": dict(self.tally.div_tally),
+                "div_by_regime": dict(self.tally.div_by_regime),
+                "div_waste_flops": self.tally.div_waste,
+                "quarantines": self.tally.gov_counts.get(
                     "operator-restore-quarantine", 0),
-                "legacy_regime_counters_discarded": getattr(
-                    self, "legacy_regime_counters_discarded", False),
+                "legacy_regime_counters_discarded": self.tally.legacy_regime_counters_discarded,
             },
             "events": events, "trained": trained, "strip": strip,
             "history": list(self.history),
@@ -677,8 +632,8 @@ class ReadoutsMixin:
                 "starving_cells": starving_n,
             },
             "stability": {
-                "divergences": sum((self.div_tally or {}).values()),
-                "div_waste_flops": self.div_waste,
+                "divergences": sum((self.tally.div_tally or {}).values()),
+                "div_waste_flops": self.tally.div_waste,
             },
         }
         # --- Functional health matrix (10 spec conditions) ---
@@ -903,7 +858,7 @@ class ReadoutsMixin:
                     "samples": samples,
                     "in_messages": in_messages, "param_delta": delta,
                     "status": self.net_status.get(net_id, "unknown"),
-                    "skips": self.skip_tally.get(net_id, 0),
+                    "skips": self.tally.skip_tally.get(net_id, 0),
                     "idle_cycles": f.cycle - f.last_trained[net_id],
                     "slots": f.slot_counts[net_id],
                     "regime_history": {

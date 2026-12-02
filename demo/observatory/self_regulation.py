@@ -232,7 +232,7 @@ class OrganismRegulator:
         stuck = [g for g in (health.get("learning") or [])
                  if g.get("late") is not None and g["late"] > 0.2
                  and (g.get("change") is None or g["change"] > -0.05)]
-        div_events = sum((engine.div_tally or {}).values())
+        div_events = sum((engine.tally.div_tally or {}).values())
 
         detected = {}
         if tr and ed > 2.0 * tr:
@@ -328,7 +328,7 @@ class OrganismRegulator:
             detected["edge-divergence"] = {
                 "severity": "low",
                 "evidence": "%d divergence(s), %d flops rolled back" % (
-                    div_events, engine.div_waste or 0),
+                    div_events, engine.tally.div_waste or 0),
                 "metric": float(div_events),
                 "proposals": [
                     {"op": "rollback-protect", "cost": 0,

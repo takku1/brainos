@@ -61,7 +61,7 @@ class EnvConfigTest(unittest.TestCase):
             # The snapshot tail is already consumed by the step itself;
             # the cumulative journal counter is the stable assertion.
             self.assertGreater(
-                e.gov_counts.get("edge-discovery", 0), 0)
+                e.tally.gov_counts.get("edge-discovery", 0), 0)
         finally:
             e.store.close()
 
@@ -89,7 +89,7 @@ class EnvConfigTest(unittest.TestCase):
             extreme = [(x, 1e308) for x, _ in probe]
             f.run_custom_cycle(train, extreme, regime="stationary")
             # Doc 94: ingestion is a cycle action; rendering is observational.
-            e._last_events = e._tail_events()
+            e.tally.last_events = e.tally.tail()
             snap = e._snapshot("stationary", [], {})
             json.dumps(snap)
             div_edges = [x for x in snap["edges"] if x["divs"] > 0]

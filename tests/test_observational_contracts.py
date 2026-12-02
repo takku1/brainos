@@ -27,21 +27,21 @@ class ObservationalContractTest(unittest.TestCase):
     def test_snapshot_does_not_drain_journal_or_change_cell_status(self):
         self.e.store.event('audit-pending-event', cycle=0)
         self.e.net_status['n0'] = 'learning'
-        before = copy.deepcopy((self.e.gov_counts, self.e.net_status, self.e.last_seq))
+        before = copy.deepcopy((self.e.tally.gov_counts, self.e.net_status, self.e.tally.last_seq))
         self.e._snapshot(self.e._regime(), [], {})
-        self.assertEqual((self.e.gov_counts, self.e.net_status, self.e.last_seq), before)
+        self.assertEqual((self.e.tally.gov_counts, self.e.net_status, self.e.tally.last_seq), before)
 
     def test_ingestion_processes_all_events_but_bounds_display(self):
         for _ in range(150):
             self.e.store.event('audit-event', cycle=0)
-        self.assertEqual(len(self.e._tail_events(limit=60)), 60)
-        self.assertEqual(self.e.gov_counts['audit-event'], 150)
+        self.assertEqual(len(self.e.tally.tail(limit=60)), 60)
+        self.assertEqual(self.e.tally.gov_counts['audit-event'], 150)
 
     def test_normal_edge_verdict_is_not_a_divergence(self):
         self.e._current_regime = 'stationary'
         self.e.store.event('edge-promoted', edge='example', cycle=0)
-        self.e._tail_events()
-        self.assertEqual(self.e.div_by_regime, {})
+        self.e.tally.tail()
+        self.assertEqual(self.e.tally.div_by_regime, {})
 
     def test_history_does_not_substitute_a_different_cycle(self):
         self.e.step_one()

@@ -187,7 +187,7 @@ class RestoreQuarantineTest(unittest.TestCase):
             for n in e.forest.nets:
                 self.assertEqual(n.snapshot(), kept[n.id])
             self.assertEqual(
-                e.gov_counts.get("operator-restore-quarantine"), 1)
+                e.tally.gov_counts.get("operator-restore-quarantine"), 1)
             json.dumps(e._snapshot("stationary", [], {}))
             s = e.step_one()
             json.dumps(s)
@@ -258,7 +258,7 @@ class RestoreQuarantineTest(unittest.TestCase):
             self.assertTrue(math.isfinite(ed2.jb0))
             self.assertEqual(ed2.state, "dormant")
             self.assertEqual(
-                e.gov_counts.get("operator-restore-quarantine"), 1)
+                e.tally.gov_counts.get("operator-restore-quarantine"), 1)
         finally:
             e.store.close()
 
@@ -275,7 +275,7 @@ class RestoreQuarantineTest(unittest.TestCase):
             e._current_regime = "stationary"  # what step_one sets
             f.run_custom_cycle(train, extreme, regime="stationary")
             # Explicitly commit instrumentation for this direct Forest step.
-            e._last_events = e._tail_events()
+            e.tally.last_events = e.tally.tail()
             snap = e._snapshot("stationary", [], {})
             json.dumps(snap)  # must serialize despite the divergence
             self.assertTrue(sum(snap["stability"]["div_by_edge"].values())
