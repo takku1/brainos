@@ -81,6 +81,55 @@ class HealthTest(unittest.TestCase):
         finally:
             e.store.close()
 
+    def test_edge_burn_is_charged_not_measured(self):
+        """Regression: burn.edge_total summed per-edge flop counters,
+        which also count measurement-budget inference, so measurement
+        was reported twice and showed up as 'communication crowding out
+        learning'. edge_total is now the charged edge spend."""
+        e = engine()
+        try:
+            for _ in range(8):
+                e.step_one()
+            f = e.forest
+            before = dict(f.charged)
+            snap = e.step_one()
+            want = sum(v - before.get(k, 0) for k, v in f.charged.items()
+                       if k.startswith("edge-"))
+            self.assertEqual(snap["resources"]["burn"]["edge_total"], want)
+            # Measurement-budget inference never lands in the charged
+            # (training) tally.
+            charged = dict(f.charged)
+            meas = f.measure_flops
+            for net in f.nets:
+                f._contrib(net, [x for x, _ in f.seasons.train_block(
+                    "baseline", 1, salt=0)[1]], meter="measure")
+            self.assertEqual(f.charged, charged)
+            if any(x.state == "active" for x in f.edges.values()):
+                self.assertGreater(f.measure_flops, meas)
+        finally:
+            e.store.close()
+
+    def test_concentration_uses_recent_spend(self):
+        """Regression: concentration (HHI) used LIFETIME flop shares, so
+        the oldest surviving cell 'dominated spend' by age alone. It is
+        now computed on the recent spend window."""
+        e = engine()
+        try:
+            for _ in range(6):
+                e.step_one()
+            f = e.forest
+            old = f.nets[0]
+            old.flops += 10 ** 12          # huge lifetime, no recent spend
+            snap = e.step_one()
+            rec = e._recent_spend_shares()
+            self.assertIsNotNone(rec)
+            self.assertAlmostEqual(sum(rec.values()), 1.0, places=6)
+            want = sum(s * s for s in rec.values())
+            self.assertAlmostEqual(snap["metrics"]["concentration"], want, places=9)
+            self.assertLessEqual(len(e.recent_cell_spend), e.SPEND_WINDOW)
+        finally:
+            e.store.close()
+
     def test_health_block_well_formed(self):
         e = engine()
         try:

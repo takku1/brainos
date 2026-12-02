@@ -163,6 +163,11 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
         self.reserve_cap = capacity
         self.life = {"cell_train": 0, "edge_total": 0, "measured": 0}
         self.skip_tally = {}   # net_id -> lifetime slot-skips
+        # Per-cycle cell training spend for the last SPEND_WINDOW
+        # cycles; concentration (HHI) is computed on this window, not
+        # on lifetime flops (lifetime shares rank cells by AGE: the one
+        # cell surviving from cycle 0 held 83% while spend was shared).
+        self.recent_cell_spend = []
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
         self.lift = {}         # net_id -> consultation lift, last cycle
@@ -500,6 +505,29 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             detail='paid validation analysis jobs on companion cells; Forest training unchanged', telemetry='framework.activities'))
         return rows
 
+    SPEND_WINDOW = 50
+
+    def _note_cell_spend(self, nflops_before):
+        """Record this cycle's per-cell training spend in the recent
+        window; return the cycle total (burn.cell_train)."""
+        f = self.forest
+        d = {n.id: n.flops - nflops_before.get(n.id, 0) for n in f.nets}
+        self.recent_cell_spend.append(d)
+        del self.recent_cell_spend[:-self.SPEND_WINDOW]
+        return sum(d.values())
+
+    def _recent_spend_shares(self):
+        """Share of training spend per live cell over the recent window
+        (None when nothing was spent in it)."""
+        live = {n.id for n in self.forest.nets}
+        tot = {}
+        for d in getattr(self, "recent_cell_spend", []):
+            for k, v in d.items():
+                if k in live:
+                    tot[k] = tot.get(k, 0) + v
+        s = sum(tot.values())
+        return {k: v / s for k, v in tot.items()} if s > 0 else None
+
     def _reserves(self):
         """Available flops on the live training budget (authoritative)."""
         try:
@@ -591,7 +619,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             before_slots = dict(f.slot_counts)
             sends_before = {e.id: e.sends for e in f.edges.values()}
             nflops_before = {n.id: n.flops for n in f.nets}
-            eflops_before = {e.id: e.flops for e in f.edges.values()}
+            charged_before = dict(f.charged)
             meas_before = f.measure_flops
             self.framework.serve_pending()
             self._purge_ghosts()
@@ -680,10 +708,15 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {
-                "cell_train": sum(n.flops - nflops_before.get(n.id, 0)
-                                  for n in f.nets),
-                "edge_total": sum(e.flops - eflops_before.get(e.id, 0)
-                                  for e in f.edges.values()),
+                "cell_train": self._note_cell_spend(nflops_before),
+                # Charged edge spend on the TRAINING budget (messages,
+                # revalidation, candidate gating). Per-edge flop counters
+                # also include measurement-budget inference, which is
+                # already in "measured"; summing them double-counted it
+                # and made measurement look like communication.
+                "edge_total": sum(
+                    v - charged_before.get(k, 0)
+                    for k, v in f.charged.items() if k.startswith("edge-")),
                 "measured": f.measure_flops - meas_before,
             }
             for k in self.life:
@@ -800,6 +833,7 @@ class Engine(DevopsMixin, IntentMixin, ReadoutsMixin, PersistenceMixin):
                 self.life = {"cell_train": 0, "edge_total": 0,
                              "measured": 0}
                 self.skip_tally = {}
+                self.recent_cell_spend = []
                 self.prev_snaps = {}
                 self.net_status = {}
                 self.lift = {}

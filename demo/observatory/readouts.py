@@ -261,7 +261,10 @@ class ReadoutsMixin:
         gains_all = [g for n in nets for g in n["gains"]]
         mean_g = sum(gains_all) / max(1, len(gains_all))
         diversity = sum((g - mean_g) ** 2 for g in gains_all) / max(1, len(gains_all))
-        shares = [n["flops_share"] for n in nets]
+        recent = (self._recent_spend_shares()
+                  if hasattr(self, "_recent_spend_shares") else None)
+        shares = (list(recent.values()) if recent is not None
+                  else [n["flops_share"] for n in nets])
         concentration = sum(s * s for s in shares)
         spent = self.spent_base + total
         try:

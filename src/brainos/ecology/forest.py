@@ -141,6 +141,12 @@ class Forest:
         self.evidence_cap = None
         self.evidence_spent_cycle = 0
         self.evidence_deferred = 0
+        # Training-budget flops actually charged, by journal category
+        # ("cell-train", "edge-infer", "edge-revalidate", ...). Tallied
+        # where the charge commits, so it is ledger truth: unlike the
+        # per-edge flop counters it never includes measurement-budget
+        # inference and always includes revalidation.
+        self.charged = {}
         self.gains = GainPerCost()  # diagnostic magnitude-per-cost ledger
         # Evidence-gated growth (E5, experimental, default OFF): a net
         # that demonstrates sustained positive gain per flop may earn
@@ -360,6 +366,10 @@ class Forest:
                           remaining=len(self._discovery))
 
     def _journal(self, event, **fields):
+        if event == "spent":
+            what = fields.get("what", "")
+            self.charged[what] = (self.charged.get(what, 0)
+                                  + int(fields.get("flops", 0)))
         with self.store.transaction():
             for n in self.nets:
                 self.store.put("cell", n.id, {"id": n.id,

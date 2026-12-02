@@ -82,7 +82,7 @@ class IntentMixin:
             self._sunlight()
             sends_before = {e.id: e.sends for e in f.edges.values()}
             nflops_before = {n.id: n.flops for n in f.nets}
-            eflops_before = {e.id: e.flops for e in f.edges.values()}
+            charged_before = dict(f.charged)
             meas_before = f.measure_flops
             self.framework.serve_pending()
             trained = []
@@ -153,10 +153,10 @@ class IntentMixin:
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
             burn = {
-                "cell_train": sum(n.flops - nflops_before.get(n.id, 0)
-                                  for n in f.nets),
-                "edge_total": sum(e.flops - eflops_before.get(e.id, 0)
-                                  for e in f.edges.values()),
+                "cell_train": self._note_cell_spend(nflops_before),
+                "edge_total": sum(
+                    v - charged_before.get(k, 0)
+                    for k, v in f.charged.items() if k.startswith("edge-")),
                 "measured": f.measure_flops - meas_before,
             }
             for k in self.life:
