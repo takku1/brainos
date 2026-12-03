@@ -150,3 +150,56 @@ coupling weight is not enough.
 **Nothing rewarded directly:** synchronization, agreement, specialization
 and synergy are measured properties whose value must show up as task
 outcome. The fixture stays standalone (no production or runtime change).
+
+## H1 results: collective computation (2026-12-03)
+
+Fixture `demo/composition_fixture.py`, seeds 3000-3009, 6 cells each holding
+one binary factor behind a noisy sensor (local accuracy 0.887), queries
+op(f_a, f_b) at a random asker. Composers: one-hidden-layer MLP (32 units,
+60 epochs), equal training budget for every arm. Seed 1 was a smoke run.
+Raw: `results/composition-h1/run.json`.
+
+Instrument checks passed before scoring: XOR gives S = 1 bit and a copy
+gives R = 1 bit under both BROJA and I_min.
+
+| Arm | XOR | AND | OR | messages / floats per query |
+| --- | ---: | ---: | ---: | --- |
+| majority class | 0.511 | 0.757 | 0.752 | - |
+| A independent | 0.504 | 0.726 | 0.713 | 0 / 0 |
+| B central observer | 0.517 | 0.732 | 0.728 | 6 / 48 |
+| C consensus hub | 0.499 | 0.724 | 0.725 | 6 / 24 |
+| D routed beliefs | **0.759** | **0.879** | **0.875** | 2 / 2 |
+| Draw routed raw state | 0.616 | 0.813 | 0.810 | 2 / 16 |
+
+Paired XOR differences, mean [95% bootstrap]: D - A +0.255 [0.245, 0.263];
+D - C +0.260 [0.245, 0.275]; D - B +0.241 [0.235, 0.248]; Draw - D
+-0.143 [-0.164, -0.123]. Ceiling for XOR from two independent 0.887-accurate
+beliefs is about 0.80; D reaches 0.76.
+
+Paired intervention (one needed message replaced by "no message"): D falls
+to 0.509 / 0.735 / 0.733, i.e. to the no-communication level; every query
+needs both messages. PID of what the asker received, XOR: synergy 0.24
+(BROJA) / 0.27 (I_min) bits, redundancy ~0; AND/OR mix unique, redundant
+and synergistic parts as expected. BROJA returned small negative redundancy
+(-0.02) on sampled XOR distributions: SLSQP precision, not a real value.
+
+Robustness: with 4x hidden units and 3x epochs (seeds 3000-3001), B stays
+at chance on XOR (0.50) and D still leads (0.69-0.70).
+
+### What H1 establishes (level 2) and what it does not
+
+Collective inference works: an asker computes XOR, which no cell can, from
+two one-number messages, and removing either message removes the ability.
+It is cheaper than every alternative.
+
+The central observer failing is the informative result. Every needed fact
+is available to it (the 136 sense of "collective information"), yet it
+cannot compute the answer with the same learning budget, because it must
+discover, per query, which two of six blocks matter. Routing, not
+availability, is the bottleneck. Raw-state messages are worse than compact
+beliefs because the asker must learn each sender's private coordinates;
+that is where translation (Plato's key) would have to earn its cost.
+
+Not established: routing in D is given. Discovering whom to consult is H2
+(level 3), which this result makes the central question. Cells were not
+co-trained, so preserved individual competence is trivially true here.
