@@ -526,8 +526,8 @@ stable world or adaptation to genuinely new regimes, provided recall is
 gated by calibration rather than by performance level: an uncalibrated
 cache recalls the wrong regime about 20 times per run. The recovered
 amount is a third to two fifths of what perfect regime identification
-would give; most of the gap is the detection delay (150-question window)
-plus revalidation, before recall begins. Deceptively similar regimes are
+would give; the gap is plausibly the detection delay (150-question window)
+plus revalidation before recall begins (not measured). Deceptively similar regimes are
 correctly not recalled, but are also not exploited (the 4/6 of knowledge
 still valid in R1' is not reused). The bridge does not need to run every
 question: amortized every 100 updates it is at least as good in compose
