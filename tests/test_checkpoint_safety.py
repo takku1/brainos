@@ -52,7 +52,7 @@ class CheckpointSafetyTest(unittest.TestCase):
 
     def test_checkpoint_preserves_live_controls(self):
         self.e.comm_share = 0.17
-        self.e.science_every = 13
+        self.e.measurement.science_every = 13
         self.e.auto_regulate = False
         self.e.organ_reg.auto_regulate = False
         self.e.router.rebalance_every = 17
@@ -60,10 +60,10 @@ class CheckpointSafetyTest(unittest.TestCase):
         self.e.task_learner.total = 9
         self.e._save_checkpoint('latest')
         self.e.comm_share = 0.35
-        self.e.science_every = 5
+        self.e.measurement.science_every = 5
         self.e._restore_checkpoint('latest')
         self.assertEqual(self.e.comm_share, 0.17)
-        self.assertEqual(self.e.science_every, 13)
+        self.assertEqual(self.e.measurement.science_every, 13)
         self.assertFalse(self.e.auto_regulate)
         self.assertEqual(self.e.router.rebalance_every, 17)
         self.assertEqual(self.e.router.stuck_dedicated, {'phishing': 2})

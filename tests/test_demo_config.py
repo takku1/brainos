@@ -36,7 +36,7 @@ class EnvConfigTest(unittest.TestCase):
             for _ in range(4):
                 s = e.step_one()
                 json.dumps(s)
-            snap = e._snapshot(e._regime(), [], {})
+            snap = e.readouts.snapshot(e._regime(), [], {})
             self.assertEqual(snap["env"], "product")
             self.assertEqual(snap["schedule"], ["main"])
             self.assertEqual(snap["config"]["edge_mode"], "dynamic")
@@ -61,7 +61,7 @@ class EnvConfigTest(unittest.TestCase):
             # The snapshot tail is already consumed by the step itself;
             # the cumulative journal counter is the stable assertion.
             self.assertGreater(
-                e.gov_counts.get("edge-discovery", 0), 0)
+                e.tally.gov_counts.get("edge-discovery", 0), 0)
         finally:
             e.store.close()
 
@@ -89,8 +89,8 @@ class EnvConfigTest(unittest.TestCase):
             extreme = [(x, 1e308) for x, _ in probe]
             f.run_custom_cycle(train, extreme, regime="stationary")
             # Doc 94: ingestion is a cycle action; rendering is observational.
-            e._last_events = e._tail_events()
-            snap = e._snapshot("stationary", [], {})
+            e.tally.last_events = e.tally.tail()
+            snap = e.readouts.snapshot("stationary", [], {})
             json.dumps(snap)
             div_edges = [x for x in snap["edges"] if x["divs"] > 0]
             self.assertTrue(div_edges)
@@ -113,7 +113,7 @@ class EnvConfigTest(unittest.TestCase):
         try:
             for _ in range(3):
                 e.step_one()
-            snap = e._snapshot("stationary", [], {})
+            snap = e.readouts.snapshot("stationary", [], {})
             json.dumps(snap)
             audit = snap["resources"]["audit"]
             self.assertTrue(audit["balanced"])
@@ -135,7 +135,7 @@ class EnvConfigTest(unittest.TestCase):
             self.assertEqual(e.edge_mode, "dynamic")
             self.assertTrue(e.growth)
             self.assertEqual(e.forest.seasons.name, "overlap")
-            json.dumps(e._snapshot(e._regime(), [], {}))
+            json.dumps(e.readouts.snapshot(e._regime(), [], {}))
         finally:
             e.store.close()
 

@@ -47,7 +47,7 @@ class HealthTest(unittest.TestCase):
                                     "science_every": 2})
             e.step_one()
             self.assertIsNone(e.forest.comm_cap)
-            self.assertEqual(e.science_every, 2)
+            self.assertEqual(e.measurement.science_every, 2)
         finally:
             e.store.close()
 
@@ -124,12 +124,12 @@ class HealthTest(unittest.TestCase):
             old = f.nets[0]
             old.flops += 10 ** 12          # huge lifetime, no recent spend
             snap = e.step_one()
-            rec = e._recent_spend_shares()
+            rec = e.spend.recent_shares()
             self.assertIsNotNone(rec)
             self.assertAlmostEqual(sum(rec.values()), 1.0, places=6)
             want = sum(s * s for s in rec.values())
             self.assertAlmostEqual(snap["metrics"]["concentration"], want, places=9)
-            self.assertLessEqual(len(e.recent_cell_spend), e.SPEND_WINDOW)
+            self.assertLessEqual(len(e.spend.recent_cell_spend), e.spend.WINDOW)
         finally:
             e.store.close()
 
@@ -155,7 +155,7 @@ class HealthTest(unittest.TestCase):
             e.store.close()
 
     def test_findings_flag_comm_crowding_and_exhaustion(self):
-        import observatory_server as O
+        from observatory.readouts import Readouts
         h = {"spend": {"share": {"cell_train": 0.07, "edge_total": 0.49,
                                  "measured": 0.44},
                        "science_every": 5},
@@ -172,7 +172,7 @@ class HealthTest(unittest.TestCase):
                                "no_value_flops": 3e6},
              "churn": {"cell-added": 10, "cell-removed": 10,
                        "operator-devop-compete-kept-both": 15}}
-        titles = [f["title"] for f in O.Engine._findings(h)]
+        titles = [f["title"] for f in Readouts.findings(h)]
         self.assertEqual(titles[0], "Communication is crowding out learning")
         self.assertIn("Budget exhausted", titles)
         self.assertIn("Campaigns not improving", titles)

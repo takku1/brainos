@@ -142,3 +142,75 @@ Still open in package 1:
 - The numeric kernels stay pure Python. NumPy would change float results and
   invalidate frozen evidence, and at 75 ms per cycle it is not yet
   justified.
+
+## Engine services
+
+The Engine class was one object with six mixins over about 1,250 lines.
+A mixin splits a file, not ownership: every mixin read and wrote the
+same loose attributes. The engine is now a composition root. Each
+cluster of state belongs to one service object, which holds the code
+that writes it. The services follow the `Treasury` pattern: they are
+built once in `Engine.__init__`, take the engine, and read handles that
+a restore replaces (store, forest, budgets) through it.
+
+| Service (`engine.*`) | Module | State it owns |
+| --- | --- | --- |
+| `treasury` | `treasury.py` | Income, reserves, pool resume, orphan retirement, reclamation, audits |
+| `recovery` | `recovery.py` | The in-store recovery cut and crash recovery (doc 124; built on `refactor/engine`, merged in unchanged) |
+| `monitor` | `monitor.py` | Telemetry ring, step timings, Goal-0 probe and status, store readings, src coverage, measured health for the population cap |
+| `tally` | `journal_tally.py` | Journal cursor (`last_seq`), last cycle's events, governance counts, slot-skips, divergences by entity and campaign, divergence waste, edge verdicts, legacy-counter flag |
+| `measurement` | `measurement.py` | Change-gated probe cache, consultation lift, science block and its cadence, previous-visit competence, competence history, last probe samples |
+| `spend` | `spend.py` | Per-cycle burn, lifetime metered totals, recent per-cell training window |
+| `viewers` | `viewers.py` | SSE subscribers, cached view of the last committed cycle |
+| `console` | `console.py` | Operator command vocabulary and the intervention journal (`op`) |
+| `readouts` | `readouts.py` | No state. The read model: cycle record, presentation, health, findings, per-cell detail, cycle history |
+| HTTP | `http_api.py` | No state. Routes; `handler_for()` binds the handler to the server's live engine |
+
+The engine still owns the forest and run lifecycle (`_open_run`,
+`advance`, `_commit_cycle`, `open_fresh_run`). It also keeps the
+operator run settings: pacing, pin, income, reserve cap, shares and
+auto-regulation. The engine checkpoints them, and the Treasury and the
+regulator read them. Its public surface is `advance`, `step_one`,
+`control`, `operator_snapshot`, `entity_history` and the services above.
+
+Moved into `src`, for one reason: the demo was writing SQL against the
+kernel's record schema. That schema knowledge caused defect 4 above.
+`Store.effect_counts`, `Authority.permit_counts` and
+`Budgets.holding_counts` now count their own records. `permit_counts`
+reports foreign-clock permits separately. The demo readout still adds
+them to "active", which is what it showed before.
+
+What changed in behaviour: nothing. Every commit reproduces parity
+digest `d563c22e8301725a`. Two more checks compare each commit with the
+baseline:
+
+- an API fingerprint: operator snapshots, control round-trips and read
+  endpoints in the cyber, intent and legacy configurations, with fresh,
+  save and restore;
+- an HTTP fingerprint of every endpoint.
+
+The only HTTP differences are the timestamped telemetry exports, which
+also differ between two baseline runs. Checkpoint keys are unchanged.
+Two pieces of dead state are gone: the write-only `probe_stats`
+attribute, and the regulator's unused `churn` read. Structural churn
+has no internal detector or actuator. The external finding keeps
+reporting "not recognized internally", which is true. Adding a detector
+would change regulator streaks and the operator view, so it is new
+behaviour and needs its own measurement first.
+
+Not moved, deliberately:
+
+- **The persistence, development, discovery, devops and intent mixins.**
+  Each owns policy state: `develop`, `discovery`, the legacy
+  controllers, `intent`. A parallel change to checkpoint and crash
+  recovery is rewriting `persistence.py`, so this work only renamed
+  call sites there. Persistence is the next owner to extract once that
+  change lands. Development, discovery and intent are each one cohesive
+  owner already and would follow the same pattern.
+- **Run settings stay on the engine,** as the Treasury commit decided.
+- **The change-gated probe signature** still reaches into
+  `Forest._active_in`. It belongs beside `Forest` once a second caller
+  needs it.
+- **A quirk kept as is:** a fresh run keeps the probe cache and
+  `science_cycle`, as before. It cannot change a reading, because a
+  fresh forest has none and every cell is probed on first visit.

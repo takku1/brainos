@@ -155,7 +155,7 @@ class FrameworkServices:
             _, probe = self.engine.forest.seasons.train_block(
                 regime, self.engine.seed_start + self.engine.forest.cycle,
                 salt=self.engine.forest.next_salt(regime))
-        probe = list(probe or getattr(self.engine, '_last_probe_samples', None) or [])[:8]
+        probe = list(probe or self.engine.measurement.last_probe_samples or [])[:8]
         if not probe:
             raise Refused('no learner-visible validation evidence available')
         cost = 2 * len(probe) * sum(n.n_params() for n in self.engine.forest.nets)
