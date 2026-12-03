@@ -249,7 +249,16 @@ class Store:
             self._event_tx("effect-acked", operation=operation_id)
 
     def reconcile_effects(self, apply):
-        """Apply each PENDING effect once; returns operation ids applied."""
+        """Redeliver journaled-but-unacknowledged effects.
+
+        A crash between `journal_effect` and `acknowledge_effect` leaves a
+        PENDING effect; this replays `apply(op, body)` for each, then marks
+        it ACKED. Redelivery is at-least-once: `apply` MUST be idempotent,
+        because an effect whose external action completed before the crash
+        runs again. Exactly-once external execution is NOT established;
+        non-idempotent external actions are an unsupported recovery case.
+        Returns the redelivered operation ids.
+        """
         applied = []
         with self.transaction():
             rows = self.db.execute(

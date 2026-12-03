@@ -29,7 +29,6 @@ src/ is untouched: spawn mechanics reuse demo/division.py's
 registry code; the framework itself still has no spawn mechanism.
 """
 import hashlib
-import math
 
 from brainos.ecology.nets import TinyNet
 from brainos.kernel.contracts import Refused
