@@ -1,7 +1,7 @@
 # 141 Organizational knowledge in existing owners (Gate 3 preparation)
 
-Date: 2026-12-03. Status: **mechanisms implemented, opt-in, not wired to
-the live path, not qualified.** Gate 3 in STATUS. Ports the supported
+Date: 2026-12-03. Status: **mechanisms implemented and audited for wiring,
+opt-in, not wired to the live path, not qualified.** Gate 3 in STATUS. Ports the supported
 results of doc 138 (H1, H2, H2b, H4) into existing owners; the original
 fixtures and frozen results are unchanged.
 
@@ -85,11 +85,54 @@ A consulting activity needs, from Activities/Scheduler, only:
 
 No temporary competing version of these hooks is added here.
 
+## Pre-wiring audit of the hooks (2026-12-03)
+
+Accepted as Gate 3 mechanism implementation (`b9dc910`), not Gate 3
+closure. Audit of the three Activities hooks before any wiring:
+
+| Concern | Finding at b9dc910 | Resolution (this revision) |
+| --- | --- | --- |
+| Competence-version attribution | Outcomes carried no version; a late outcome from an old version counted at full weight | `versions={cell: version}` on every record call; an outdated version counts at stale_weight |
+| Outcome provenance / idempotency | A retried or replayed outcome counted twice | `outcome_id`; duplicates ignored, the id set persists in `state()` |
+| Collective attribution | Coalition outcomes already credited only the coalition | Kept; now stated and tested |
+| Lifecycle | qualify/retire existed | Tested: delayed outcomes after a change, descendants start unmeasured, retired history kept |
+| Resource reservation and settlement | Work was only counted (`drain_ops`) | `charged()` runs the update inside `governed()`: cap reserved first, counted work charged, refused reservation leaves evidence unchanged, overrun charges the cap and refuses, a failed update pays for work done |
+| Developmental pressure | signals() is read-only | Tested to leave state unchanged; growth stays with existing developmental decisions |
+| Checkpoint recovery | Recall had no checkpoint | `OrganizationalRecall.state()/restore()`; a checkpoint taken mid-revalidation resumes identically |
+
+One defect found and fixed during the audit: wrapping the charge in an
+outer store transaction rolled the payment back when an update raised,
+because Directory evidence lives in memory. charged() lets governed()
+commit its own charge.
+
+Hook contract for the Gate 1 owner, revised: each job reports
+`outcome_id` (its scoped job key), the competence `versions` it started
+with, and its verified error; Directory updates run through `charged()`
+with a declared cap on the job's budget.
+
+## Test record
+
+Recorded separately, because they establish different things:
+
+| Run | Scope | Result |
+| --- | --- | --- |
+| b9dc910 focused | Gate 3 + Directory + DevelopmentalMemory | 43 passed |
+| b9dc910 full suite, in place | Included the parallel session's uncommitted concurrency work | 1016 run: 1014 passed, 2 failed (both in that uncommitted test) |
+| This revision, focused | Gate 3 (26 tests) + Directory + DevelopmentalMemory | 54 passed |
+
+The full checkout is not regression-green until the Gate 1 test passes.
+
 ## Open before qualification
 
 - Wiring the opt-in path through Activities after Gate 1 concurrency.
 - Real acquired competence from Gate 2. Synthetic competence descriptors
   are not acceptable in the final demonstration.
+- Causal recall benefit: the same returning regime with recall on and
+  off at matched expenditure (the 0.10 versus 0.49 figure compares a
+  returning regime with an unfamiliar one, not recall on versus off).
+- Integration tests through Activities once Gate 1 lands: concurrent
+  consultation, competence change during an activity, delayed feedback,
+  retirement, checkpoint recovery and recall, end to end.
 - Matched-resource acceptance test (doc 113 / M7): the same persistent
   organism learns whom to consult, benefits from collaboration, retains
   that knowledge and lowers the cost of later problems, against an

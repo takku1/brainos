@@ -6,13 +6,17 @@ of the mechanisms, not the integrated qualification (which needs Gate 1
 concurrency and Gate 2 acquired competence)."""
 import json
 import random
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from brainos.app.runtime import Runtime  # noqa: E402
 from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
+from brainos.kernel.contracts import Refused  # noqa: E402
 from brainos.cognition.directory import (Directory,  # noqa: E402
                                          OrganizationalRecall)
 
@@ -154,6 +158,122 @@ class CostAndStateTest(unittest.TestCase):
         self.assertEqual(e.signals(min_n=0.5), d.signals(min_n=0.5))
 
 
+class ProvenanceTest(unittest.TestCase):
+    """Integration-prep cases for the doc 141 Activities hooks."""
+
+    def test_duplicate_outcome_ids_count_once_even_after_restart(self):
+        d = Directory()
+        self.assertTrue(d.record("t", "a", 0.1, outcome_id="job-1"))
+        self.assertFalse(d.record("t", "a", 0.9, outcome_id="job-1"))
+        e = Directory()
+        e.restore(json.loads(json.dumps(d.state())))
+        self.assertFalse(e.record_consultation("t", "b", "a", 0.9,
+                                               outcome_id="job-1"))
+        self.assertEqual(e.estimate("t", "a"), (0.1, 1.0))
+
+    def test_delayed_outcome_from_old_version_is_history_not_confidence(self):
+        d = Directory(stale_weight=0.25)
+        d.qualify("N4", "v1")
+        d.qualify("N4", "v2")                        # changed mid-activity
+        d.record_consultation("t", "N7", "N4", 0.05, versions={"N4": "v1"})
+        d.record_consultation("t", "N7", "N4", 0.05, versions={"N4": "v2"})
+        self.assertAlmostEqual(d.relationship("t", "N7", "N4")[1],
+                               0.25 * d.gamma + 1.0)
+
+    def test_interleaved_concurrent_consultations_keep_their_versions(self):
+        d = Directory(gamma=1.0, stale_weight=0.0)
+        d.qualify("N4", "v1")
+        started = {"job-a": {"N4": "v1"}, "job-b": {"N4": "v1"}}
+        d.record_consultation("t", "N7", "N4", 0.05, outcome_id="job-a",
+                              versions=started["job-a"])
+        d.qualify("N4", "v2")                        # job-b still running
+        d.record_consultation("t", "N8", "N4", 0.05, outcome_id="job-b",
+                              versions=started["job-b"])
+        self.assertEqual(d.relationship("t", "N7", "N4")[1], 0.0)
+        self.assertEqual(d.relationship("t", "N8", "N4")[1], 0.0)
+        self.assertEqual(d.history[-1], {"cell": "N4", "from": "v1",
+                                         "to": "v2", "entries": 1})
+
+    def test_coalition_success_does_not_credit_members(self):
+        d = Directory()
+        d.record_coalition("t", ["N4", "N7"], 0.0)
+        self.assertEqual(d.estimate("t", "N4"), (0.5, 0))
+        self.assertEqual(d.estimate("t", "N7"), (0.5, 0))
+
+    def test_descendant_does_not_inherit_parent_competence(self):
+        d = Directory()
+        feed(d, 5, lambda d: d.record("t", "parent", 0.05))
+        d.retire("parent")
+        self.assertEqual(d.estimate("t", "child"), (0.5, 0))
+        self.assertGreater(d.estimate("t", "parent")[1], 0)   # kept
+
+    def test_signals_report_without_changing_state(self):
+        d = Directory()
+        feed(d, 5, lambda d: d.record("t", "a", 0.1))
+        before = json.dumps(d.state())
+        d.signals()
+        self.assertEqual(json.dumps(d.state()), before)
+
+
+class SettlementTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="orgknow-"))
+        self.rt = Runtime(self.dir / "x.db", capacity={"flops": 1000})
+
+    def tearDown(self):
+        try:
+            self.rt.close()
+        except Exception:
+            pass
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def spent(self, rt=None):
+        rt = rt or self.rt
+        return rt.store.get("budget", rt.budget_id).get("spent", {}) \
+            .get("flops", 0)
+
+    def balanced(self, rt=None):
+        rt = rt or self.rt
+        return rt.budgets.audit(rt.budget_id)["balanced"]
+
+    def test_counted_work_is_reserved_and_charged(self):
+        d = Directory()
+        d.charged(self.rt, lambda d: d.record("t", "a", 0.1), cap_ops=10,
+                  unit_price=3)
+        self.assertEqual(self.spent(), 3)            # one entry touched
+        self.assertEqual(d.drain_ops(), 0)
+        self.assertTrue(self.balanced())
+
+    def test_refused_reservation_changes_no_evidence(self):
+        d = Directory()
+        with self.assertRaises(Refused):
+            d.charged(self.rt, lambda d: d.record("t", "a", 0.1),
+                      cap_ops=2000)                  # beyond the budget
+        self.assertEqual(d.estimate("t", "a"), (0.5, 0))
+        self.assertEqual(self.spent(), 0)
+        self.assertTrue(self.balanced())
+
+    def test_overrun_charges_the_cap_and_refuses(self):
+        d = Directory()
+        def many(d):
+            for i in range(5):
+                d.record("t%d" % i, "a", 0.1)
+        with self.assertRaises(Refused):
+            d.charged(self.rt, many, cap_ops=2)
+        self.assertEqual(self.spent(), 2)
+        self.assertTrue(self.balanced())
+
+    def test_failed_update_still_pays_for_work_done(self):
+        d = Directory()
+        def bad(d):
+            d.record("t", "a", 0.1)
+            raise RuntimeError("evaluator crashed")
+        with self.assertRaises(RuntimeError):
+            d.charged(self.rt, bad, cap_ops=10, unit_price=2)
+        self.assertEqual(self.spent(), 2)
+        self.assertTrue(self.balanced())
+
+
 class MemoryTest(unittest.TestCase):
     def test_organization_traces_do_not_disturb_unit_recall(self):
         m = DevelopmentalMemory()
@@ -225,6 +345,57 @@ class RecallTest(unittest.TestCase):
         rec, _, _ = run_regimes([("A", 6000)])
         self.assertEqual(rec.stats["detections"], 0)
         self.assertGreater(rec.stats["snapshots"], 0)
+
+
+
+class RecallCheckpointTest(unittest.TestCase):
+    def test_checkpoint_during_revalidation_resumes_identically(self):
+        phases = [("A", 4000), ("B", 4000), ("A", 600)]
+        maps = {}
+        for name, _ in phases:
+            r = random.Random("regime-" + name)
+            maps.setdefault(name, {q: r.choice(CELLS) for q in CTXS})
+
+        def world(rng, d, rec, start, stop, log):
+            cycle, at = 0, 0
+            for name, n in phases:
+                for _ in range(n):
+                    cycle += 1
+                    q = rng.choice(CTXS)
+                    if cycle <= start:
+                        continue
+                    if cycle > stop:
+                        return
+                    c = d.choose(q, CELLS)
+                    err = (0.05 if c == maps[name][q] else 0.5) \
+                        + rng.uniform(0, 0.03)
+                    d.record(q, c, err)
+                    log.append((cycle, rec.observe(("cell", q, c), err, cycle)))
+
+        def fresh():
+            d = Directory(explore=0.03, gamma=0.99, seed=0)
+            mem = DevelopmentalMemory()
+            return d, mem, OrganizationalRecall(d, mem)
+
+        full_log = []
+        d, mem, rec = fresh()
+        world(random.Random(0), d, rec, 0, 8600, full_log)
+        cut = next(c for c, ev in full_log if ev == "detected" and c > 8000) + 10
+        part = []
+        d1, m1, r1 = fresh()
+        world(random.Random(0), d1, r1, 0, cut, part)
+        self.assertIsNotNone(r1.reval)                    # mid-revalidation
+        blob = json.loads(json.dumps({"d": d1.state(), "m": m1.snapshot_state(),
+                                      "r": r1.state()}))
+        d2, m2, r2 = fresh()
+        d2.restore(blob["d"])
+        m2.restore_state(blob["m"])
+        r2.restore(blob["r"])
+        d2.rng.setstate(d1.rng.getstate())
+        rng = random.Random(0)
+        world(rng, d2, r2, cut, 8600, part)
+        self.assertEqual(part, full_log)
+        self.assertIn("recalled", [ev for _, ev in part])
 
 
 if __name__ == "__main__":

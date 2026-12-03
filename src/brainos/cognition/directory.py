@@ -45,9 +45,18 @@ the behaviour above unchanged.
   developmental mechanisms: demand, provider load, useful,
   internalized and unreliable relationships, complementary coalitions
   and redundant cells. It decides nothing.
-- Cost: every evidence entry touched is counted; drain_ops() hands the
-  count to the caller, which charges it under its own governed
-  operation (this module holds no budget).
+- Provenance: an outcome may carry an outcome_id (a duplicate id is
+  ignored, so retried or replayed feedback never counts twice) and the
+  competence versions it was produced with. A delayed outcome whose
+  stated version is no longer a cell's current version counts at
+  stale_weight: it is history, not current confidence.
+- Attribution: a coalition outcome credits the coalition only, never
+  each member equally; member competence comes from members' own
+  verified outcomes.
+- Cost: every evidence entry touched is counted. charged() runs an
+  update inside governed execution: the declared cap is RESERVED before
+  any evidence changes, the counted work is charged after, a refused
+  reservation changes nothing, and attempted work stays spent.
 
 OrganizationalRecall (below) is H4's calibrated contextual recall on
 top of a Directory, with snapshots kept in DevelopmentalMemory.
@@ -81,6 +90,23 @@ class Directory:
         self._retired = set()
         self.history = []     # qualification log (never pruned evidence)
         self.ops = 0          # evidence entries touched since drain_ops()
+        self._seen = {}       # outcome_id -> True (insertion ordered, bounded)
+        self.max_outcome_ids = 100000
+
+    def _admit(self, outcome_id, versions):
+        """Weight for one outcome: None for a duplicate id, stale_weight
+        when a stated competence version is outdated, else 1."""
+        if outcome_id is not None:
+            if outcome_id in self._seen:
+                return None
+            self._seen[outcome_id] = True
+            while len(self._seen) > self.max_outcome_ids:
+                del self._seen[next(iter(self._seen))]
+        for cell, ver in (versions or {}).items():
+            cur = self._version.get(cell)
+            if cur is not None and ver != cur:
+                return self.stale_weight
+        return 1.0
 
     @staticmethod
     def _check(error):
@@ -96,23 +122,29 @@ class Directory:
                 v[1] *= self.gamma
                 self.ops += 1
 
-    def record(self, context, cell, error, *, features=None):
+    def record(self, context, cell, error, *, features=None,
+               outcome_id=None, versions=None):
         """One verified outcome: |answer - truth| (or any loss >= 0).
         Optional `features` (opaque strings) describe the context once;
-        they enable transfer to unmeasured contexts that share them."""
+        they enable transfer to unmeasured contexts that share them.
+        Returns False when the outcome_id was already recorded."""
         error = self._check(error)
+        w = self._admit(outcome_id, versions)
+        if w is None:
+            return False
         if features is not None:
             self._features[context] = tuple(sorted(set(features)))
         self._discount(self._w, context)
         v = self._w.setdefault((context, cell), [0.0, 0.0])
-        v[0] += 1.0
-        v[1] += error
+        v[0] += w
+        v[1] += w * error
         for f in self._features.get(context, ()):
             self._discount(self._feat, f)
             fv = self._feat.setdefault((f, cell), [0.0, 0.0])
-            fv[0] += 1.0
-            fv[1] += error
+            fv[0] += w
+            fv[1] += w * error
         self.ops += 1
+        return True
 
     def estimate(self, context, cell):
         """(expected error, effective samples). Unmeasured -> (prior, 0)."""
@@ -175,36 +207,48 @@ class Directory:
                 for k, v in sorted(self._w.items())}
 
     # ------------------------------------------- organizational knowledge
-    def record_consultation(self, context, consumer, provider, error):
+    def record_consultation(self, context, consumer, provider, error, *,
+                            outcome_id=None, versions=None):
         """The consumer consulted the provider; `error` is the consumer's
-        VERIFIED error on the outcome it produced with that help."""
+        VERIFIED error on the outcome it produced with that help.
+        `versions` names the competence versions actually used."""
         error = self._check(error)
         if consumer == provider:
             raise ValueError("a cell cannot consult itself")
+        w = self._admit(outcome_id, versions)
+        if w is None:
+            return False
         self._discount(self._rel, context)
         key = (context, consumer, provider)
         v = self._rel.setdefault(key, [0.0, 0.0])
-        v[0] += 1.0
-        v[1] += error
+        v[0] += w
+        v[1] += w * error
         self.ops += 1
         b = self.benefit(context, consumer, provider)
         if b is not None:
             peak = self._peak.get(key)
             if peak is None or b[0] > peak[0]:
                 self._peak[key] = [b[0], v[1] / v[0]]
+        return True
 
-    def record_coalition(self, context, cells, error):
+    def record_coalition(self, context, cells, error, *, outcome_id=None,
+                         versions=None):
         """A coalition (two or more distinct cells) produced an outcome
-        jointly; `error` is its verified error."""
+        jointly; `error` is its verified error. Credits the coalition
+        only, never its members individually."""
         error = self._check(error)
         cells = tuple(sorted(set(cells)))
         if len(cells) < 2:
             raise ValueError("a coalition needs at least two cells")
+        w = self._admit(outcome_id, versions)
+        if w is None:
+            return False
         self._discount(self._coal, context)
         v = self._coal.setdefault((context, cells), [0.0, 0.0])
-        v[0] += 1.0
-        v[1] += error
+        v[0] += w
+        v[1] += w * error
         self.ops += 1
+        return True
 
     def relationship(self, context, consumer, provider):
         """(error when consulting, n). Unmeasured -> (prior, 0)."""
@@ -346,6 +390,33 @@ class Directory:
         n, self.ops = self.ops, 0
         return n
 
+    def charged(self, runtime, update, *, cap_ops, unit_price=1,
+                target="directory", operation="directory-update",
+                idempotency_key=None):
+        """Run update(self) as one governed operation on the runtime's
+        budget. cap_ops * unit_price flops are reserved BEFORE the update
+        runs (a refused reservation leaves the evidence unchanged); the
+        work actually counted (including any not yet charged) is then
+        charged. Exceeding the cap charges the cap and raises Refused;
+        a failing update still pays for the work it did."""
+        from ..kernel.governance import governed
+        if type(cap_ops) is not int or cap_ops < 0:
+            raise ValueError("cap_ops must be a nonnegative int")
+        if type(unit_price) is not int or unit_price < 0:
+            raise ValueError("unit_price must be a nonnegative int")
+        price = lambda *_: self.drain_ops() * unit_price
+        # No enclosing store transaction: the evidence lives in memory,
+        # so rolling back the charge on an exception would leave work
+        # done but unpaid. governed() commits its own charge.
+        return governed(
+            runtime.store, runtime.budgets, runtime.authority,
+            runtime.principal, runtime.budget_id, kind="effect",
+            target=target, operation=operation,
+            cap=cap_ops * unit_price, do=lambda: update(self),
+            cost=price, fail_cost=price,
+            journal=("directory-charged", {"operation": operation}),
+            idempotency_key=idempotency_key)
+
     def state(self):
         """JSON-compatible evidence state (for snapshots and restart)."""
         enc = lambda t: [[list(k), list(v)] for k, v in sorted(
@@ -357,7 +428,8 @@ class Directory:
                 "feat": enc(self._feat),
                 "features": {c: list(f) for c, f in self._features.items()},
                 "peak": enc(self._peak), "version": dict(self._version),
-                "retired": sorted(self._retired)}
+                "retired": sorted(self._retired),
+                "seen": list(self._seen), "history": list(self.history)}
 
     def restore(self, st):
         dec = lambda rows: {tuple(k): list(v) for k, v in rows}
@@ -371,6 +443,8 @@ class Directory:
         self._peak = dec(st.get("peak", []))
         self._version = dict(st.get("version", {}))
         self._retired = set(st.get("retired", []))
+        self._seen = dict.fromkeys(st.get("seen", []), True)
+        self.history = list(st.get("history", []))
 
 
 def _predict(state_index, key, min_n):
@@ -528,6 +602,44 @@ class OrganizationalRecall:
         self.reval = None
         self._new_regime()
         return "new_regime"
+
+    def state(self):
+        """JSON-compatible recall state (checkpoint). The Directory and
+        DevelopmentalMemory are checkpointed by their own owners."""
+        rv = None
+        if self.reval is not None:
+            rv = {k: v for k, v in self.reval.items()
+                  if k not in ("cands", "index")}
+            rv["cand_ids"] = [t["id"] for t in self.reval["cands"]]
+        return {"recent": list(self.recent),
+                "hist": [[list(k[:2]) + ([list(k[2])] if k[0] == "coal"
+                                         else list(k[2:])), e]
+                         for k, e in self.hist],
+                "ref": list(self.ref), "regime": self.regime,
+                "next_regime": self.next_regime, "t": self.t,
+                "since": self.since, "reval": rv, "stats": dict(self.stats)}
+
+    def restore(self, st):
+        self.recent = deque(st["recent"], maxlen=self.window)
+        self.hist = deque(((tuple(k[:2]) + (tuple(k[2]),) if k[0] == "coal"
+                            else tuple(k)), e) for k, e in st["hist"])
+        self.hist = deque(self.hist, maxlen=self.window)
+        self.ref = deque(st["ref"], maxlen=self.ref.maxlen)
+        self.regime, self.next_regime = st["regime"], st["next_regime"]
+        self.t, self.since = st["t"], st["since"]
+        self.stats = dict(st["stats"])
+        self.reval = None
+        rv = st.get("reval")
+        if rv is not None:
+            cands = [self.mem.traces[i] for i in rv["cand_ids"]
+                     if i in self.mem.traces]
+            if len(cands) == len(rv["cand_ids"]):
+                self.reval = dict(rv, cands=cands,
+                                  index=_index(cands[rv["k"]]["payload"]))
+                del self.reval["cand_ids"]
+            else:                 # a candidate was evicted: abandon safely
+                self.d.restore(rv["saved"])
+                self._new_regime()
 
     def _new_regime(self):
         self.regime, self.next_regime = self.next_regime, self.next_regime + 1
