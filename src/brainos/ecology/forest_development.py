@@ -15,7 +15,14 @@ cells). Each development window:
 
 Compute is reserved before the window and charged after it, kept or
 rejected (attempted development is expenditure). A window whose reserve is
-refused does not run. Cell ids are identities and never reused.
+refused does not run. Inside the window every metered operation is admitted
+against the reserve BEFORE it runs (doc 128, item 0.1): an operation the
+reserve cannot pay for is never started, the window stops, its trial rolls
+back and nothing is promoted. Promotion itself is one transition (item
+0.3): its whole structural cost is checked first, every registry write and
+charge lands in one store transaction, and a failure part-way restores the
+forest's in-memory registries and keeps the attempted cost.
+Cell ids are identities and never reused.
 
 The caller supplies, never this module:
 - ``data(key, tag, n, window)`` -> [(x, y)] learner-visible data for one
@@ -31,15 +38,39 @@ from ..kernel.contracts import Refused
 from . import structure
 from .nets import TinyNet
 from .organization import Organization
+from .population_state import snapshot as _registries, restore as _restore_registries
 
-__all__ = ["ForestDevelopment"]
+__all__ = ["ForestDevelopment", "WindowExhausted"]
+
+
+class WindowExhausted(Refused):
+    """The window's reserve cannot pay for the next operation."""
 
 
 class _Meter:
-    """Compute actually performed inside one development window."""
+    """Compute performed inside one development window, with admission.
 
-    def __init__(self):
+    admit(cost) is called before an operation runs and refuses one the
+    remaining reserve cannot cover. Increments that were not admitted
+    (a cell type whose work this module cannot price in advance) are still
+    counted, and crossing the cap stops the window at that operation."""
+
+    def __init__(self, cap=None):
         self.total = 0
+        self.cap = cap
+
+    def admit(self, cost):
+        if self.cap is not None and self.total + int(cost) > self.cap:
+            raise WindowExhausted(
+                "development reserve exhausted: %d spent, %d needed, cap %d"
+                % (self.total, int(cost), self.cap))
+
+    def add(self, amount):
+        self.total += amount
+        if self.cap is not None and self.total > self.cap:
+            raise WindowExhausted(
+                "development reserve overrun by unadmitted work: %d > %d"
+                % (self.total, self.cap))
 
 
 class _MeteredCell:
@@ -61,9 +92,38 @@ class _MeteredCell:
 
     @flops.setter
     def flops(self, value):
-        if not self._quiet and value > self._flops:
-            self._meter.total += value - self._flops
+        grew = value - self._flops
         self._flops = value
+        if not self._quiet and grew > 0:
+            self._meter.add(grew)
+
+    # Preflight admission for the work whose price is known in advance
+    # (the same formulas TinyNet records afterwards).
+    def train(self, data, epochs, lr, *args, **kwargs):
+        return self._priced(epochs * len(data) * self.n_params(),
+                            super().train, data, epochs, lr, *args, **kwargs)
+
+    def loss_gradient(self, data):
+        return self._priced(len(data) * self.n_params(), super().loss_gradient, data)
+
+    def _priced(self, cost, operation, *args, **kwargs):
+        if self._quiet:
+            return operation(*args, **kwargs)
+        self._meter.admit(cost)
+        self._meter.add(cost)
+        before = self._flops
+        self._quiet = True
+        try:
+            return operation(*args, **kwargs)
+        finally:
+            self._quiet = False
+            # A partial attempt may raise before TinyNet updates its counter.
+            # Its admitted price remains paid; normal completion is not twice
+            # counted when the learner reports the same native cost.
+            self._flops = max(self._flops, before + cost)
+            extra = self._flops - before - cost
+            if extra > 0:
+                self._meter.add(extra)
 
     def restore(self, snap):
         self._quiet = True
@@ -85,10 +145,14 @@ class _ForestOrganization(Organization):
         return self._allocate()
 
     def _distill_set(self, teacher_id, keys, n, tag):
-        before = self.flops
-        out = super()._distill_set(teacher_id, keys, n, tag)
-        self._meter.total += self.flops - before
-        return out
+        t = self.cells[teacher_id]
+        per = t.n_in * t.n_hidden + 2 * t.n_hidden + 1
+        inputs = [x for k in keys for x, _ in self.data(k, tag, n)]
+        cost = len(inputs) * per
+        self._meter.admit(cost)
+        self._meter.add(cost)
+        self.flops += cost
+        return [(x, t.predict(x)) for x in inputs]
 
 
 class ForestDevelopment:
@@ -196,88 +260,190 @@ class ForestDevelopment:
             report["refused"] = str(exc)
             self.history.append(report)
             return report
-        meter = _Meter()
-        org = self._mirror(owners, meter)
+        meter = _Meter(cap)
         try:
+            org = self._mirror(owners, meter)
             entry = self.loop.step(window)
+        except WindowExhausted as exc:
+            # Stopped before (or, for unadmitted work, at) the operation
+            # the reserve could not pay for. The trial in flight rolled
+            # back inside Organization.trial; the mirror is discarded and
+            # nothing is promoted.
+            self._settle(hold, meter.total, cap, window)
+            report.update(ran=True, flops=int(meter.total),
+                          refused="development reserve exhausted")
+            report["detail"] = str(exc)
+            self.loop.probe_n = max(10, self.loop.probe_n // 2)
+            self.history.append(report)
+            del self.history[:-50]
+            return report
         except BaseException:
             # Attempted development is expenditure: charge what was
             # measurably consumed, release the rest, and propagate.
-            spent = min(meter.total, cap)
-            try:
-                rt.budgets.charge(hold, {"flops": spent})
-            finally:
-                try:
-                    rt.budgets.release(hold)
-                except Refused:
-                    pass
+            self._settle(hold, meter.total, cap, window)
             raise
         compute = int(meter.total)
-        paid = min(compute, cap)
-        rt.budgets.charge(hold, {"flops": paid})
-        try:
-            rt.budgets.release(hold)
-        except Refused:
-            pass
-        f._journal("spent", what="development", flops=paid)
+        self._settle(hold, compute, cap, window)
         report["ran"] = True
         report["entry"] = entry
         report["flops"] = compute
-        self.flops_charged += paid
-        if compute > cap:
-            # Work cannot be pre-empted mid-trial. Charge the excess when
-            # the budget allows; otherwise record it as unfunded, and in
-            # both cases shrink the next window's probe effort.
-            excess = compute - cap
-            try:
-                extra = rt.budgets.hold(f.budget_id, rt.principal, {"flops": excess})
-                rt.budgets.charge(extra, {"flops": excess})
-                f._journal("spent", what="development", flops=excess)
-                self.flops_charged += excess
-            except Refused:
-                self.flops_unfunded += excess
-                report["refused"] = "overrun unfunded"
-            f._journal("development-overrun", window=window,
-                       compute=compute, reserved=cap)
-            self.loop.probe_n = max(10, self.loop.probe_n // 2)
         self._commit(org, report)
         self.history.append(report)
         del self.history[:-50]
         return report
 
+    def _settle(self, hold, compute, cap, window):
+        """Charge the window's compute against its hold and release the
+        rest. Admission keeps compute <= cap; anything above it can only
+        come from unadmitted work, is recorded as unfunded, and the
+        window that produced it has already stopped without promotion."""
+        f, rt = self.forest, self.runtime
+        compute = int(compute)
+        paid = min(compute, cap)
+        charged = 0
+        charge_error = None
+        try:
+            if paid > 0:
+                try:
+                    rt.budgets.charge(hold, {"flops": paid})
+                    charged = paid
+                except BaseException as exc:
+                    charge_error = exc
+                    # A wrapper may throw either before or after charge
+                    # commits. Inspect the existing holding before retrying
+                    # only its missing amount; never charge twice blindly.
+                    remaining = rt.store.get("holding", hold)["remaining"].get("flops", 0)
+                    charged = min(paid, cap - remaining)
+                    if charged < paid:
+                        try:
+                            rt.budgets.charge(hold, {"flops": paid - charged})
+                        except BaseException as retry_error:
+                            exc.add_note("Settlement retry: " + type(retry_error).__name__)
+                        remaining = rt.store.get("holding", hold)["remaining"].get("flops", 0)
+                        charged = min(paid, cap - remaining)
+        finally:
+            try:
+                rt.budgets.release(hold)
+            except Refused:
+                pass
+        self.flops_charged += charged
+        if charged > 0:
+            f._journal("spent", what="development", flops=charged)
+        if compute > charged:
+            self.flops_unfunded += compute - charged
+            f._journal("development-overrun", window=window,
+                       compute=compute, reserved=cap, charged=charged)
+        if charge_error is not None:
+            # Even a reconciled transient failure aborts promotion. Persistent
+            # storage failure cannot be made paid by assertion: any known
+            # shortfall remains explicit above and must not yield a commit.
+            raise charge_error
+
     def _commit(self, org, report):
+        """Promote the window's accepted organization as ONE transition.
+
+        Preflight (no mutation): every spawn id is new, every retired id is
+        registered, at least one cell survives, and the budget can pay the
+        whole structural cost. Then all spawns and retirements, their
+        charges and journal records run inside one store transaction while
+        the forest's in-memory registries are snapshotted. If any step
+        fails, the store rolls back as a unit, the registries are restored,
+        and the attempted structural cost is charged separately: a refused
+        or failed promotion changes no structure and still keeps its
+        expenditure. Surviving weights move last, after every governed
+        step has succeeded."""
         f, rt = self.forest, self.runtime
         cycle = f.cycle
         parents = {r["child"]: r.get("parent") for r in org.lineage}
         reasons = {r["child"]: r.get("op", "development") for r in org.lineage}
-        for cid in sorted(set(org.cells) - set(f.by_id)):
-            child = self.factory(cid, org.cells[cid].n_in,
-                                 org.cells[cid].n_hidden, 0)
-            child.restore(org.cells[cid].snapshot())
-            parent = parents.get(cid)
-            structure.spawn_cell(
-                rt.store, rt.budgets, rt.authority, rt.principal, f.budget_id,
-                f, child, parent if parent in f.by_id else None, cycle,
-                "development:" + reasons.get(cid, "spawn"), cost=self.SPAWN_COST)
-            report["spawned"].append(cid)
-        for cid in sorted(set(f.by_id) - set(org.cells)):
-            if len(f.nets) <= 1:
-                break
-            structure.retire_cell(
-                rt.store, rt.budgets, rt.authority, rt.principal, f.budget_id,
-                f, cid, "development:" + str((report["entry"] or {}).get("kept")),
-                cost=self.RETIRE_COST)
-            report["retired"].append(cid)
-        for cid, cell in org.cells.items():
-            net = f.by_id.get(cid)
-            if net is None or cid in report["spawned"]:
-                continue
-            snap = cell.snapshot()
-            if snap != net.snapshot():
-                net.restore(snap)
-                report["updated"].append(cid)
-        report["owners"] = {k: sorted(org.owners(k)) for k in sorted(org.resp)
-                            if org.owners(k) <= set(f.by_id)}
+        spawns = sorted(set(org.cells) - set(f.by_id))
+        retires = sorted(set(f.by_id) - set(org.cells))
+        cost = self.SPAWN_COST * len(spawns) + self.RETIRE_COST * len(retires)
+        problem = None
+        if len(f.nets) + len(spawns) - len(retires) < 1:
+            problem = "promotion would leave no cell"
+        elif cost > 0:
+            available = int(rt.store.get("budget", f.budget_id)
+                            .get("available", {}).get("flops", 0))
+            if available < cost:
+                problem = "promotion cost %d exceeds available %d" % (
+                    cost, available)
+        if problem is not None:
+            report["refused"] = "promotion refused: " + problem
+            f._journal("development-promotion-refused", window=report["window"],
+                       reason=problem, spawned=spawns, retired=retires)
+            report["owners"] = {k: v for k, v in report["owners"].items()
+                                if set(v) <= set(f.by_id)}
+            return
+        saved = _registries(f)
+        # Reserve the whole plan before any mutation. The hold survives a
+        # failed promotion transaction so attempted work can still be paid.
+        try:
+            plan_hold = (rt.budgets.hold(f.budget_id, rt.principal, {"flops": cost})
+                         if cost else None)
+        except Refused as exc:
+            report["refused"] = "promotion refused: " + str(exc)
+            return
+        attempted = 0
+        updated = []
+        next_owners = None
+        try:
+            with rt.store.transaction():
+                for cid in spawns:
+                    child = self.factory(cid, org.cells[cid].n_in,
+                                         org.cells[cid].n_hidden, 0)
+                    child.restore(org.cells[cid].snapshot())
+                    parent = parents.get(cid)
+                    attempted += self.SPAWN_COST
+                    structure.spawn_cell(
+                        rt.store, rt.budgets, rt.authority, rt.principal,
+                        f.budget_id, f, child,
+                        parent if parent in f.by_id else None, cycle,
+                        "development:" + reasons.get(cid, "spawn"),
+                        cost=0)
+                    rt.store.event("spent", what="cell-spawn", flops=self.SPAWN_COST)
+                for cid in retires:
+                    attempted += self.RETIRE_COST
+                    structure.retire_cell(
+                        rt.store, rt.budgets, rt.authority, rt.principal,
+                        f.budget_id, f, cid, "development:"
+                        + str((report["entry"] or {}).get("kept")),
+                        cost=0)
+                    rt.store.event("spent", what="cell-retire", flops=self.RETIRE_COST)
+                # Weight and responsibility preparation belong to the same
+                # promotion boundary as membership, not an unprotected tail.
+                for cid, cell in org.cells.items():
+                    net = f.by_id.get(cid)
+                    if net is None or cid in spawns:
+                        continue
+                    snap = cell.snapshot()
+                    if snap != net.snapshot():
+                        net.restore(snap)
+                        updated.append(cid)
+                next_owners = {k: sorted(org.owners(k)) for k in sorted(org.resp)
+                               if org.owners(k) <= set(f.by_id)}
+                if plan_hold is not None:
+                    rt.budgets.charge(plan_hold, {"flops": cost})
+        except BaseException as exc:
+            _restore_registries(f, saved)
+            if plan_hold is not None:
+                try:
+                    if attempted:
+                        rt.budgets.charge(plan_hold, {"flops": attempted})
+                        f._journal("spent", what="development-promotion-aborted",
+                                   flops=attempted)
+                    f._journal("development-promotion-aborted", window=report["window"],
+                               attempted=attempted, error=type(exc).__name__)
+                finally:
+                    try:
+                        rt.budgets.release(plan_hold)
+                    except Refused:
+                        pass
+            raise
+        report["spawned"].extend(spawns)
+        report["retired"].extend(retires)
+        report["updated"].extend(updated)
+        report["owners"] = next_owners
         self.note_ids(org.cells)
 
     # -- persistence -------------------------------------------------
@@ -304,4 +470,3 @@ class ForestDevelopment:
         self.flops_charged = int(state["flops_charged"])
         self.flops_unfunded = int(state["flops_unfunded"])
         self.history = copy.deepcopy(state["history"])
-

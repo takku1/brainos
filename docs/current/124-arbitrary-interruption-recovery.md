@@ -1,6 +1,12 @@
 # 124 Recovery from arbitrary interruption
 
-Date: 2026-12-02. Branch `agent/recovery`, from `99950fb`. This closes the
+Current status (2026-12-03): recovery implementation merged into `main`;
+`7a50d83` is an ancestor of inspected HEAD `ed62f6d`. The historical crash
+results below retain their original scope. Doc 128 requires requalification
+after the current governance/population repairs; global lifecycle qualification
+is not established by this merged status.
+
+Date: 2026-12-02. Originally branch `agent/recovery`, from `99950fb`. This closes the
 "arbitrary interruption" item that doc 123 left open in doc 121 package 1.
 Research callback queues across a cut are still open (see the end).
 

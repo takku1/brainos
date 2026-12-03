@@ -1,9 +1,30 @@
 # 127 Implementation plan for doc 122 (developmental control and inquiry)
 
-Status: **proposed plan, 2026-12-02. Design only.** No source, test, demo or
+Current status (2026-12-03): the baseline foundation/recovery/competence
+implementations are merged into `main` (`ed62f6d`). This document remains a
+design plan for the later slices. S0 conformance and S1 finite pure-observation
+valuation are implemented and engineering-tested in [132](132-finite-inquiry.md),
+with integrated checks in [128](128-main-consolidation.md). They are not live
+research dispatch. S2 finite trajectory admission is now implemented and
+engineering-tested in [133](133-finite-trajectory-admission.md), also without
+live dispatch. S3 bounded-error model sets now pass focused engineering checks
+in [134](134-bounded-error-model-sets.md). S4 local purpose/evidence contracts
+are now implemented opt-in in [136](136-authorized-purpose-and-evidence.md),
+with focused tests and unchanged parity. S5 now has an opt-in capability and
+matched-cost fixture evidence in [138](138-adaptive-instrumentation.md), including
+a negative null result; S6 onward remains gated. The
+owner's standalone-first Semantic Contracts review tracked in [135](135-semantic-contract-conformance.md).
+Q1 is now resolved by the owner: local language-model-assisted and structural-only
+S6 arms, no external API spending, with model access removed during independent
+qualification. [140](140-governed-semantic-proposals.md) records the verified local
+pin and optional provider foundation. This does not complete S6 or S9.
+Source citations below retain
+their original baseline.
+
+Status at authorship: **proposed plan, 2026-12-02. Design only.** No source, test, demo or
 frozen file is changed by this document. It maps every mechanism in
 [122](122-developmental-control-and-inquiry.md) to the code at `99950fb`
-(head of `refactor/engine`, the doc [123](123-engine-foundation-refactor.md)
+(then head of `refactor/engine`, now an ancestor of main; the doc [123](123-engine-foundation-refactor.md)
 foundation work), orders the work into verifiable vertical slices and names
 what each slice must prove. Doc 122 remains a research reference; this plan
 does not promote it into the implemented architecture ([01](01-architecture.md))
@@ -20,18 +41,19 @@ and `tests/test_discoverymath.py`. Code claims below cite `file:function`
 and were read at `99950fb`; nothing was executed for this plan except a
 read-only AST scan of `governed()` call sites (section 8, C2).
 
-## 1. Summary
+## 1. Summary at the inspected baseline
 
 Doc 122 asks for four coupled things: identify the world, act under
 authorized constraints, develop instruments and procedures, and develop
 organization. The repository already has most of the *contract* vocabulary
 (unknown value, proposal v2, typed artifact references, matched trained
 continuation, provenance and correlated-evidence handling, a conserved
-ledger). What it lacks is almost all of the *epistemic and constraint
+ledger). At that baseline it lacked almost all of the *epistemic and constraint
 mathematics*: there is no belief over models, no consistency set, no
 probe valuation outside a test file, no trajectory-viability check, no
 authorized purpose/viability record, no observation-configuration choice
-and no procedure grammar.
+and no procedure grammar. The current S0–S2 implementation delta is recorded
+above and in docs 132–133; the tables below retain their baseline assessment.
 
 The plan therefore builds small, pure-Python, finite-exact calculators and
 typed records in `src` first (they need nothing from the in-flight work),
@@ -270,13 +292,13 @@ class Instruments:   # src/brainos/capabilities/instruments.py
 
 | In-flight work | What this plan needs from it | Slices blocked |
 | --- | --- | --- |
-| 123 foundation (`refactor/engine`, unmerged) | Store query/indices, `Budgets.retire/fund`, decisions-from-cycle-record, parity digest | S4 onward (anything touching Store records or the Observatory). S0-S3 are pure and can start now |
+| 123 foundation (merged in main; originally `refactor/engine`) | Store query/indices, `Budgets.retire/fund`, decisions-from-cycle-record, parity digest | S4 onward (anything touching Store records or the Observatory). S0-S3 are pure and can start now |
 | 124 arbitrary-interruption recovery | A continuation-owner registration path that survives arbitrary cuts; S4/S5 add owners (`Purposes`, `Instruments`, `ModelSet` instances, S6 experiment state) | S4 persistence, S5, S6 restart arm |
 | Engine service extraction (`agent/services`) | Stable service seams (Treasury pattern) instead of `Engine` methods; S5/S6 should not edit `observatory_server.py` before it lands | Any live-Observatory wiring; S6 stays a standalone demo fixture until then |
 | 125 scaffolding audit | Classification of mechanisms this plan would extend: `complement.lookahead_affinity`, `ResearchService` VOI gate, `Regulator.select_joint`, `knapsack_reference`, Goal-0 | S7 (do not extend anything 125 marks for isolation or removal) |
 | 126 discovery to competence | Forest competence adapter, versioned competence, concept→Forest connection, many-encodings world (R28) | Abstraction claims in S6, all of S7 and S8 |
 
-The order below avoids overlapping write scopes with those branches: S0-S3
+The order below originally avoided overlapping write scopes with those branches; current work on main uses doc 128 ownership: S0-S3
 add new files under `src/brainos/cognition/` and `tests/` only.
 
 ## 6. Vertical slices
@@ -302,7 +324,7 @@ test suite decides it; "research-gated" means a predeclared experiment does.
      (documents C2's second half rather than hiding it).
   5. Observer reads (`_present`, telemetry) never change the next cycle record
      (extends doc 123's split; uses its parity harness).
-- **Gate.** All tests pass on `refactor/engine`; any failure becomes a defect
+- **Gate.** All tests pass on integrated main; any failure becomes a defect
   report and a separate fix, not a test edit.
 - **Falsification.** Not applicable; finding a violation is the useful outcome.
 
@@ -535,7 +557,9 @@ code guarantees.
 
 ## 9. Open questions for the owner
 
-- **Q1. Semantic models.** May a governed language model act as a proposal
+- **Q1. Semantic models (resolved for S6).** The owner selected a local proposal
+  provider alongside structural controls; see 140. Original question: may a
+  governed language model act as a proposal
   primitive (questions and hypotheses as data, held constant across arms), or
   must question generation stay structural enumeration? This decides S9 and
   how ambitious S6's "unsupplied question" can be.

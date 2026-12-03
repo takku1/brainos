@@ -68,7 +68,7 @@ class Proposal(dict):
         self.lifecycle = Lifecycle()
 
 
-def validate_proposal_v2(proposal):
+def validate_proposal_v2(proposal, *, purpose_reader=None, require_purpose=False):
     """Opt-in envelope; legacy Proposal/candidate callers remain unchanged."""
     if (not isinstance(proposal, dict) or type(proposal.get("schema")) is not int
             or proposal.get("schema") != 2):
@@ -125,6 +125,14 @@ def validate_proposal_v2(proposal):
     if type(trial["limit"]) is not int or trial["limit"] < 1 or any(
             not isinstance(trial[k], str) or not trial[k] for k in ("stop", "evaluate", "promote")):
         raise Refused("invalid trial contract")
+    if type(require_purpose) is not bool:
+        raise Refused('explicit purpose-resolution flag required')
+    if require_purpose:
+        if purpose_reader is None:
+            raise Refused('trusted purpose reader required')
+        purpose = purpose_reader.resolve(proposal['purpose'], proposal.get('purpose_version'))
+        if val['unit'] != purpose['utility_unit'] or val['horizon'] > purpose['horizon']:
+            raise Refused('proposal unit/horizon exceeds authorized purpose contract')
     encode(proposal)
     return proposal
 

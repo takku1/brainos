@@ -70,6 +70,9 @@ KINDS = ("structured", "null", "conjunctive")
 # fallback for unseen signatures).
 ARMS = ("adapt", "adapt-route", "raw-key", "raw-forest", "raw-model",
         "raw-model-sgd")
+# New engineering arm is opt-in; frozen CONFIG/ARMS and doc126 runs keep
+# their original meaning. No evaluation seed is relabeled as fresh.
+OPTIONAL_ARMS = ("adapt-fallback",)
 REPORTED = ("adapt", "adapt-route", "raw-key", "raw-factored", "raw-forest",
             "raw-model", "raw-model-sgd")
 # Preregistered primary contrasts: the adapter must beat every one of these.
@@ -268,7 +271,7 @@ def _run_forest_arm(arm, world, config, workdir):
             adapter = CompetenceAdapter(
                 forest, stage=stage, keying=keying, refiner=refiner,
                 refine_every=config["refine_every"], memory=config["memory"],
-                route_cost=config["route_cost"])
+                route_cost=config["route_cost"], raw_fallback=arm == "adapt-fallback")
         cycles = 0
         slots = max(1, len(forest.nets) // 2)
         while True:
@@ -485,6 +488,8 @@ def main(argv=None):
     seeds = ENGINEERING_SEEDS if args.seeds == "engineering" else EVALUATION_SEEDS
     kinds = [k for k in args.kinds.split(",") if k]
     arms = tuple(a for a in args.arms.split(",") if a)
+    if set(arms) - set(ARMS + OPTIONAL_ARMS):
+        raise SystemExit("unknown arm")
     runs = []
     for kind in kinds:
         for seed in seeds:
@@ -493,8 +498,13 @@ def main(argv=None):
             print(kind, seed, run["elapsed_s"], "s",
                   {a: round(v["unseen"]["mse"], 4) for a, v in run["arms"].items()},
                   flush=True)
-    report = {"protocol": "docs/current/126-discovery-to-competence.md",
+    protocol = ("docs/current/131-competence-fallback.md" if "adapt-fallback" in arms
+                else "docs/current/126-discovery-to-competence.md")
+    report = {"protocol": protocol,
               "config": CONFIG, "config_digest": config_digest(),
+              "source_hashes": {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+                                for path in (Path(__file__), Path(__file__).resolve().parents[1]
+                                             / "src/brainos/ecology/competence_adapter.py")},
               "seed_set": args.seeds, "seeds": list(seeds), "kinds": kinds,
               "arms": list(arms), "runs": runs, "summary": summarize(runs)}
     out.parent.mkdir(parents=True, exist_ok=True)

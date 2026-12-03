@@ -237,6 +237,60 @@ class KeyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             CompetenceAdapter.restore(self.h.forest, {"version": 99})
 
+    def test_opt_in_fallback_uses_prior_repeated_joint_evidence(self):
+        a = CompetenceAdapter(self.h.forest, stage="curriculum", raw_fallback=True,
+                              refine_every=1000)
+        ids = [n.id for n in self.h.forest.nets]
+        # Both individual attributes are marginally uninformative; the joint
+        # signature predicts different cell loss profiles (XOR).
+        for _ in range(8):
+            for x in range(2):
+                for y in range(2):
+                    good = ids[x ^ y]
+                    a.entries.append({"sig": {"x": x, "y": y},
+                                      "losses": {n: .05 if n == good else .8 for n in ids}})
+        evidence = a._qualify_fallback()
+        self.assertTrue(evidence["active"])
+        self.assertAlmostEqual(evidence["raw_error"], 0)
+        a.fallback_evidence = evidence
+        self.assertTrue(a.key_of({"x": 0, "y": 0}).startswith("raw:"))
+        self.assertNotEqual(a.trainees({"x": 0, "y": 0}),
+                            a.trainees({"x": 1, "y": 0}))
+        restored = CompetenceAdapter.restore(self.h.forest, a.snapshot())
+        self.assertEqual(restored.snapshot(), a.snapshot())
+
+    def test_fallback_is_not_enabled_by_novelty_or_homogeneous_evidence(self):
+        a = CompetenceAdapter(self.h.forest, stage="route", raw_fallback=True)
+        ids = [n.id for n in self.h.forest.nets]
+        for i in range(20):
+            a.entries.append({"sig": {"x": i}, "losses": {n: .1 for n in ids}})
+        self.assertFalse(a._qualify_fallback()["active"])
+        for _ in range(3):
+            a.entries.extend(a.entries[:20])
+        self.assertFalse(a._qualify_fallback()["active"])
+
+    def test_validation_charge_is_bounded(self):
+        a = CompetenceAdapter(self.h.forest, stage="observe", raw_fallback=True,
+                              refine_every=2)
+        _, probe = _block(5)
+        a.observe(_sig(0), probe)
+        bound = a.cycle_bound(_sig(0), len(probe))
+        before = self.h.spent()
+        a.observe(_sig(0), probe)
+        self.assertIn("validate-fallback", a.charged)
+        self.assertLessEqual(self.h.spent() - before, bound)
+        self.assertTrue(self.h.rt.budgets.audit(self.h.bid)["balanced"])
+
+    def test_refused_validation_leaves_fallback_evidence_unchanged(self):
+        a = CompetenceAdapter(self.h.forest, stage="observe", raw_fallback=True)
+        before = a.snapshot()
+        available = self.h.rt.store.get("budget", self.h.bid)["available"]["flops"]
+        with self.assertRaises(Refused):
+            a._governed("validate-fallback", available + 1,
+                        a._qualify_fallback, {"contexts": 0})
+        self.assertEqual(a.snapshot(), before)
+        self.assertEqual(self.h.spent(), 0)
+
 
 TINY = dict(dc.CONFIG, warmup_cycles=2, continuation_flops=400_000,
             eval_per_unseen_key=1, eval_seen_contexts=4, eval_samples=20,

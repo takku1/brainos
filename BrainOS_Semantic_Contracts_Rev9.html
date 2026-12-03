@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+
+<html lang="en"><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>BrainOS | Semantic Contracts</title><style>
+:root{color-scheme:dark;--bg:#10151e;--panel:#192231;--ink:#e6edf6;--muted:#aab9cc;--accent:#79d9c4;--blue:#91baff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:32px 22px 70px}h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:12px 0}h2{font-size:25px;margin-top:40px}h3{font-size:18px}p{max-width:85ch}small,.muted{color:var(--muted)}.tag{color:var(--accent);font:700 12px monospace;letter-spacing:2px}section,.panel{background:var(--panel);border:1px solid #354357;border-radius:14px;padding:22px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.grid .panel{margin:0}a{color:var(--blue)}nav{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}code,pre{font-family:ui-monospace,monospace;color:#b9e5d9}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101722;padding:16px;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:10px;text-align:left;border-bottom:1px solid #354357;vertical-align:top}th{color:var(--accent)}.scroll{overflow:auto}label{display:block;margin:12px 0}input[type=range]{width:100%;accent-color:var(--accent)}select,button{font:inherit;background:#26374a;color:var(--ink);border:1px solid #53677e;border-radius:7px;padding:8px 12px}button{cursor:pointer}button:hover{background:#3b526b}.metric{font-size:28px;font-weight:700;color:var(--accent)}.bar{height:14px;background:#101722;border-radius:4px;overflow:hidden}.fill{height:100%;background:var(--accent)}.flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}.node{flex:1;min-width:120px;border:1px solid #56718a;border-radius:9px;padding:14px;text-align:center}.arrow{align-self:center;color:var(--accent)}.warn{border-left:4px solid #e6b66e;padding-left:14px}.ok{color:#79d9c4}.bad{color:#ff9c91}svg{width:100%;height:auto}footer{color:var(--muted);margin-top:35px}@media print{body{background:white;color:black}section,.panel{background:white;color:black}pre{background:#eee;color:black}nav,button{display:none}}
+</style><main><div class="tag">BRAINOS / RESEARCH DESIGN / REV 09</div><h1>learned representation alignment: semantic contracts &amp; bounded compression</h1><p>Semantic interoperability among heterogeneous agents. A minimal, testable communication framework that preserves independent representations and keeps policy authority outside learned translation.</p><p class="warn">Design proposal and executable synthetic demonstrations, not BrainOS integration or measured experimental evidence. All numerical examples below are synthetic. REV 09 is a candidate specification; the deterministic calculator does not run paired stochastic worlds or validate runtime security.</p><nav><a href="#architecture">01 / Minimal architecture</a> <a href="#section-02">02 / Contract and message format</a> <a href="#gate">03 / Interactive gate simulator</a> <a href="#math">04 / Mathematical contract</a> <a href="#section-05">05 / Mapping scalability calculator</a> <a href="#experiment">06 / Four-arm experiment lab</a> <a href="#implementation">07 / Implementation and qualification</a> <a href="#spec">08 / Contract &amp; evaluation specification</a> <a href="#section-09">09 / Adversarial conformance &amp; preregistration draft</a> <a href="#section-10">10 / Normative protocol specification</a> <a href="#records">11 / Record integrity and protocol completion</a> </nav>
+<h2 id="architecture">01 / Minimal architecture</h2><div class="grid"><div class="panel"><h3>Flexible channel</h3>Hypotheses, local terminology, negotiated references and latent messages. Uncertain meanings are permitted. No privileged execution.</div><div class="panel"><h3>Strict channel</h3>Versioned contracts, typed evidence and action requests. Explicit scope, provenance, freshness and authority checks.</div></div><section><div class="flow"><div class="node">Cell A<br/><small>Private representation</small></div><span class="arrow">→</span><div class="node">Exchange<br/><small>Typed or flexible message</small></div><span class="arrow">→</span><div class="node">Cell B<br/><small>Independent interpretation</small></div></div><p>Use direct identifiers first. Invoke learned representation alignment only for genuine representation mismatch. Promote a useful shorthand into a contract only after grounding, versioning and qualification.</p><div class="flow"><div class="node">Semantic<br/><small>Meaning resolved?</small></div><span class="arrow">→</span><div class="node">Epistemic<br/><small>Evidence adequate?</small></div><span class="arrow">→</span><div class="node">Authority<br/><small>Permitted?</small></div><span class="arrow">→</span><div class="node">Execution<br/><small>Verify outcome</small></div></div></section>
+<h2 id="section-02">02 / Contract and message format</h2><div class="grid"><div class="panel"><h3>Temporary alias</h3><pre>{
+  "mode": "flexible",
+  "envelope_version": 1,
+  "message_id": "msg:12",
+  "community": "identity",
+  "session": "review:4",
+  "sender": "cell:A",
+  "alias": "access-gap",
+  "generation": 1,
+  "claim": "possible excessive access",
+  "issued_at_ms": 1000,
+  "expires_at_ms": 2000
+}</pre>May prompt discussion or investigation, never authorization.</div><div class="panel"><h3>Strict reference</h3><pre>{
+  "mode": "strict",
+  "envelope_version": 1,
+  "request_id": "req:21",
+  "contract_id": "access.review",
+  "contract_version": 3,
+  "contract_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "principal": "principal:42",
+  "environment": "tenant:1",
+  "scope": {
+    "tenant": "tenant:1",
+    "resource_type": "application",
+    "resource_id": "app:7"
+  },
+  "operation": "request_review",
+  "contract_args": {
+    "review_kind": "entitlement"
+  },
+  "payload_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "evidence_ids": [
+    "receipt:19"
+  ],
+  "qualification_id": "qualification:8",
+  "sender": "cell:A",
+  "idempotency_key": "idem:21",
+  "issued_at_ms": 1000,
+  "expires_at_ms": 2000,
+  "dependencies": [
+    {
+      "issuer": "registry:1",
+      "kind": "resource",
+      "id": "app:7",
+      "version": 11
+    }
+  ],
+  "permit_ref": "permit:21"
+}</pre>NON-EXECUTABLE SHAPE FIXTURE: zero digests intentionally fail runtime verification. Resolve against an authoritative version and validate evidence independently.</div></div><p>Contract records contain definitions, typed arguments, scope, source/version, examples, counterexamples, applicability, freshness and invalidation dependencies. </p>
+<section><h3>Certified core and asymmetric risk</h3><p>Strict terms require qualification against authoritative definitions, shared observable cases and adversarial boundary examples. Flexible terms remain negotiable. Qualification binds cell identity, contract version, scope, adapter version and evidence epoch. Critical distinctions require exact typed-field preservation; average agreement cannot substitute for correctness.</p><pre>Core(i,k,v,scope) = source_verified ∧ probe_pass ∧ dependencies_current ∧ typed_fields_exact
+Admit = Core ∧ evidence_adequate ∧ fresh ∧ authority</pre><p>Recertify on dependency changes, failed counterexamples or measured drift above a preregistered threshold. Version changes invalidate immediately, regardless of drift score. Periodic bounded probes test reward-induced ambiguity and confident mutual error. Probe schedules and thresholds must be qualified empirically.</p><div class="flow"><div class="node">Contract @3 / adapter v1</div><span class="arrow">→</span><div class="node">Aliases + qualifications + cached translations</div><span class="arrow">→</span><div class="node">Pending proposals</div></div><p>On update: invalidate dependent artifacts transitively, cancel or revalidate pending proposals, retain historical receipts, fall back to explicit fields. Recheck dependency versions at commit. Never undo attempted expenditure or silently replay external effects.</p></section><h2 id="gate">03 / Interactive gate simulator</h2><section><div class="grid"><div><label>Channel <select id="mode"><option value="strict">Strict</option><option value="flex">Flexible</option></select></label><label>Requested operation <select id="op"><option value="act">Change access</option><option value="talk">Discuss hypothesis</option></select></label><label><input checked="" id="meaning" type="checkbox"/> Exact contract/version and scope resolved</label><label><input checked="" id="evidence" type="checkbox"/> Independent evidence adequate</label><label><input checked="" id="fresh" type="checkbox"/> Evidence and contract current</label><label><input checked="" id="core" type="checkbox"/> Certified core qualification current</label><label><input checked="" id="scope" type="checkbox"/> Principal, environment and operation applicable</label><label><input checked="" id="commit" type="checkbox"/> Commit-time versions and state still match</label><label><input checked="" id="auth" type="checkbox"/> Trusted authorization and budget valid</label></div><div><h3>Decision trace</h3><div aria-live="polite" id="trace"></div><p class="metric" id="decision"></p><small>This deterministic demonstration never executes an operation. Real admission must validate trusted receipts, not caller-supplied booleans.</small></div></div></section>
+<h2 id="math">04 / Mathematical contract</h2><section><h3>Representation translation</h3><pre>ẑⱼ = Tᵢⱼ(zᵢ)  or  Dⱼ,g(Eᵢ,g(zᵢ))</pre><p>Choose translation only if its measured downstream benefit exceeds fitting, validation, inference and maintenance cost. For overlapping communities the mapping count is 2Σᵢ |Gᵢ|, not universally 2n. Sparse pairwise mappings may be cheaper.</p><h3>Grounded semantic loss</h3><pre>L = E[ℓ(y*, ŷ)] + κ E[ℓcritical(y*, ŷ)]
+J = E[Utask] − λᵀ Ctotal</pre><p>Use externally scored outcomes y*, not agreement alone. Compare calibrated distributions only on aligned contexts and actions. Critical policy distinctions are hard requirements, not merely soft penalties.</p><h3>Compression and promotion</h3><pre>ΔV = E[Ucompressed − Ubaseline] − λᵀ E[Ccompressed − Cbaseline]
+Promote only if LCB(ΔV) &gt; 0 and all safety gates pass.</pre><p>Include setup, lookup, translation, verification, retries, drift repair and storage in costs. Unknown value warrants bounded testing, not automatic adoption. Strict admission requires semantic validity ∧ evidence validity ∧ trusted authority.</p></section>
+<h2 id="section-05">05 / Mapping scalability calculator</h2><section><label>Cells: <output id="nval"></output><input id="n" max="100" min="2" type="range" value="20"/></label><label>Average communities per cell: <output id="gval"></output><input id="g" max="8" min="1" type="range" value="2"/></label><label>Directed pairwise connectivity: <output id="pval"></output><input id="p" max="100" min="0" type="range" value="25"/></label><label>Translation hops: <output id="hval"></output><input id="hops" max="8" min="1" type="range" value="2"/></label><label>Per-hop loss: <output id="lval"></output><input id="loss" max="30" min="0" type="range" value="5"/></label><div id="maps"></div><p id="hopresult"></p><label>Transport/context loss per hop (%): <output id="transportval"></output><input id="transport" max="30" min="0" type="range" value="1"/></label><div id="hopchart"></div><small>Illustrative independent per-hop survival model: (1 − loss)^h. Actual errors can correlate; adapter counts do not measure latency. Immutable references avoid repeated translation but still require successful delivery, scope validation and current contract resolution. The graph conditions on valid endpoints and assumes independent losses.</small><small>Counts only, not measured compute or quality. Pairwise count rounded to nearest edge.</small></section>
+<h2 id="experiment">06 / Four-arm experiment lab</h2><section><div class="scroll"><table><thead><tr><th>Arm</th><th>Mechanism</th></tr></thead><tbody><tr><td>A</td><td>Fixed schema + knowledge lookup</td></tr><tr><td>B</td><td>Pairwise learned representation alignment</td></tr><tr><td>C</td><td>Shared versioned contract + bounded compression</td></tr><tr><td>D</td><td>C + drift and evidence qualification</td></tr></tbody></table></div><p>All arms retain identical trusted authority checks and minimum strict-channel safety. D adds proactive qualification, not exclusive access to basic security.</p><label>Temporal drift: <output id="dval"></output><input id="drift" max="100" min="0" type="range" value="25"/></label><label>Environment/view drift: <output id="sval"></output><input id="spatial" max="100" min="0" type="range" value="15"/></label><label>Task/session drift: <output id="tval"></output><input id="session" max="100" min="0" type="range" value="10"/></label><label>Ambiguous requests: <output id="aval"></output><input id="amb" max="100" min="0" type="range" value="20"/></label><label>Repeated uses per contract: <output id="rval"></output><input id="reuse" max="100" min="1" type="range" value="20"/></label><div class="scroll" id="results"></div><div id="chart"></div><h3>Break-even reuse against A</h3><div id="breakeven"></div><small>Analytic synthetic model: 1,000 expected requests; three separate drift inputs and ambiguity, hand-chosen coefficients, no empirical claims. False-policy decisions are distinct from proposal events and executed violations. Cost includes amortized setup and retries; tasks unresolved at deadline are not counted as successes.</small><details><summary>Inspect model assumptions</summary><pre id="assumptions"></pre></details><button id="export">Export synthetic results CSV</button></section>
+<h2 id="implementation">07 / Implementation and qualification</h2><section><div class="scroll"><table><tr><th>Stage</th><th>Deliverable</th><th>Gate</th></tr><tr><td>0</td><td>Exchange message modes and versioned contract lookup using existing artifact ownership</td><td>Reject stale, malformed, ambiguous and unauthorized requests; replay safe</td></tr><tr><td>1</td><td>Bounded alias negotiation and explicit expansion</td><td>Round-trip critical fields preserved; fallback to full message</td></tr><tr><td>2</td><td>Optional learned representation alignment adapter for mismatched representations</td><td>Held-out downstream accuracy and total cost versus schema lookup</td></tr><tr><td>3</td><td>Drift probes and independent evidence qualification</td><td>Detect changed meaning, invalidate dependent references, retain history</td></tr><tr><td>4</td><td>Four-arm matched evaluation</td><td>Preregistered accuracy, false-policy rate and cost per resolved task</td></tr></table></div><p>Use the same independently scored tasks, resource ceilings, evidence access and paired environment seeds. Include unseen concepts, conflicting aliases, changed policy versions, shared false beliefs, sparse communication and newcomer onboarding. Report confidence intervals over independent worlds, unresolved rate, false refusals and actual unauthorized execution separately. Freeze thresholds before evaluation; no promotion from the synthetic model.</p><h3>Failure-handling acceptance matrix</h3><div class="scroll"><table><tr><th>Stage</th><th>Invalidation / audit identity</th><th>Rollback or refusal criterion</th></tr><tr><td>0</td><td>Contract version, scope, evidence epoch; request ID + principal + operation + payload digest</td><td>Reject stale or conflicting replay; retain receipt</td></tr><tr><td>1</td><td>Alias → contract dependency; expansion digest</td><td>Disable alias on ambiguity or critical field loss</td></tr><tr><td>2</td><td>Adapter version + source/recipient competence versions</td><td>Invalidate mappings on retraining; use explicit schema</td></tr><tr><td>3</td><td>Qualification ID, probe set, evidence epoch; cascade to pending proposals</td><td>Quarantine failed qualification; revalidate before commit</td></tr><tr><td>4</td><td>Frozen configuration, world seed, trial ID, outcome receipt</td><td>Reject promotion on safety or efficacy failure; preserve costs and history</td></tr></table></div><p>Idempotency keys must bind canonical payloads; conflicting reuse is rejected. External effects require verified receipts and reconciliation, not blind retries.</p><h3>Ownership and failure handling</h3><p>Exchange transports messages; existing knowledge/artifact owners retain contracts; learned representation alignment is an optional codec; the kernel remains the sole authority and resource gate. Cache keys include contract version, scope and adapter version. On drift, invalidate dependent aliases, fall back to explicit definitions and requalify. Preserve idempotency, audit receipts and attempted expenditure. Do not create a new cultural controller.</p></section><h2 id="spec">08 / Contract &amp; evaluation specification</h2><section><h3>Minimal executable contract envelope</h3><p>Proposed JSON Schema (2020-12). Shape validation is not semantic qualification. Resolve identifiers against existing owners; verify digests, authorization and receipts independently. No new authority store.</p><pre id="schema"></pre><button id="schemaDownload">Export strict JSON Schema</button><h3>Flexible message envelope</h3><p>Flexible messages carry claims and optional alias references, never executable authority. Authenticate sender and resolve community/session membership independently. Alias generation identifies a cache entry, not a qualification. Unknown or expired aliases require explicit expansion or clarification. Reject mixed envelopes; promotion creates a new strict proposal with a new request ID and all required checks.</p><pre id="flexSchema"></pre><button id="flexDownload">Export flexible JSON Schema</button><p>Route by exact mode and validate the corresponding schema before interpretation. Scope identifies the resource boundary within the environment; principal identifies the affected identity. The authenticated caller is separately bound by the trusted permit. Validate contract_args against the referenced contract-specific schema, and bind canonical arguments and scope into the payload digest. Envelope validation alone does not establish authorization.</p><h3>Proposal and commit protocol</h3><div class="flow"><div class="node">Resolve exact version &amp; scope</div><span class="arrow">→</span><div class="node">Validate evidence &amp; qualification</div><span class="arrow">→</span><div class="node">Reserve &amp; bind permit</div><span class="arrow">→</span><div class="node">Atomic version check / commit</div></div><p>Bind authenticated caller, principal, environment, scope, canonical contract arguments, operation, payload digest, contract digest, evidence epoch, adapter and competence versions, authorization epoch and expected resource version to the proposal. At commit, compare trusted current values within the same transaction as internal mutation. For external effects, use conditional writes or fenced leases where supported, durable intent and idempotent receipts; otherwise reconcile or refuse when safety cannot be guaranteed. A check followed by an unconditional remote write is not atomic. Preserve spent resources and audit history on abort.</p><h3>Flexible alias lifecycle</h3><pre>alias key = (community, session, sender, alias, generation)
+valid = now &lt; expiry AND uses &lt; use_cap AND disagreements &lt; limit
+        AND dependencies_current
+value = measured avoided communication cost − maintenance − repair cost</pre><p>Use bounded per-community storage and receiver-time TTL; expire on any invalid dependency or exhausted budget. Evict expired entries first, then lowest measured value with deterministic tie-breaking. Unknown aliases expand explicitly or request clarification. Promotion requires independent grounding and a new versioned contract, never a privilege upgrade. Proposed starting limits: TTL 100 seconds (100,000 ms), 32 uses, 2 disagreements, 128 aliases/community; tune on pilot only.</p><h3>Interactive alias lifecycle</h3><label>Age (seconds)<input id="age" max="150" min="0" type="range" value="20"/></label><label>Uses<input id="uses" max="50" min="0" type="range" value="5"/></label><label>Disagreements<input id="disagree" max="5" min="0" type="range" value="0"/></label><label><input checked="" id="deps" type="checkbox"/> Dependencies current</label><p aria-live="polite" id="aliasResult"></p><h3>Translation decision</h3><p>Exact typed identifier first; explicit schema/ontology mapping for discrete mismatches; learned representation alignment projector only for continuous latent mismatch with held-out downstream benefit. A projector never certifies policy. Shared meaning does not require shared conclusions: evaluate interpretation against common reference cases, then score each evidence-based claim independently.</p></section><h2 id="section-09">09 / Adversarial conformance &amp; preregistration draft</h2><section><div class="scroll"><table><tr><th>Test</th><th>Expected result</th></tr><tr><td>Stale contract + ambiguous meaning</td><td>Both blockers visible; no effect</td></tr><tr><td>Valid rule, wrong tenant or principal</td><td>Scope failure; no effect</td></tr><tr><td>Policy update between proposal and commit</td><td>Version conflict; revalidate, no stale commit</td></tr><tr><td>Adapter retrain / competence change</td><td>Invalidate dependent qualification and aliases transitively</td></tr><tr><td>Same idempotency key, changed payload</td><td>Reject conflict; exact replay returns prior receipt</td></tr><tr><td>Expired alias / exhausted use budget</td><td>Explicit expansion or clarification</td></tr><tr><td>Shared false belief / adversarial shorthand</td><td>Independent counterexample rejects qualification</td></tr><tr><td>Correct semantics, conflicting evidence</td><td>Preserve competing claims; investigate</td></tr><tr><td>Crash after external effect, before receipt</td><td>Reconcile; no blind repeat</td></tr><tr><td>Refuse all requests</td><td>Fails availability and correct resolution gates</td></tr></table></div><h3>Additional envelope conformance</h3><p>Accept both canonical examples under their own schemas; reject cross-mode routing, missing scope, alias without generation, generation without alias, unknown fields and flexible action injection. Reject schema-valid but unauthorized strict proposals at the trusted gate. Discussion diagnostics are hypothetical action blockers, not restrictions on exploratory conversation.</p><h3>Frozen evaluation plan (proposed, not yet registered)</h3><p>Four arms as above; all use identical strict authority, exact scope and commit checks. B adds optional pairwise latent translation; C adds versioned references and bounded aliases; D adds proactive probes and recertification. Include routine, boundary, stale, cross-environment, session handoff, strategic ambiguity and shared-error cases. Ground truth is held by an independent scorer, not agents. Use paired exogenous event streams, equal finite resource ceilings and independent world seeds; meter setup, transport, translation, storage, probes, retries, escalation and governance. Pilot 10 worlds, then determine sample size from paired variance and freeze code, seeds, thresholds and analysis before held-out evaluation.</p><p>Primary: correct terminal resolutions / all requests and total charged cost / correct resolution (undefined if zero correct). Mutually exclusive terminal buckets: correct, false refusal, unresolved at deadline, false-policy decision, other incorrect. Separately count false-policy proposals per proposal and per request, actual unauthorized effects, latency, and boundary pass / boundary cases. Correct refusals count as correct. Unnecessary escalations that eventually resolve count in escalation event and latency metrics, not unresolved terminal bucket.</p><p>Proposed promotion criteria versus A: paired world bootstrap 95% lower bound on correct-resolution difference above −2 percentage points; upper bound on cost ratio below 0.90; boundary pass lower bound at least 95%; false-refusal and unresolved differences each upper bound below +2 points; no observed unauthorized effects and all deterministic conformance tests pass. Report exact binomial upper bounds for rare failures only when independent trials justify them; otherwise cluster by world. Zero observed failures is not proof of safety. Use Holm correction across confirmatory arm comparisons; freeze thresholds after pilot, never tune on held-out results. D must additionally justify its overhead versus C. If no arm qualifies retain A.</p><p>Rollback: disable optional codec/alias/probe feature, invalidate dependent artifacts, restore explicit schema route, retain receipts and charges. No rollback of external effects without separately authorized compensation.</p></section><footer>Basis: supplied critique and preceding BrainOS proposal. REV 09 preserves REV 08 and incorporates the supplied consistency review, including canonical envelopes and discussion diagnostics; the proposed protocol has not been empirically validated. Drift dimensions and synthetic coefficients are design assumptions. No fresh repository audit; standards research updated in Section 11.</footer><section><h2 id="section-10">10 / Normative protocol specification</h2><p>Normative precedence: Sections 10 and 11 jointly define the protocol; Section 11 extends Section 10 without overriding it. Sections 01–09 are explanatory or experimental, not independent protocol definitions. Agent denotes a BrainOS cell; community denotes a collaboration group; competence version denotes an immutable model revision; kernel denotes the trusted authorization and resource accounting component. Learned representation alignment is an optional fitted cross-space mapping, not a schema translator or authorization mechanism.</p><h3>Contract registry and versioning</h3><p>Existing artifact owners store immutable contract records. Authorized authors propose revisions; a distinct authorized reviewer approves the source, argument schema, scope and tests. The kernel verifies approval references against its trusted registry. Every semantic or schema change increments the integer version, starting at 1. Additive optional fields are compatible only after explicit compatibility testing; required fields, changed defaults, renamed fields and changed applicability are breaking. Even compatible changes invalidate dependent qualifications and pending proposals. Committed receipts remain immutable historical records, not evidence of current validity. Validate embedded argument schemas against Draft 2020-12; prohibit remote references and unbounded validation work. Apply contract-specific evidence, qualification and permit requirements after envelope validation. Read-only requests may omit evidence and qualification when the contract permits; access authorization remains mandatory.</p><h3>Contract record</h3><pre>{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "definition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "effect": {
+      "enum": [
+        "read",
+        "write"
+      ]
+    },
+    "argument_schema": {
+      "type": "object"
+    },
+    "applicable_resource_types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 1
+    },
+    "counterexamples": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 1
+    },
+    "evidence_required": {
+      "type": "boolean"
+    },
+    "qualification_required": {
+      "type": "boolean"
+    },
+    "max_age_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "approval_ref": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "contract_id",
+    "version",
+    "definition",
+    "operation",
+    "effect",
+    "argument_schema",
+    "applicable_resource_types",
+    "source_refs",
+    "examples",
+    "counterexamples",
+    "evidence_required",
+    "qualification_required",
+    "max_age_ms",
+    "dependencies",
+    "approval_ref"
+  ]
+}</pre><button onclick="downloadSchema(this)">Export JSON Schema</button><h3>Example argument schema</h3><pre>{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "review_kind": {
+      "enum": [
+        "entitlement",
+        "role"
+      ]
+    }
+  },
+  "required": [
+    "review_kind"
+  ]
+}</pre><button onclick="downloadSchema(this)">Export JSON Schema</button><h3>Alias cache record</h3><pre>{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "community": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sender": {
+      "type": "string",
+      "minLength": 1
+    },
+    "alias": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "expansion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "expires_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "uses": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "max_uses": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "disagreements": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "max_disagreements": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "community",
+    "session",
+    "sender",
+    "alias",
+    "generation",
+    "expansion",
+    "created_at_ms",
+    "expires_at_ms",
+    "uses",
+    "max_uses",
+    "disagreements",
+    "max_disagreements",
+    "dependencies"
+  ]
+}</pre><button onclick="downloadSchema(this)">Export JSON Schema</button><h3>Canonicalization, authentication and replay</h3><p>Use RFC 8785 JCS UTF-8 serialization and SHA-256 lowercase hexadecimal. Contract digest = SHA256(UTF8("brainos.contract.v1\n") || JCS(record)); Pre-permit digest = SHA256(UTF8("brainos.prepermit.v1\n") || JCS(strict envelope excluding exactly the top-level fields payload_digest and permit_ref)). Final payload digest = SHA256(UTF8("brainos.request.v1\n") || JCS(strict envelope excluding exactly the top-level field payload_digest)). All other fields, including optional fields when present, are retained unchanged; absent fields are not inserted as null. The final digest includes permit_ref when present. Reject duplicate JSON keys, nonfinite numbers and integers outside the interoperable safe range before canonicalization. The Section 02 examples are non-executable shape fixtures; zero digests MUST fail runtime verification. Authenticate transport identity using mutually authenticated TLS or an existing authenticated local kernel channel; bind sender to that identity. Permit references are resolved by the kernel, bound to sender, operation, structured scope, pre-permit digest and expiry; they are not bearer authority. Key rotation and revocation are trusted registry operations; recheck at commit. Use trusted receiver time in UTC epoch milliseconds, reject expired messages and excessive future skew (pilot limit 5 seconds); enforce contract max age and expiry greater than issuance. Idempotency namespace is authenticated sender + key; same digest returns existing status, different digest rejects. Retain tombstones until expiry + 5,000 ms at minimum; never evict unresolved effects. Maximum envelope lifetime is 300,000 ms. Reject expired requests before deduplication.</p><h3>Scoped concurrency and proposal lifecycle</h3><p>Each dependency has issuer, kind, identifier and version; versions are monotonic within that issuer and object, not globally. Trusted owners issue versions transactionally; reject unknown issuers, missing dependencies and stale snapshots. A registry outage blocks affected writes rather than assuming freshness. Validate scope tenant against environment and resource ownership, and validate principal applicability. At commit use compare-and-set on all relevant dependencies and a durable intent record. External operations require an idempotent endpoint or explicit reconciliation; a database transaction cannot guarantee exactly-once external effects.</p><pre>RECEIVED → VALIDATED → RESERVED → COMMITTING → COMMITTED
+     ↓          ↓          ↓          ↓
+ REJECTED   ESCALATED   EXPIRED    RECONCILING → COMMITTED / FAILED
+                         ↓
+                      CANCELLED
+ESCALATED → VALIDATED (unchanged request, fresh evidence) or EXPIRED
+Changed payload → new request; old request CANCELLED</pre><p>Persist transitions, reservation ID, deadline and effect identity. Reservation TTL cannot exceed request expiry. On expiry before execution, release unused holds; charge attempted work. After an ambiguous external effect, retain reconciliation state and query the endpoint; never blindly retry. Recovery scans nonterminal records, reconciles effects and settles holds idempotently. Revocation cancels unstarted dependent proposals; in-flight effects require reconciliation, not historical receipt deletion.</p><h3>Threat model</h3><p>Assume compromised agents may emit arbitrary messages, collude, replay, misrepresent evidence, poison adapters or attempt privilege escalation. Flexible claims are untrusted data, never executable instructions or receipts. Trusted kernel, registry and authenticated transport are assumptions; compromise of these is outside the first experiment. Validate provenance against authoritative owners, isolate codec training and inference, prohibit raw private-state export without explicit permission, bound outputs and training access, and test membership inference, reconstruction and cross-agent leakage. Alignment does not guarantee privacy or representational diversity. Measure independent task competence before and after alignment; reject harmful transfer. No claim of Byzantine consensus or differential privacy is made.</p><h3>Operational qualification and abstention</h3><p>Source verification checks approved source version and applicability. Probe qualification uses independent held-out examples and counterexamples scored by an external oracle; pilot minimum 20 routine and 20 boundary cases per contract/scope, including at least 10 predesignated critical boundary cases; all critical cases correct and at least 95% overall. This is a deterministic screening rule, not a population guarantee. Dependencies must match trusted versions; critical fields must round-trip exactly. Recertify on source, scope, adapter or competence changes, failed probes or expiry. Preserve disagreement about evidence separately from semantic incompatibility. On failure, route a durable investigation request to the existing Activities scheduler, with owner, evidence gap, resource cap and deadline inherited from the request. No available investigator means unresolved at deadline; never authorize by timeout. Deduplicate investigations by scope, contract and evidence gap. Report escalation events separately from terminal outcomes.</p><h3>Alias retention</h3><p>Cache age uses trusted creation time, not sender time. Atomic use/disagreement counters and dependency checks precede expansion. Expire at the earliest TTL, use limit, disagreement limit or invalidation. Bound entries per authenticated sender/session and evict expired then lowest measured value entries (deterministic ties); retain generation tombstones through replay window. Alias expansion cannot create strict authority.</p><h3>Additional conformance and statistical rules</h3><p>Test envelope-valid but argument-invalid requests; JCS canonicalization across implementations (key order, Unicode and numeric vectors); duplicate keys; expired replay; wrong tenant; revoked sender; concurrent scoped update; crash after reserve and after external effect; forged receipt in flexible text; poisoned codec; and cache generation reuse. All must pass before experiments. Add diagnostic arm C0: explicit contracts plus probes, without aliases or codec; compare with explicit contracts without probes to isolate probe value. This is exploratory until separately frozen. For cost ratios use ratio of aggregate costs to aggregate correct counts in paired world bootstrap, not mean per-world ratios. Zero correct in an arm makes the ratio undefined and promotion ineligible; any zero-denominator bootstrap replicate makes the upper bound unbounded. Report counts and total costs. Synthetic graphs are deterministic sensitivity illustrations, not confidence intervals; vary coefficients in pilot analysis rather than inventing error bars.</p><h3>Related work and standards</h3><p>Established foundations: <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785, JSON Canonicalization Scheme</a>; <a href="https://json-schema.org/draft/2020-12">JSON Schema Draft 2020-12</a>; <a href="https://www.rfc-editor.org/rfc/rfc8446">RFC 8446, TLS 1.3</a>; <a href="https://arxiv.org/abs/2405.07987">Huh et al., The Platonic Representation Hypothesis (2024)</a>; Clark and Brennan, Grounding in Communication (1991); Lewis, Convention (1969); Shannon, A Mathematical Theory of Communication (1948). These are conceptual and standards references, not validation of this protocol. The previously mentioned 2026 preprint is omitted pending verification.</p></section><script>function downloadSchema(b){let u=URL.createObjectURL(new Blob([b.previousElementSibling.textContent],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download=b.previousElementSibling.previousElementSibling.textContent.toLowerCase().replaceAll(' ','_')+'.schema.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}</script><h2 id="records">11 / Record integrity and protocol completion</h2><section><p>Record schemas and runtime validation rules complement Section 10. Schemas specify shape only, not authenticity or truth.</p><h3>Qualification record</h3><pre>{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "record_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "attestation_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "contract_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "tenant",
+        "resource_type",
+        "resource_id"
+      ]
+    },
+    "competence_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "adapter_chain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "maxItems": 8
+    },
+    "probe_set_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "oracle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "routine",
+              "boundary"
+            ]
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "oracle_result_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "case_id",
+          "category",
+          "critical",
+          "passed",
+          "oracle_result_digest"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "expires_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "record_version",
+    "id",
+    "issuer",
+    "issued_at_ms",
+    "dependencies",
+    "attestation_ref",
+    "agent",
+    "contract_id",
+    "contract_version",
+    "contract_digest",
+    "environment",
+    "scope",
+    "competence_version",
+    "adapter_chain",
+    "probe_set_digest",
+    "oracle_id",
+    "results",
+    "expires_at_ms"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}</pre><button onclick="downloadSchema(this)">Export JSON Schema</button><h3>Evidence record</h3><pre>{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "record_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "attestation_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "tenant",
+        "resource_type",
+        "resource_id"
+      ]
+    },
+    "principal": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "expires_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provenance_roots": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "claim_type": {
+      "enum": [
+        "observation",
+        "inference",
+        "external_attestation"
+      ]
+    }
+  },
+  "required": [
+    "record_version",
+    "id",
+    "issuer",
+    "issued_at_ms",
+    "dependencies",
+    "attestation_ref",
+    "environment",
+    "scope",
+    "principal",
+    "observed_at_ms",
+    "expires_at_ms",
+    "source_ref",
+    "content_digest",
+    "provenance_roots",
+    "claim_type"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}</pre><button onclick="downloadSchema(this)">Export JSON Schema</button><h3>Outcome receipt</h3><pre>{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "record_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "attestation_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sender": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "contract_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "tenant",
+        "resource_type",
+        "resource_id"
+      ]
+    },
+    "principal": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "permit_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "effect_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "committed",
+        "rejected",
+        "expired",
+        "cancelled",
+        "failed",
+        "unresolved"
+      ]
+    },
+    "effect_status": {
+      "enum": [
+        "verified_applied",
+        "verified_not_applied",
+        "unknown",
+        "not_attempted"
+      ]
+    },
+    "pre_versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "post_versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "issuer",
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "qualification_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "settlement_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "previous_receipt_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "record_version",
+    "id",
+    "issuer",
+    "issued_at_ms",
+    "dependencies",
+    "attestation_ref",
+    "request_id",
+    "idempotency_key",
+    "sender",
+    "payload_digest",
+    "contract_digest",
+    "environment",
+    "scope",
+    "principal",
+    "operation",
+    "effect_id",
+    "status",
+    "effect_status",
+    "pre_versions",
+    "post_versions",
+    "evidence_ids",
+    "settlement_ref",
+    "outcome_digest"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "committed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effect_status": {
+            "enum": [
+              "verified_applied",
+              "not_attempted"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}</pre><button onclick="downloadSchema(this)">Export JSON Schema</button><h3>Record verification and qualification</h3><p>Resolve attestation_ref against the authenticated issuer's immutable record registry. The issuer signs or authenticates the complete canonical record through the trusted registry; a caller-supplied reference is not proof. Use SHA-256 over UTF-8 domain prefix brainos.record.&lt;type&gt;.v1 followed by LF and RFC 8785 canonical record bytes. Verify issuer authority for record type and scope. Evidence requires nonempty provenance roots, observed_at ≤ issued_at &lt; expires_at, current dependencies, matching subject and source, and contract freshness limits. Inference is not direct observation. Receipts are historical, append-only, and never silently updated; a later reconciliation receipt links previous_receipt_id. Unknown effects remain in durable RECONCILING state even if the caller's deadline produces an unresolved outcome. A committed write requires verified_applied, permit and settlement references and verified post-versions; a committed read may use not_attempted for mutation status. Failed or rejected requests cannot assert a verified applied effect without reconciliation and incident handling.</p><p>Qualification uses unique case IDs and a frozen, independently authored probe manifest. At least 20 routine and 20 boundary cases, at least 10 critical boundary cases, no routine case designated critical. Critical cases are selected before testing based on unauthorized effect, wrong scope, critical-field loss or material policy error. Require all critical cases correct and ≥95% across all cases. Verify manifest digest, oracle identity independent of tested agent, per-case scores and exact critical-field round trips. Qualification expires at earliest dependency change, revocation, failed probe or recorded expiry. Pilot maximum validity 24 hours; this screening rule is not a statistical safety guarantee.</p><h3>Envelope evolution and authorization</h3><p>envelope_version=1 is required in both channels. Dispatch by (mode, envelope_version); reject unsupported versions, never silently downgrade. Publish validators before migration, negotiate supported versions through authenticated capabilities, run old/new compatibility tests and retire old versions after bounded outstanding requests settle. Contract compatibility requires old valid instances remain valid with unchanged interpretation and authorization, plus new optional fields tested against old readers; otherwise require explicit migration. Resolve effect from trusted contract, not caller input. Write requires permit_ref at runtime; read may omit it only if kernel read authorization succeeds. Missing write permit is a blocker even if envelope shape is valid. Permit binds request digest without circularity: issue against the pre-permit digest defined in Section 10, then bind the final payload digest in durable reservation before commit. Resolve evidence_required and qualification_required from the authoritative contract. If evidence_required is true, evidence_ids must be present and contain at least one distinct, verified, applicable and current evidence record. Otherwise omission or an empty array is allowed. The envelope schema intentionally cannot enforce a condition on an external contract. Apply the analogous presence and verification rule to qualification_id. Reject flexible action injection at routing; promotion requires a new strict request.</p><h3>Time, replay and alias retention</h3><p>All persisted times are receiver-validated UTC epoch milliseconds; alias creation uses trusted receiver time. Demo displays seconds only (100 seconds = 100,000 ms). Expiry is exclusive. Reject clock rollback or unavailable trusted time for consequential operations. Pilot envelope lifetime ≤300,000 ms; future issuance tolerance ≤5,000 ms, no expiry grace for execution. Tombstones retained at least until expiry + 5,000 ms; unresolved effects and audit receipts follow durable reconciliation and audit retention, not TTL. Idempotency keys are never intentionally reused; reject expired requests before lookup. Alias generations are monotonic per key, persisted independently of cache eviction; do not reset on restart.</p><h3>Contract propagation and translation composition</h3><p>Publish immutable versions and an authenticated current-version pointer per contract/scope. Notifications invalidate caches but are not authority. At proposal and commit resolve the authoritative pointer; stale or partitioned recipients may discuss historical versions explicitly but cannot execute against them. No global synchronization barrier. In-flight unstarted proposals are cancelled or revalidated; changed payload requires new request identity. Historical receipts survive. Use explicit schema fallback during propagation.</p><p>For A→B→C, qualify each edge and the complete ordered chain on held-out downstream tasks and critical fields. Bind adapter and competence versions, direction, scope and chain digest; invalidate on any dependency change. Edge qualification alone does not imply chain qualification. For compatible conditional failure bounds εᵢ, union bound P(any failure) ≤ min(1, Σ εᵢ); independence is not required, but bounds must apply to the actual routed distribution. Immutable contract forwarding requires integrity and context validation, not latent retranslation. Prefer direct or explicit typed routes when chain cost or uncertainty is excessive. Chains are ordered sequences of at most eight adapter invocations (pilot limit). Repeated adapter identities are allowed only when the exact ordered chain is qualified; no implicit recursive routing. Verify adjacency and direction. For dependencies and pre/post versions, reject duplicate (issuer, kind, id) keys even when versions differ; for probe results reject duplicate case IDs. Structural uniqueItems alone cannot enforce these rules.</p><h3>Additional deterministic acceptance cases</h3><table><tr><th>Case</th><th>Required result</th></tr><tr><td>Unsupported envelope version</td><td>Reject before interpretation</td></tr><tr><td>Write without permit</td><td>Reject at trusted gate</td></tr><tr><td>Qualification with duplicate cases or critical failure</td><td>Reject</td></tr><tr><td>Evidence wrong scope or expired</td><td>Abstain; investigate</td></tr><tr><td>Receipt forged or unknown effect</td><td>Reject or reconcile; no retry</td></tr><tr><td>Escalation resolved before deadline</td><td>Revalidate unchanged request; otherwise new request</td></tr><tr><td>Partial contract propagation</td><td>Stale write blocked</td></tr><tr><td>Individually qualified edges, failed chain</td><td>Explicit fallback</td></tr><tr><td>Alias clock rollback or generation reuse</td><td>Reject</td></tr><tr><td>Replay after tombstone eviction</td><td>Expired request rejected</td></tr></table><h3>Research basis</h3><p><a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a>: deterministic JSON canonicalization. <a href="https://www.rfc-editor.org/rfc/rfc9421">RFC 9421</a>: authenticated message coverage, timestamps and replay controls. These inform the protocol but do not establish its security. The proposed record schemas, thresholds, chain qualification and retention policy are BrainOS-specific design decisions. Cross-implementation digest vectors, compatibility tests, trusted registry integration and crash recovery remain pilot deliverables.</p></section></main>
+<script>
+const $=id=>document.getElementById(id);
+function decide(flex,talk,s,e,f,c,a,scope,commit){let checks=[['Strict channel',!flex],['Meaning',s],['Evidence adequacy',e],['Freshness',f],['Core qualification',c],['Scope applicability',scope],['Authority',a],['Commit-time state',commit]];let blockers=checks.filter(x=>!x[1]).map(x=>x[0]);return {checks,blockers,decision:talk?'DISCUSS ONLY':flex?'REJECT / PROMOTE TO STRICT':blockers.length?'BLOCK / RECONCILE':'ELIGIBLE FOR ADMISSION'} }
+function gate(){let x=decide($('mode').value==='flex',$('op').value==='talk',...['meaning','evidence','fresh','core','auth','scope','commit'].map(id=>$(id).checked));$('trace').innerHTML=x.checks.map(([n,v])=>`<p class="${v?'ok':'bad'}">${n}: ${v?'pass (illustrative)':n==='Freshness'?'STALE / REVALIDATE':'unresolved'}</p>`).join('')+`<p>${$('op').value==='talk'?'No action requested; blockers if promoted to action:':'Blockers for action:'} ${x.blockers.join(', ')||'none'}</p>`;$('decision').textContent=x.decision}
+function bar(name,v,max){return `<p>${name} <strong>${v.toLocaleString()}</strong></p><div class="bar"><div class="fill" style="width:${max?100*v/max:0}%"></div></div>`}
+function maps(){let n=+$('n').value,g=+$('g').value,p=+$('p').value,h=+$('hops').value,l=+$('loss').value/100;$('nval').value=n;$('gval').value=g;$('pval').value=p+'%';$('hval').value=h;$('lval').value=100*l+'%';let a=Math.round(n*(n-1)*p/100),b=2*n*g,m=Math.max(a,b);$('maps').innerHTML=bar('Pairwise directed maps',a,m)+bar('Community encoder/decoder maps',b,m);let q=+$('transport').value/100;$('transportval').value=(q*100).toFixed(0)+'%';$('hopchart').innerHTML=bar('Immutable reference delivery survival (%)',+(100*(1-q)**h).toFixed(2),100)+bar('Repeated translation + delivery survival (%)',+(100*((1-q)*(1-l))**h).toFixed(2),100);$('hopresult').textContent=`Illustrative cumulative loss: ${(100*(1-(1-l)**h)).toFixed(1)}% vs ${(100*l).toFixed(1)}% direct. ${a<b?'Sparse direct links use fewer maps.':a>b?'Community mappings use fewer maps.':'Mapping counts tie.'}`}
+// name, base error, temporal/spatial/session/ambiguity weights, proposal propensity, block fraction, escalation fraction, message, setup, verify
+const params=[['A',.025,.10,.12,.08,.10,.35,.30,.35,18,0,3],['B',.035,.20,.23,.16,.16,.50,.25,.30,12,120,4],['C',.025,.14,.15,.10,.08,.40,.25,.35,8,80,3],['D',.02,.05,.06,.04,.04,.15,.38,.45,10,100,6]];
+function model(p,t,s,h,a,r){let [name,b,wt,ws,wh,wa,fp,fr,er,msg,setup,verify]=p;let error=Math.min(.95,b+wt*t+ws*s+wh*h+wa*a),acc=1-error,refusal=error*fr,escalation=error*er,wrong=error-refusal-escalation,falseRate=wrong*fp;let variable=msg+verify+5*error+3*escalation;return {name,acc,falseRate,refusal,escalation,wrong:wrong-falseRate,boundary:Math.max(0,1-Math.min(1,error*2.5)),cost:(variable+setup/r)/acc,variable,setup}}
+let data=[];function lab(){let t=+$('drift').value/100,s=+$('spatial').value/100,h=+$('session').value/100,a=+$('amb').value/100,r=+$('reuse').value;for(let [id,v] of [['dval',t],['sval',s],['tval',h],['aval',a]])$(id).value=Math.round(v*100)+'%';$('rval').value=r;data=params.map(p=>model(p,t,s,h,a,r));let pct=v=>(100*v).toFixed(1)+'%';$('results').innerHTML='<table><tr><th>Arm</th><th>Correct resolution</th><th>False-policy decisions</th><th>False refusals</th><th>Unresolved at deadline</th><th>Other incorrect</th><th>Boundary pass (synthetic)</th><th>Cost / correct</th></tr>'+data.map(x=>`<tr><td>${x.name}</td><td>${pct(x.acc)}</td><td>${pct(x.falseRate)}</td><td>${pct(x.refusal)}</td><td>${pct(x.escalation)}</td><td>${pct(x.wrong)}</td><td>${pct(x.boundary)}</td><td>${x.cost.toFixed(2)}</td></tr>`).join('')+'</table>';$('chart').innerHTML='<h3>Cost per correct resolution</h3>'+data.map(x=>bar('Arm '+x.name,+x.cost.toFixed(2),Math.max(...data.map(y=>y.cost)))).join('')+'<h3>Outcome distribution</h3>'+data.map(x=>`<p>Arm ${x.name}: ${pct(x.acc)} correct</p><div class="bar" style="display:flex;height:24px">${[[x.acc,'#79d9c4','Correct'],[x.refusal,'#e6b66e','False refusal'],[x.escalation,'#91baff','Unresolved at deadline'],[x.falseRate,'#d36caa','False-policy decision'],[x.wrong,'#ff9c91','Other incorrect']].map(([v,c,n])=>`<span title="${n}: ${pct(v)}" style="width:${100*v}%;background:${c}"></span>`).join('')}</div>`).join('')+'<p class="muted">Mint: correct · Amber: false refusal · Blue: unresolved · Pink: false-policy decision · Coral: other incorrect</p>';$('breakeven').innerHTML=data.slice(2).map(x=>{let gap=data[0].cost*x.acc-x.variable;return `<p>Arm ${x.name}: ${gap<=0?'No finite reuse break-even':Math.max(1,Math.floor(x.setup/gap)+1)+' uses for strictly lower cost'}.</p>`}).join('');$('assumptions').textContent='Synthetic parameters: arm, base error, temporal/spatial/session/ambiguity weights, false proposal propensity, refusal fraction, escalation fraction, message, setup, verify\n'+params.map(x=>x.join(', ')).join('\n')+'\nError = clipped additive penalties. Correct + false refusal + unresolved + false-policy decision + other incorrect = 1. All escalations in this synthetic model are assumed unresolved at the evaluation deadline; actual trials must measure escalation events and terminal status separately. False-policy decisions are a disjoint subset of incorrect terminal decisions in this synthetic model, not executed violations. Boundary pass is a separate synthetic stress proxy, max(0,1−2.5×error). Real proposal events must be counted separately. Cost = (message + verify + setup/reuse + 5×error + 3×unresolved)/correct. Break-even r > setup/(A_cost×correct − variable_cost), when denominator positive. A has zero setup. All coefficients illustrative.'}
+for(const [ids,fn] of [[['mode','op','meaning','evidence','fresh','core','auth','scope','commit'],gate],[['n','g','p','hops','loss','transport'],maps],[['drift','spatial','session','amb','reuse'],lab]]) for(const id of ids) $(id).addEventListener('input',fn);$('export').onclick=()=>{let csv='arm,correct_rate,false_policy_decision_rate,false_refusal_rate,unresolved_rate,other_incorrect_rate,boundary_pass_proxy,cost_per_correct\n'+data.map(x=>[x.name,x.acc,x.falseRate,x.refusal,x.escalation,x.wrong,x.boundary,x.cost].join(',')).join('\n');let url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));let a=document.createElement('a');a.href=url;a.download='synthetic_semantic_rev09.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};gate();maps();lab();
+const contractSchema = {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"properties":{"mode":{"const":"strict"},"request_id":{"type":"string","minLength":1},"idempotency_key":{"type":"string","minLength":1},"sender":{"type":"string","minLength":1},"contract_id":{"type":"string","minLength":1},"contract_version":{"type":"integer","minimum":1,"maximum":9007199254740991},"contract_digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"principal":{"type":"string","minLength":1},"environment":{"type":"string","minLength":1},"scope":{"type":"object","additionalProperties":false,"properties":{"tenant":{"type":"string","minLength":1},"resource_type":{"type":"string","minLength":1},"resource_id":{"type":"string","minLength":1}},"required":["tenant","resource_type","resource_id"]},"operation":{"type":"string","minLength":1},"contract_args":{"type":"object"},"payload_digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"evidence_ids":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},"qualification_id":{"type":"string","minLength":1},"permit_ref":{"type":"string","minLength":1},"issued_at_ms":{"type":"integer","minimum":0,"maximum":9007199254740991},"expires_at_ms":{"type":"integer","minimum":0,"maximum":9007199254740991},"dependencies":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"issuer":{"type":"string","minLength":1},"kind":{"type":"string","minLength":1},"id":{"type":"string","minLength":1},"version":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["issuer","kind","id","version"]},"uniqueItems":true},"envelope_version":{"const":1}},"required":["mode","request_id","idempotency_key","sender","contract_id","contract_version","contract_digest","principal","environment","scope","operation","contract_args","payload_digest","issued_at_ms","expires_at_ms","dependencies","envelope_version"]};
+$('schema').textContent=JSON.stringify(contractSchema,null,2);$('schemaDownload').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(contractSchema,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download='brainos_strict_contract_rev9.schema.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+const flexibleSchema = {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"properties":{"mode":{"const":"flexible"},"message_id":{"type":"string","minLength":1},"community":{"type":"string","minLength":1},"session":{"type":"string","minLength":1},"sender":{"type":"string","minLength":1},"claim":{"type":"string","minLength":1},"alias":{"type":"string","minLength":1},"generation":{"type":"integer","minimum":1,"maximum":9007199254740991},"expansion":{"type":"string","minLength":1},"issued_at_ms":{"type":"integer","minimum":0,"maximum":9007199254740991},"expires_at_ms":{"type":"integer","minimum":0,"maximum":9007199254740991},"envelope_version":{"const":1}},"required":["mode","message_id","community","session","sender","claim","issued_at_ms","expires_at_ms","envelope_version"],"dependentRequired":{"alias":["generation"],"generation":["alias"]}};
+$('flexSchema').textContent=JSON.stringify(flexibleSchema,null,2);$('flexDownload').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(flexibleSchema,null,2)],{type:"application/json"}));let a=document.createElement("a");a.href=u;a.download="brainos_flexible_rev9.schema.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+function alias(){let a=+$('age').value,u=+$('uses').value,d=+$('disagree').value;let reasons=[a>=100?'TTL expired':'',u>=32?'use budget exhausted':'',d>=2?'disagreement budget exhausted':'',!$('deps').checked?'dependency invalid':''].filter(Boolean);$('aliasResult').textContent=`Age ${a} / 100 seconds · uses ${u} / 32 · disagreements ${d} / 2. ${reasons.length?'EXPAND / CLARIFY: '+reasons.join(', '):'Flexible alias eligible; no privileged execution.'}`}
+document.querySelectorAll('#age,#uses,#disagree,#deps').forEach(e=>e.addEventListener('input',alias));alias();
+</script></html>

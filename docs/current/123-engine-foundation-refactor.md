@@ -1,6 +1,11 @@
 # 123 Engine foundation refactor: state ownership, continuation and cost
 
-Date: 2026-12-02. Engineering report for branch `refactor/engine`, started
+Current status (2026-12-03): merged into `main`; `ecc948d` and `826d267`
+are ancestors of inspected HEAD `ed62f6d`. Reported measurements below are
+historical engineering evidence, not rerun by this documentation reconciliation.
+Integrated-main requalification for the current repairs is tracked in doc 128.
+
+Date: 2026-12-02. Engineering report originally for branch `refactor/engine`, started
 from baseline commit `964714e`. It takes the open items from the Codex
 review that followed doc 121 and from doc 121's "Next executable packages",
 item 1. Nothing here is new scientific evidence. Every behaviour claim is

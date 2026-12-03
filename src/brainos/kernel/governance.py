@@ -43,11 +43,21 @@ def _release(budgets, hold):
 
 
 def _as_units(value, default_unit="flops"):
+    """Validate resource reports without truncating, coercing or hiding cost."""
     if value is None:
         return {}
-    if isinstance(value, dict):
-        return {k: int(v) for k, v in value.items()}
-    return {default_unit: int(value)}
+    units = value if isinstance(value, dict) else {default_unit: value}
+    if any(not isinstance(k, str) or not k or type(v) is not int or v < 0
+           for k, v in units.items()):
+        raise Refused("resource reports must contain nonnegative integer quantities")
+    return dict(units)
+
+
+def _bounded_report(reported, reserved):
+    charged = {k: min(reserved[k], v) for k, v in reported.items() if k in reserved}
+    excess = {k: v - reserved.get(k, 0) for k, v in reported.items()
+              if v > reserved.get(k, 0)}
+    return charged, excess
 
 
 def _dominates(units):
@@ -64,7 +74,10 @@ def governed(store, budgets, authority, principal, budget_id, *,
       and journal only). A dict reserves multi-unit holdings
       (e.g. {"flops": n, "ticks": m}); an int means flops.
     cost: units actually charged; an int/dict, or a callable taking
-      the result (each unit must be <= cap). Defaults to cap.
+      the result (each unit must be <= cap). Defaults to cap. Invalid
+      reports/pricing exceptions conservatively charge cap and propagate.
+      Overruns charge only the reserved portion, journal the excess and
+      raise Refused: completed side effects are NOT rolled back here.
     fail_cost: units charged if `do()` raises (None: release all), or
       a callable taking the ORIGINAL EXCEPTION and returning units.
       If failure pricing itself fails, charge the reserved cap
@@ -77,50 +90,77 @@ def governed(store, budgets, authority, principal, budget_id, *,
     deadline/preconditions/idempotency_key/receipt: proposal metadata
       (Rev2 Sections 07/16), journaled with the operation when given.
     """
-    permit(authority, principal, kind, target, operation, ttl=ttl)
     cap_units = _as_units(cap)
+    permit(authority, principal, kind, target, operation, ttl=ttl)
     hold = None
     if _dominates(cap_units) > 0:
         hold = budgets.hold(budget_id, principal, dict(cap_units))
+
+    def settle(units):
+        if hold is not None:
+            try:
+                if _dominates(units) > 0:
+                    budgets.charge(hold, units)
+            finally:
+                _release(budgets, hold)
+
+    def diagnostic(kind, **fields):
+        with store.transaction():
+            store.event(kind, operation=operation, target=target,
+                        reserved=cap_units, **fields)
+
     try:
         result = do()
     except BaseException as exc:
-        if hold is not None:
-            try:
-                if fail_cost is not None:
-                    try:
-                        fail_units = _as_units(
-                            fail_cost(exc) if callable(fail_cost) else fail_cost)
-                        capped = {k: max(0, min(cap_units.get(k, 0), v))
-                                  for k, v in fail_units.items()
-                                  if k in cap_units}
-                    except BaseException as pricing_error:  # noqa: BLE001
-                        # Work was attempted but its consumption is unknown.
-                        # Never make a broken meter turn that work into a refund.
-                        capped = cap_units
-                        exc.add_note(f"Failure pricing raised {type(pricing_error).__name__}; "
-                                     "reserved cap charged")
-                    try:
-                        if _dominates(capped) > 0:
-                            budgets.charge(hold, capped)
-                    except Refused:
-                        pass
-            finally:
-                _release(budgets, hold)
-        raise
-    raw = cost(result) if callable(cost) else (cap if cost is None
-                                                else cost)
-    actual_units = _as_units(raw)
-    actual_units = {k: max(0, min(cap_units.get(k, 0), v))
-                    for k, v in actual_units.items() if k in cap_units}
-    if hold is not None:
+        # Retain legacy fail_cost=None semantics: caller declares no
+        # consumption (e.g. validation before work). Broken meters cannot
+        # turn explicitly priced attempted work into a refund.
+        event = None
         try:
-            if _dominates(actual_units) > 0:
-                budgets.charge(hold, actual_units)
-        except Refused:
-            _release(budgets, hold)
-            raise
-        _release(budgets, hold)
+            reported = _as_units(fail_cost(exc) if callable(fail_cost) else fail_cost)
+            charged, excess = _bounded_report(reported, cap_units)
+            if excess:
+                exc.add_note("Failure cost exceeds reserved resources; excess recorded")
+                event = ("governed-overrun", dict(reported=reported, excess=excess, phase="failure"))
+        except BaseException as pricing_error:
+            charged = cap_units
+            exc.add_note(f"Failure pricing raised {type(pricing_error).__name__}; reserved cap charged")
+            event = ("governed-pricing-failed", dict(phase="failure", error=type(pricing_error).__name__))
+        try:
+            settle(charged)
+        except BaseException as settlement_error:
+            exc.add_note(f"Failure settlement raised {type(settlement_error).__name__}: {settlement_error}")
+        if event:
+            try:
+                diagnostic(event[0], **event[1])
+            except BaseException as journal_error:
+                exc.add_note(f"Settlement diagnostic raised {type(journal_error).__name__}")
+        raise
+    try:
+        raw = cost(result) if callable(cost) else (cap if cost is None else cost)
+        if raw is None:
+            raise Refused("success pricing must report resource quantities")
+        reported = _as_units(raw)
+    except BaseException as exc:
+        # Successful work has already happened. Charge its reservation
+        # before propagating broken/invalid success pricing.
+        try:
+            settle(cap_units)
+        except BaseException as settlement_error:
+            exc.add_note(f"Pricing-failure settlement raised {type(settlement_error).__name__}: {settlement_error}")
+        try:
+            diagnostic("governed-pricing-failed", phase="success", error=type(exc).__name__)
+        except BaseException as journal_error:
+            exc.add_note(f"Settlement diagnostic raised {type(journal_error).__name__}")
+        raise
+    actual_units, excess = _bounded_report(reported, cap_units)
+    settle(actual_units)
+    if excess:
+        # The ledger cannot pay beyond a reservation; do not silently call
+        # the operation successful or manufacture funds. The caller must
+        # reconcile/roll back its side effect; governance records the breach.
+        diagnostic("governed-overrun", reported=reported, excess=excess, phase="success")
+        raise Refused("reported operation cost exceeds reserved resources")
     if journal is not None:
         ev, fields = journal(result, actual_units.get("flops", actual_units)) \
             if callable(journal) else journal
@@ -140,16 +180,21 @@ def governed(store, budgets, authority, principal, budget_id, *,
 
 
 def governed_job(runtime, key, *, target, operation, cap, inputs, do,
-                 commit, deadline=None, checkpoint=None):
+                 commit, deadline=None, checkpoint=None, check=None):
     """Durable staged job, with one terminal receipt per scoped input key.
 
     Unlike legacy governed(), admission is committed before invoking do().
     commit(result) may mutate this Store only; external effects are unsupported.
     Interrupted attempts remain running/unknown until explicit reconciliation.
     All attempted work is conservatively priced at cap, including failures.
+    check is a trusted setup callback, never read from input data. It runs
+    under the Store transaction before admission and again before commit;
+    raise to refuse. Completed retries remain historical results, not dispatch.
     """
     from .contracts import digest, quantities
     cap = quantities(cap)
+    if check is not None and not callable(check):
+        raise Refused("trusted precondition callback required")
     store, budgets = runtime.store, runtime.budgets
     identity = digest(dict(principal=runtime.principal, budget=runtime.budget_id,
                            target=target, operation=operation, cap=cap,
@@ -166,6 +211,8 @@ def governed_job(runtime, key, *, target, operation, cap, inputs, do,
             raise Refused("job already attempted: " + saved["status"])
         if deadline is not None and runtime.clock() > deadline:
             raise Refused("job deadline expired")
+        if check is not None and check() is False:
+            raise Refused("trusted precondition refused admission")
         token = permit(runtime.authority, runtime.principal, "task", target, operation)
         hold = budgets.hold(runtime.budget_id, runtime.principal, cap)
         saved = dict(id=key, identity=identity, status="running", hold=hold,
@@ -186,6 +233,8 @@ def governed_job(runtime, key, *, target, operation, cap, inputs, do,
             runtime.authority.check(token, runtime.principal, "task", target, operation)
             if deadline is not None and runtime.clock() > deadline:
                 raise Refused("job deadline expired before promotion")
+            if check is not None and check() is False:
+                raise Refused("trusted precondition refused promotion")
             commit(result)
             budgets.charge(hold, cap)
             saved.update(status="completed", result=result)

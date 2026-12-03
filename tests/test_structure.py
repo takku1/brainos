@@ -26,6 +26,42 @@ def _harness(capacity=10 ** 6):
 
 
 class TestStructure(unittest.TestCase):
+    def test_retirement_failure_restores_archive_and_population(self):
+        from unittest.mock import patch
+        store, auth, budgets, bid, forest = _harness()
+        self.addCleanup(store.close)
+        remove = forest.remove_net
+        def fail(*args, **kwargs):
+            remove(*args, **kwargs)
+            raise RuntimeError('after removal')
+        with patch.object(forest, 'remove_net', fail):
+            with self.assertRaisesRegex(RuntimeError, 'after removal'):
+                structure.retire_cell(store, budgets, auth, 'operator', bid,
+                                      forest, 'n1', 'fault-test', cost=100)
+        self.assertEqual(list(forest.by_id), ['n0', 'n1'])
+        self.assertEqual(store.find('archive'), [])
+        self.assertEqual(store.get('budget', bid)['spent']['flops'], 100)
+        self.assertTrue(budgets.audit(bid)['balanced'])
+
+    def test_registration_failure_restores_population_and_keeps_cost(self):
+        from unittest.mock import patch
+        store, auth, budgets, bid, forest = _harness()
+        self.addCleanup(store.close)
+        before = list(forest.by_id)
+        add = forest.add_net
+        def fail(*args, **kwargs):
+            add(*args, **kwargs)
+            raise RuntimeError('after registration')
+        with patch.object(forest, 'add_net', fail):
+            with self.assertRaisesRegex(RuntimeError, 'after registration'):
+                structure.spawn_cell(store, budgets, auth, 'operator', bid,
+                                     forest, TinyNet('new', 4, 6, 12), 'n0', 1,
+                                     'fault-test', cost=100)
+        self.assertEqual(list(forest.by_id), before)
+        self.assertEqual(store.find('lineage'), [])
+        self.assertEqual(store.get('budget', bid)['spent']['flops'], 100)
+        self.assertFalse([h for h in store.find('holding') if h['state'] == 'HELD'])
+
     def test_spawn_registers_and_journals_lineage(self):
         store, auth, budgets, bid, forest = _harness()
         child = TinyNet("n9", 4, 6, 99)

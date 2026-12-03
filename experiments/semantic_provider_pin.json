@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "status": "engineering-pinned-not-S6-qualified",
+  "identity": {
+    "provider": "ollama-local",
+    "endpoint": "http://127.0.0.1:11434/v1",
+    "model": "qwen3.8:27b",
+    "model_digest": "aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+    "quantization": "Q4_K_M",
+    "runtime_version": "0.40.19"
+  },
+  "context_tokens": 8192,
+  "max_output_tokens": 512,
+  "max_prompt_bytes": 4096,
+  "temperature": 0,
+  "seed": 0,
+  "thinking": false,
+  "keep_alive": "120s",
+  "external_api_spending_cap": 0,
+  "model_file_bytes": 17741872154,
+  "pilot_artifact": "results/semantic-provider/engineering-pilot.json",
+  "pilot_sha256": "8a9234b576f565337675db1e03b9c6154fc27a332910035f53584c1cd9c10d7f",
+  "metadata_sha256": "0c3807c93abdcc746176299fea5c83b101724841ac05690a0e7afdefd6d97b69",
+  "architecture_decision": "docs/adr/0017-governed-semantic-proposal-capability.md",
+  "s6_requirements": "docs/current/139-unfamiliar-capability-development.md",
+  "notes": [
+    "Native /api/chat provides exact backend usage; /v1 compatibility was separately verified.",
+    "Recorded proposals replay deterministically; fresh inference determinism is not claimed.",
+    "No competence evaluation or scientific model comparison was performed.",
+    "Keep structural, semantic direct/cache/developmental and no-retention controls; adaptive consultation remains secondary."
+  ]
+}

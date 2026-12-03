@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "name": "finite-adaptive-instrumentation",
+  "status": "frozen-before-execution-engineering-experiment",
+  "opportunities": 40,
+  "pilot_seeds": {
+    "start": 517000,
+    "stop": 517020
+  },
+  "evaluation_seeds": {
+    "start": 518000,
+    "stop": 518100
+  },
+  "null_seeds": {
+    "start": 518100,
+    "stop": 518120
+  },
+  "bootstrap_seed": 519000,
+  "bootstrap_resamples": 10000,
+  "budget_per_arm": 442,
+  "unit": "declared-fixture-work",
+  "utility_unit": "correct-decision",
+  "cost_to_utility": 0.01,
+  "accuracy": {
+    "audit-a": [
+      0.9,
+      0.55
+    ],
+    "audit-b": [
+      0.55,
+      0.9
+    ]
+  },
+  "null_accuracy": {
+    "audit-a": [
+      0.75,
+      0.75
+    ],
+    "audit-b": [
+      0.75,
+      0.75
+    ]
+  },
+  "configure_cost": 2,
+  "observation_cost": 2,
+  "maintenance_per_cycle": 1,
+  "selection_cost_per_configuration_and_opportunity": 2,
+  "initial_and_final_configuration": "audit-a",
+  "visible_contexts": "complete context sequence known to both planners; hidden states and noise unavailable",
+  "candidate": "For each context evaluate exact single/triple EVSI for both configurations. Choose single-probe net value including switching. Restore initial configuration at horizon end. Allocate all remaining resources to two-extra-probe packages by expected decision improvement, index tie-break.",
+  "control": "Choose a fixed configuration by mean pilot realized correctness, id tie-break, then freeze. Evaluate single/triple EVSI only for that configuration. Reuse unchanged configuration, restore audit-a at horizon end, reinvest savings in two-extra-probe packages by expected improvement, index tie-break.",
+  "cost_matching": "All arms pay real existing-ledger charges for selector, MAP decision, initial/final configuration, switching, per-cycle maintenance and every query. Switching paths close at audit-a, so cost differences are multiples of four, the cost of a two-query package. Both arms must spend exactly 442, with no filler charges. Every extra query is a conditionally independent informative observation. Fixed audit-b pays initial audit-a plus switch to audit-b and return; it can afford 39 packages rather than audit-a's 40.",
+  "decision": "MAP from the observed independent binary symmetric signals; prior 0.5; ties choose 0",
+  "noise_coupling": "Same world state and per-configuration/opportunity/replicate deterministic uniform noise for every arm; configuration noises independent",
+  "primary_endpoint": "Mean evaluation-world paired correctness fraction: candidate minus pilot-selected fixed control",
+  "interval": "95 percent percentile paired world bootstrap, 10000 draws, seed 519000",
+  "acceptance": "Primary lower interval endpoint strictly greater than zero; ledger balanced, exact matched spend, no failed/dropped worlds. Otherwise report negative/inconclusive and retain default-off.",
+  "secondary": "Null configuration-value worlds use equal 0.75 likelihoods; report overhead regression without a positive-benefit requirement. Report costs, query/switch counts and every world difference.",
+  "limitations": "Known finite synthetic likelihoods and context snapshot, not learned models, real logs, autonomous discovery or hardware FLOPs. Selection prices bound declared evaluator calls, not physical instruction counts. No provider or external host calls. No scientific qualification seed claim. No tuning on evaluation. Revisions require a new protocol and seed namespace.",
+  "decision_cost": 2
+}

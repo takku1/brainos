@@ -111,10 +111,12 @@ class KnowledgeBase:
             return None
         if require_verified and not e.get("verified", True):
             return None
-        return deepcopy(e)
+        from ..kernel.evidence import normalize_observation
+        return normalize_observation(e)
 
     def consolidate(self, key, domain, payload, source, cycle,
-                    confidence=1.0, verified=True, dep_group=None):
+                    confidence=1.0, verified=True, dep_group=None, *,
+                    event_time=None, collected_at=None, config=None, event_id=None):
         """Retain a result. Against a valid entry at the same epoch:
         same payload + new INDEPENDENT source -> corroborated; same
         payload + same source (or same dependency group) -> repeated
@@ -122,6 +124,9 @@ class KnowledgeBase:
         (the entry stops answering). Otherwise a fresh entry is
         (re-)established. dep_group names the lineage group (Rev2
         Section 10): two sources sharing a group are one witness."""
+        from ..kernel.evidence import observation_metadata
+        metadata = observation_metadata(event_time=event_time, collected_at=collected_at,
+                                        config=config, event_id=event_id)
         d = digest(payload)
         cur = self.lookup(key)
         group = dep_group if dep_group is not None else source
@@ -159,6 +164,12 @@ class KnowledgeBase:
                        "utility": old["utility"] if old else 0.0,
                        "status": "valid"}
                 kind = "knowledge-consolidated"
+                rec.update(metadata)
+            if any(metadata[k] is not None for k in ('event_time', 'collected_at', 'config', 'event_id')):
+                context = dict(source=source, dep_group=group, cycle=cycle, **metadata)
+                contexts = rec.setdefault('observation_contexts', [])
+                if context not in contexts:
+                    contexts.append(context)
             self.store.put(self.KIND, key, rec)
             self.store.event(kind, key=key, domain=domain,
                              source=source, cycle=cycle,

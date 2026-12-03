@@ -1,6 +1,11 @@
 # 126 Discovery to Forest competence: staged adapter and raw comparison
 
-Date: 2026-12-02. Executes doc 121 "Next executable packages", item 3, on
+Current status (2026-12-03): adapter and experiment merged into `main`
+(`ed62f6d`). The adapter remains opt-in and is not wired into the live
+Observatory. Frozen results/protocol below are unchanged. The conjunctive
+fallback repair in doc 128 is in progress and is not a new qualified result.
+
+Date: 2026-12-02. Executes doc 121 "Next executable packages", item 3, originally on
 branch `agent/competence`. The protocol below was written and committed
 **before** any evaluation seed ran. Results follow in a later section and a
 later commit. This is an engineering experiment on a synthetic cyber

@@ -19,6 +19,12 @@ Keying:
   control: identical machinery, no discovered distinctions, no
   generalization to unseen signatures.
 
+Optional ``raw_fallback=True`` (default False) keeps an exact-key path when
+no informative marginal scope exists AND prior repeated-context evidence
+qualifies it against pooled loss-profile prediction. The validation is
+metered. This mitigates known-key conceptual collapse, not generalization
+to unseen interactions; doc 131 preserves its negative results.
+
 Stages (each includes the previous):
 
 - ``off`` (default): every method returns the Forest's native behaviour and
@@ -70,7 +76,7 @@ class CompetenceAdapter:
     def __init__(self, forest, *, stage="off", keying="concepts",
                  refiner=None, refine_every=8, memory=256,
                  target="competence-adapter", budget_id=None,
-                 refine_unit=1, route_cost=8):
+                 refine_unit=1, route_cost=8, raw_fallback=False):
         if stage not in STAGES:
             raise ValueError("unknown stage: %r" % (stage,))
         if keying not in KEYINGS:
@@ -85,6 +91,8 @@ class CompetenceAdapter:
             raise ValueError("refine_unit must be a positive integer")
         if refiner is not None and keying != "concepts":
             raise ValueError("a refiner is only used with concept keying")
+        if type(raw_fallback) is not bool or (raw_fallback and keying != "concepts"):
+            raise ValueError("raw_fallback requires a boolean and concept keying")
         self.forest = forest
         self.stage = stage
         self.keying = keying
@@ -98,6 +106,9 @@ class CompetenceAdapter:
         self.budget_id = budget_id
         self.refine_unit = refine_unit
         self.route_cost = route_cost
+        self.raw_fallback = raw_fallback
+        self.fallback_evidence = {"active": False, "pairs": 0,
+                                  "raw_error": None, "coarse_error": None}
         self.entries = []      # bounded [{"sig": {...}, "losses": {nid: mse}}]
         self.owners = {}       # routing key -> owner cell id
         self.observed = 0
@@ -120,7 +131,8 @@ class CompetenceAdapter:
     def key_of(self, signature):
         """Routing key for a signature under the current distinctions."""
         text = _canonical(signature)
-        if self.keying == "raw":
+        if self.keying == "raw" or (self.raw_fallback
+                and self.fallback_evidence["active"] and not self.informative_scopes()):
             return "raw:" + text
         parts = []
         for scope in self.informative_scopes():
@@ -221,7 +233,8 @@ class CompetenceAdapter:
                            "(inference measured, bookkeeping declared)",
                 "refine": "sum over scopes of rows x keys^2 x refine_unit (declared)",
                 "route": "route_cost per decision (declared)",
-                "deploy": "route_cost per decision (declared)"}
+                "deploy": "route_cost per decision (declared)",
+                "validate-fallback": "memory contexts x live cells (declared, opt-in)"}
 
     def cycle_bound(self, signature, n_probe):
         """Upper bound on adapter charges for the next observe+route cycle
@@ -239,7 +252,40 @@ class CompetenceAdapter:
             bound += max(1, total * self.refine_unit)
         if self.at_least("curriculum"):
             bound += self.route_cost
+        if self.raw_fallback and (self.observed + 1) % self.refine_every == 0:
+            bound += min(self.memory, len(self.entries) + 1) * len(self.forest.nets)
         return bound
+
+    def _qualify_fallback(self):
+        """Prequential comparison: predict each repeated signature's loss
+        profile from PRIOR rows only. Raw keying is admitted only when its
+        prediction error beats the uninformative pooled representation.
+        This is a bounded validation proxy, not held-out task qualification.
+        """
+        live = set(self._live())
+        raw_sum, raw_n, pooled, pooled_n = {}, {}, {}, {}
+        raw_error = coarse_error = 0.0
+        pairs = 0
+        for entry in self.entries:
+            key = _canonical(entry["sig"])
+            losses = {n: v for n, v in entry["losses"].items() if n in live}
+            if key in raw_n:
+                for nid, value in losses.items():
+                    if nid in raw_sum[key] and pooled_n.get(nid):
+                        raw_error += (value - raw_sum[key][nid] / raw_n[key][nid]) ** 2
+                        coarse_error += (value - pooled[nid] / pooled_n[nid]) ** 2
+                        pairs += 1
+            sums, counts = raw_sum.setdefault(key, {}), raw_n.setdefault(key, {})
+            for nid, value in losses.items():
+                sums[nid] = sums.get(nid, 0.0) + value
+                counts[nid] = counts.get(nid, 0) + 1
+                pooled[nid] = pooled.get(nid, 0.0) + value
+                pooled_n[nid] = pooled_n.get(nid, 0) + 1
+        active = (not self.informative_scopes() and pairs >= 12
+                  and raw_error + 1e-5 < .9 * coarse_error)
+        return {"active": active, "pairs": pairs,
+                "raw_error": raw_error / pairs if pairs else None,
+                "coarse_error": coarse_error / pairs if pairs else None}
 
     # -- stage operations --------------------------------------------------
     def observe(self, signature, probe):
@@ -288,6 +334,11 @@ class CompetenceAdapter:
             self.refiner = candidate
             self.changes.extend(changes)
             del self.changes[:-64]
+        if self.raw_fallback and self.observed % self.refine_every == 0:
+            evidence = self._governed(
+                "validate-fallback", len(self.entries) * len(nets),
+                self._qualify_fallback, {"contexts": len(self.entries)})
+            self.fallback_evidence = evidence
         return changes
 
     def trainees(self, signature):
@@ -358,6 +409,8 @@ class CompetenceAdapter:
             k = self.key_of(e["sig"])
             keys[k] = keys.get(k, 0) + 1
         return {"stage": self.stage, "keying": self.keying,
+                "raw_fallback": self.raw_fallback,
+                "fallback_evidence": dict(self.fallback_evidence),
                 "observed": self.observed,
                 "informative_scopes": self.informative_scopes(),
                 "keys": keys, "owners": dict(self.owners),
@@ -372,6 +425,8 @@ class CompetenceAdapter:
             "refine_every": self.refine_every, "memory": self.memory,
             "target": self.target, "budget_id": self.budget_id,
             "refine_unit": self.refine_unit, "route_cost": self.route_cost,
+            "raw_fallback": self.raw_fallback,
+            "fallback_evidence": self.fallback_evidence,
             "entries": self.entries, "owners": self.owners,
             "observed": self.observed, "charged": self.charged,
             "changes": self.changes})
@@ -387,10 +442,11 @@ class CompetenceAdapter:
                   refiner=refiner, refine_every=data["refine_every"],
                   memory=data["memory"], target=data["target"],
                   budget_id=data["budget_id"], refine_unit=data["refine_unit"],
-                  route_cost=data["route_cost"])
+                  route_cost=data["route_cost"], raw_fallback=data.get("raw_fallback", False))
         obj.entries = data["entries"]
         obj.owners = data["owners"]
         obj.observed = int(data["observed"])
         obj.charged = data["charged"]
         obj.changes = data["changes"]
+        obj.fallback_evidence = data.get("fallback_evidence", obj.fallback_evidence)
         return obj

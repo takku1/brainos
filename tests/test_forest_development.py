@@ -11,7 +11,7 @@ from brainos.ecology.forest_development import ForestDevelopment  # noqa: E402
 from brainos.ecology.seasons import Seasons  # noqa: E402
 
 
-class ForestDevelopmentTest(unittest.TestCase):
+class ForestDevelopmentFixture(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.rt = Runtime(str(Path(self.tmp.name) / "fd.db"), capacity={"ticks": 100})
@@ -37,6 +37,9 @@ class ForestDevelopmentTest(unittest.TestCase):
     def overloaded(self):
         ids = [n.id for n in self.forest.nets]
         return {r: [ids[0]] for r in self.regimes}
+
+
+class ForestDevelopmentTest(ForestDevelopmentFixture):
 
     def test_window_is_charged_and_budget_stays_balanced(self):
         d = self.dev()
@@ -90,6 +93,206 @@ class ForestDevelopmentTest(unittest.TestCase):
         again.restore_state(state)
         self.assertEqual(again.snapshot_state(), state)
 
+
+class DevelopmentGovernanceTest(ForestDevelopmentFixture):
+    """Doc 128 items 0.1-0.3: admission, no unpaid promotion, atomic
+    promotion. Shared setup contains no inherited test cases."""
+
+    def setUp(self):
+        super().setUp()
+
+    def _held(self):
+        return [h for h in (self.rt.store.find("holding") or [])
+                if h["state"] == "HELD"]
+
+    def _spent(self):
+        return self.rt.store.get("budget", self.bid)["spent"].get("flops", 0)
+
+    def test_window_never_computes_past_its_reserve(self):
+        # A reserve far below one trial: the window must stop before the
+        # operation that would cross it, charge <= cap, and promote nothing.
+        d = self.dev(persist=1, max_window_flops=3_000)
+        ids_before = sorted(self.forest.by_id)
+        report = d.step(0, self.overloaded())
+        self.assertTrue(report["ran"])
+        self.assertEqual(report["refused"], "development reserve exhausted")
+        self.assertLessEqual(report["flops"], 3_000)
+        self.assertEqual(d.flops_unfunded, 0)
+        self.assertEqual(sorted(self.forest.by_id), ids_before)
+        self.assertEqual(report["spawned"] + report["retired"]
+                         + report["updated"], [])
+        self.assertEqual(self._held(), [])
+        self.assertTrue(self.rt.budgets.audit(self.bid)["balanced"])
+
+    def test_no_window_ever_reports_unfunded_work(self):
+        d = self.dev(persist=1)
+        owners = self.overloaded()
+        for w in range(5):
+            r = d.step(w, owners)
+            owners = r["owners"] or owners
+            if r["ran"]:
+                self.assertEqual(d.flops_charged + d.flops_unfunded,
+                                 sum(h["flops"] for h in d.history
+                                     if h["ran"]))
+        self.assertEqual(d.flops_unfunded, 0)
+
+    def test_promotion_failure_rolls_back_every_registry(self):
+        from unittest.mock import patch
+        from brainos.ecology import structure
+        d = self.dev(persist=1)
+        owners = self.overloaded()
+        real = structure.spawn_cell
+        calls = []
+
+        def failing(*a, **kw):
+            calls.append(1)
+            real(*a, **kw)              # the first step succeeds ...
+            raise RuntimeError("injected failure after registration")
+
+        f = self.forest
+        before = (sorted(f.by_id), sorted(f.rho), sorted(f.edges),
+                  list(f._discovery))
+        lineage_before = len(self.rt.store.find("lineage") or [])
+        with patch.object(structure, "spawn_cell", failing):
+            raised = None
+            for w in range(8):
+                spent0 = self._spent()
+                try:
+                    r = d.step(w, owners)
+                    owners = r["owners"] or owners
+                except RuntimeError as exc:
+                    raised = exc
+                    break
+        self.assertIsNotNone(raised, "development never tried to spawn")
+        self.assertEqual((sorted(f.by_id), sorted(f.rho), sorted(f.edges),
+                          list(f._discovery)), before)
+        self.assertEqual(len(self.rt.store.find("lineage") or []),
+                         lineage_before)
+        # The attempted structural cost is kept, on top of window compute.
+        self.assertGreaterEqual(self._spent() - spent0,
+                                ForestDevelopment.SPAWN_COST)
+        self.assertEqual(self._held(), [])
+        self.assertTrue(self.rt.budgets.audit(self.bid)["balanced"])
+
+    def test_promotion_refused_when_budget_cannot_pay_structure(self):
+        d = self.dev(persist=1)
+        owners = self.overloaded()
+        ids_before = None
+        for w in range(8):
+            ids_before = sorted(self.forest.by_id)
+            # Leave just enough for the window but not for any structure.
+            with unittest.mock.patch.object(ForestDevelopment, "SPAWN_COST",
+                                            10 ** 12):
+                r = d.step(w, owners)
+            if r["refused"] and r["refused"].startswith("promotion refused"):
+                self.assertEqual(sorted(self.forest.by_id), ids_before)
+                self.assertEqual(r["spawned"] + r["retired"], [])
+                self.assertEqual(self._held(), [])
+                return
+            owners = r["owners"] or owners
+        self.skipTest("no window produced a structural change to refuse")
+
+    def test_mirror_failure_releases_window_reserve(self):
+        from unittest.mock import patch
+        d = self.dev()
+        with patch.object(d, '_mirror', side_effect=RuntimeError('mirror failed')):
+            with self.assertRaisesRegex(RuntimeError, 'mirror failed'):
+                d.step(0, self.overloaded())
+        self.assertEqual(self._held(), [])
+
+    def test_partial_training_failure_keeps_admitted_work_paid(self):
+        from unittest.mock import patch
+        from brainos.ecology.nets import TinyNet
+        d = self.dev(persist=1)
+        def fail(net, *args, **kwargs):
+            net.b2 += 1
+            raise RuntimeError('training interrupted before counter update')
+        before = self._spent()
+        with patch.object(TinyNet, 'train', fail):
+            with self.assertRaisesRegex(RuntimeError, 'training interrupted'):
+                d.step(0, self.overloaded())
+        self.assertGreater(self._spent(), before)
+        self.assertEqual(self._held(), [])
+
+    def test_settlement_charge_fault_does_not_refund_attempted_work(self):
+        from unittest.mock import patch
+        d = self.dev()
+        hold = self.rt.budgets.hold(self.bid, 'operator', {'flops': 100})
+        charge = self.rt.budgets.charge
+        attempts = []
+        def fail_once(*args, **kwargs):
+            if not attempts:
+                attempts.append(1)
+                raise RuntimeError('charge interrupted')
+            return charge(*args, **kwargs)
+        with patch.object(self.rt.budgets, 'charge', fail_once):
+            with self.assertRaisesRegex(RuntimeError, 'charge interrupted'):
+                d._settle(hold, 40, 100, 0)
+        self.assertEqual(self._spent(), 40)
+        self.assertEqual(d.flops_charged, 40)
+        self.assertEqual(self._held(), [])
+
+    def test_charge_error_after_commit_is_not_charged_twice(self):
+        from unittest.mock import patch
+        d = self.dev()
+        hold = self.rt.budgets.hold(self.bid, 'operator', {'flops': 100})
+        charge = self.rt.budgets.charge
+        def fail_after_commit(*args, **kwargs):
+            charge(*args, **kwargs)
+            raise RuntimeError('after charge committed')
+        with patch.object(self.rt.budgets, 'charge', fail_after_commit):
+            with self.assertRaisesRegex(RuntimeError, 'after charge committed'):
+                d._settle(hold, 40, 100, 0)
+        self.assertEqual(self._spent(), 40)
+        self.assertEqual(d.flops_charged, 40)
+        self.assertEqual(self._held(), [])
+
+    def test_distillation_failure_debits_admitted_teacher_work(self):
+        from unittest.mock import patch
+        from brainos.ecology.forest_development import _Meter
+        d = self.dev()
+        meter = _Meter(100000)
+        d.window = 0
+        org = d._mirror(self.overloaded(), meter)
+        teacher = org.cells['n0']
+        with patch.object(teacher, 'predict', side_effect=RuntimeError('teacher failed')):
+            with self.assertRaisesRegex(RuntimeError, 'teacher failed'):
+                org._distill_set('n0', self.regimes[:1], 2, 'dev-eval')
+        self.assertGreater(meter.total, 0)
+        self.assertEqual(meter.total, org.flops)
+
+    def test_surviving_weight_failure_rolls_back_population_and_weights(self):
+        from unittest.mock import patch
+        from brainos.ecology.forest_development import _Meter
+        d = self.dev()
+        owners = self.overloaded()
+        org = d._mirror(owners, _Meter())
+        child = org.clone('n0')['cell']
+        for cid in ('n0', 'n1'):
+            org.cells[cid].b2 += 1
+        report = dict(window=0, entry={}, spawned=[], retired=[], updated=[], owners=owners)
+        before = {n.id: n.snapshot() for n in self.forest.nets}
+        net = self.forest.by_id['n1']
+        restore = net.restore
+        attempts = []
+
+        def fail_once(snap):
+            restore(snap)
+            if not attempts:
+                attempts.append(1)
+                raise RuntimeError('weight promotion failed')
+
+        with patch.object(net, 'restore', fail_once):
+            with self.assertRaisesRegex(RuntimeError, 'weight promotion failed'):
+                d._commit(org, report)
+        self.assertEqual({n.id: n.snapshot() for n in self.forest.nets}, before)
+        self.assertNotIn(child, self.forest.by_id)
+        self.assertFalse(any(r['child'] == child for r in self.rt.store.find('lineage')))
+        self.assertEqual(report['spawned'] + report['updated'], [])
+        self.assertEqual(self._held(), [])
+
+
+import unittest.mock  # noqa: E402
 
 if __name__ == "__main__":
     unittest.main()

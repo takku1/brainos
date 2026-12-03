@@ -333,6 +333,12 @@ runtime implementation, live migration or architecture acceptance is claimed.
 The [archive](../archive/2026-12-02-epistemic-math-consolidation/README.md)
 preserves exact older drafts; paths 118, 119 and discoverymath point here.
 
+Subsequent engineering evidence: [132](132-finite-inquiry.md) implements
+finite pure-observation valuation and [133](133-finite-trajectory-admission.md)
+implements finite common-policy trajectory admission. These test selected
+conditional calculations; neither establishes live autonomous inquiry,
+model adequacy, infinite-horizon control or the full developmental synthesis.
+
 ## 8. Research anchors and limits
 
 Focused synthesis, not an exhaustive systematic review or proof. Abstracts

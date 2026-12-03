@@ -55,7 +55,21 @@ class DevelopmentLoop:
                  persist=2, max_cells=8, margin=0.05,
                  retrain=None, hidden=8, enabled=None,
                  seq_k=None, seq_min=0.01, backoff_k=None,
-                 memory=None):
+                 memory=None, select="fixed", max_trials=None, dormancy=False,
+                 reuse_value=1.0, dormancy_holding_cost=0.1, reuse_horizon=4):
+        if select not in ("fixed", "value"):
+            raise ValueError("select must be fixed or value")
+        if max_trials is not None and (type(max_trials) is not int or max_trials < 1):
+            raise ValueError("max_trials must be a positive integer")
+        if any(not math.isfinite(v) or v < 0 for v in
+               (reuse_value, dormancy_holding_cost, reuse_horizon)):
+            raise ValueError("reuse assumptions must be finite and nonnegative")
+        self.select, self.max_trials, self.dormancy = select, max_trials, dormancy
+        self.reuse_value = reuse_value
+        self.dormancy_holding_cost = dormancy_holding_cost
+        self.reuse_horizon = reuse_horizon
+        self.demand_history, self.demand_keys, self.demand_window = {}, set(), None
+        self.trial_costs = {}
         self.org = org
         # evaluate(org, keys=None) -> loss over `keys` (None = all).
         # Trials are judged on the AFFECTED responsibilities (doc 67/75):
@@ -94,6 +108,68 @@ class DevelopmentLoop:
         self._trial_cost = None
         self.last_err = {}
         self.log = []
+
+    def note_demand(self, keys, window):
+        """Explicit observed arrivals, never inferred from assigned responsibilities."""
+        if self.demand_window is not None and window < self.demand_window:
+            raise ValueError("demand windows must be monotone")
+        if window != self.demand_window:
+            self.demand_keys = set()
+        self.demand_window = window
+        self.demand_keys.update(keys)
+        for key in self.demand_keys:
+            hist = self.demand_history.setdefault(key, [])
+            if not hist or hist[-1] != window:
+                hist.append(window)
+                del hist[:-32]
+
+    def _reuse_net(self, target, window):
+        keys = self.org.keys_of(target)
+        if not self.dormancy or self.demand_window != window or not keys:
+            return None
+        if self.demand_keys.intersection(keys):
+            return None
+        intervals = []
+        for key in keys:
+            hist = self.demand_history.get(key, [])
+            if len(hist) < 2:
+                return None  # unknown, not evidence of nonrecurrence
+            intervals.extend(b - a for a, b in zip(hist, hist[1:]))
+        period = sum(intervals) / len(intervals)
+        # An explicit finite-horizon empirical proxy, not a probability forecast.
+        if period <= 0:
+            return None
+        return (self.reuse_value * min(1., self.reuse_horizon / period)
+                - self.dormancy_holding_cost * self.reuse_horizon)
+
+    def _pressure_value(self, pressure, target, detail):
+        estimates = []
+        persistent = self.streak.get((pressure, str(target)), 0) >= self.persist
+        feasible = [op for op in PRESSURES[pressure]
+                    if (not CATALOGUE[op]["growth"] or
+                        (persistent and len(self.org.cells) < self.max_cells))
+                    and self._apply_fn(op, target, detail) is not None]
+        if not feasible:
+            return -math.inf, "no feasible catalogue operation"
+        for op in feasible:
+            hist = self.trial_rel.get((op, str(target)), [])
+            if hist:
+                cost = max(1., self.trial_costs.get((op, str(target)), 1.))
+                reference = max(1., self._trial_cost or 1.)
+                estimates.append((-sum(hist[-8:]) / len(hist[-8:])) * reference / cost)
+        if estimates:
+            return max(estimates), "empirical relative gain/normalized recorded FLOPs; lifetime value unknown"
+        # Comparable dimensionless screening heuristics; downstream value unknown.
+        if pressure == "low-value":
+            base = abs(detail["base"])
+            score = max(0., (detail["base"] - detail["without"]) / max(base, 1e-12))
+        elif pressure == "interference":
+            score = max(0., -detail["min_transfer"])
+        elif pressure == "redundancy":
+            score = max(0., 1. - detail["rel_difference"])
+        else:
+            score = max(0., detail.get("error", 0.))
+        return score, "pressure heuristic; downstream value and cost unknown"
 
     # ---------------- measurement ----------------
     def _probe(self, keys, tag="dev-probe"):
@@ -196,7 +272,19 @@ class DevelopmentLoop:
             a, b = target
             return lambda o: o.merge(a, b, epochs=10, lr=self.lr)
         if op == "dormant":
-            return None   # needs a reuse model; retire covers no-reuse
+            value = self._reuse_net(target, org.memory_time)
+            if value is None or value <= 0:
+                return None
+            heir = detail["heir"]
+            if heir == target or heir not in org.cells or heir in org.quarantined:
+                return None
+            def sleep(o):
+                keys = o.keys_of(target)
+                rec = o.dormant(target)
+                for key in keys:
+                    o._set_resp(key, {"cell": heir})
+                return rec
+            return sleep
         if op == "retire":
             heir = detail["heir"]
             return lambda o: o.retire(
@@ -238,6 +326,34 @@ class DevelopmentLoop:
                  "saturation"]
         pressures.sort(key=lambda r: order.index(r[0])
                        if r[0] in order else 99)
+        if self.select == "value":
+            values = [(self._pressure_value(p, t, d) if p != "divergence"
+                       else (math.inf, "mandatory safety")) for p, t, d in pressures]
+            entry["value_candidates"] = [
+                {"pressure": p, "target": str(t),
+                 "score": v if math.isfinite(v) else None, "basis": basis}
+                for (p, t, _), (v, basis) in zip(pressures, values)]
+            pressures = [r for r, _ in sorted(zip(pressures, values),
+                         key=lambda pair: -pair[1][0])]
+        trials = 0
+        # Wake only after checking current divergence; count against the same cap.
+        if self.dormancy and self.demand_window == window and not any(
+                p == "divergence" for p, _, _ in pressures):
+            for cid, archived in sorted(org.archive.items()):
+                if archived["state"] != "dormant" or not self.demand_keys.intersection(archived["resp"]):
+                    continue
+                if self.max_trials is not None and trials >= self.max_trials:
+                    break
+                keys = list(archived["resp"])
+                r = org.trial(lambda o, c=cid: o.wake(c),
+                              lambda o: self.evaluate(o, keys),
+                              accept=lambda before, after: math.isfinite(after) and after <= before)
+                trials += 1
+                entry["tried"].append(("wake", cid, r["accepted"]))
+                if r["accepted"]:
+                    entry["kept"] = ("wake", cid)
+                    self.log.append(entry)
+                    return entry
         for p, target, detail in pressures:
             if p == "divergence":
                 heirs = {}
@@ -251,7 +367,17 @@ class DevelopmentLoop:
                     break
                 continue
             persistent = self.streak.get((p, str(target)), 0) >= self.persist
-            for op in PRESSURES[p]:
+            operations = list(PRESSURES[p])
+            if self.select == "value":
+                def operation_score(op):
+                    hist = self.trial_rel.get((op, str(target)), [])
+                    if not hist:
+                        return 0.  # unknown: catalogue order breaks ties
+                    cost = max(1., self.trial_costs.get((op, str(target)), 1.))
+                    return (-sum(hist[-8:]) / len(hist[-8:])
+                            * max(1., self._trial_cost or 1.) / cost)
+                operations.sort(key=operation_score, reverse=True)
+            for op in operations:
                 spec = CATALOGUE[op]
                 if spec["growth"] and (not persistent or
                                        len(org.cells) >= self.max_cells):
@@ -281,7 +407,8 @@ class DevelopmentLoop:
                                            "skipped: negative memory"))
                     continue
                 m = self.margin if spec["growth"] else -0.02
-                accept = None
+                accept = (lambda before, after: math.isfinite(after) and after <= before
+                          ) if op == "dormant" else None
                 flops0 = org.flops
                 if self.seq_k and spec["growth"]:
                     def accept(before, after, hist=hist, m=m):
@@ -292,12 +419,17 @@ class DevelopmentLoop:
                         recent = hist[-self.seq_k:]
                         return (len(recent) == self.seq_k and
                                 all(x <= -self.seq_min for x in recent))
+                if self.max_trials is not None and trials >= self.max_trials:
+                    self.log.append(entry)
+                    return entry
+                trials += 1
                 r = org.trial(fn, lambda o, ks=keys: self.evaluate(o, ks),
                               margin=m, train=self.retrain, accept=accept)
-                if accept is None:
+                if not (self.seq_k and spec["growth"]):
                     hist.append((r["after"] - r["before"]) / r["before"]
                                 if r["before"] else 0.0)
                 cost = org.flops - flops0
+                self.trial_costs[hk] = cost
                 self._trial_cost = (cost if self._trial_cost is None
                                     else 0.7 * self._trial_cost + 0.3 * cost)
                 if self.memory is not None:

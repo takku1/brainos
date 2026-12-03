@@ -48,6 +48,7 @@ from copy import deepcopy
 
 from ..kernel.contracts import Refused, digest, encode, positive_time, uid
 from ..kernel.governance import governed
+from ..kernel.evidence import observation_metadata, normalize_observation
 
 __all__ = ["FAMILIES", "SCHEMA_VERSION", "Exchange", "Endpoint"]
 
@@ -376,18 +377,24 @@ class Exchange:
             raise Refused("message is %s; nothing to cancel" % m["status"])
 
     # ------------------------------------------------------ evidence
-    def _observe(self, ep, source, value):
+    def _observe(self, ep, source, value, *, event_time=None, collected_at=None, config=None, event_id=None):
         self._check_live(ep.cell, ep.generation)
         encode(value)
+        metadata = observation_metadata(event_time=event_time, collected_at=collected_at,
+                                        config=config, event_id=event_id)
         oid = uid()
         with self.store.transaction():
             self.store.put("comm-observation", oid, {
                 "id": oid, "observer": ep.cell,
                 "generation": ep.generation, "source": source,
-                "value": value, "observed_at": self._now()})
+                "value": value, "observed_at": self._now(), **metadata})
             self.store.event("comm-observed", observation=oid,
                              observer=ep.cell, source=source)
         return oid
+
+    def observation(self, observation_id):
+        """Typed read of old/new evidence; never infer event time from a clock."""
+        return normalize_observation(self.store.get('comm-observation', observation_id))
 
     def evidence_age(self, message_ids, now=None):
         """Age of information (Section 09; Kaul, Yates & Gruteser 2012):
@@ -464,8 +471,8 @@ class Endpoint:
     def cancel(self, message_id):
         return self._x._cancel(self, message_id)
 
-    def observe(self, source, value):
-        return self._x._observe(self, source, value)
+    def observe(self, source, value, **metadata):
+        return self._x._observe(self, source, value, **metadata)
 
     def awaiting(self):
         """Requests this generation sent that are still open."""

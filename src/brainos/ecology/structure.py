@@ -16,6 +16,7 @@ number.
 """
 from ..kernel.contracts import Refused
 from ..kernel.governance import governed
+from .population_state import snapshot, restore
 
 __all__ = ["spawn_cell", "retire_cell", "SPAWN_OP", "RETIRE_OP"]
 
@@ -55,7 +56,8 @@ def spawn_cell(store, budgets, authority, principal, budget_id,
         return rec
 
     cost = int(cost)
-    return governed(store, budgets, authority, principal, budget_id,
+    return _population_effect(store, budgets, authority, principal, budget_id,
+                    forest=forest,
                     kind="lifecycle", target=child.id,
                     operation=SPAWN_OP, cap=cost, do=register,
                     journal=("spent", {"what": "cell-spawn"})
@@ -92,8 +94,46 @@ def retire_cell(store, budgets, authority, principal, budget_id,
                 "edges_removed": len(edges)}
 
     cost = int(cost)
-    return governed(store, budgets, authority, principal, budget_id,
+    return _population_effect(store, budgets, authority, principal, budget_id,
+                    forest=forest,
                     kind="lifecycle", target=cell_id,
                     operation=RETIRE_OP, cap=cost, do=retire,
                     journal=("spent", {"what": "cell-retire"})
                     if cost > 0 else None)
+
+
+def _population_effect(store, budgets, authority, principal, budget_id, *,
+                       forest, kind, target, operation, cap, do, journal):
+    """Stage mutations and governance settlement in one transaction.
+
+    A failure rolls back that unit, restores the in-memory population and
+    reconciles attempted cost in the original budget. A success-path
+    charge/journal failure cannot leave half a registered population.
+    """
+    saved = snapshot(forest)
+    attempted = False
+
+    def execute():
+        nonlocal attempted
+        attempted = True
+        return do()
+
+    try:
+        with store.transaction():
+            return governed(store, budgets, authority, principal, budget_id,
+                            kind=kind, target=target, operation=operation,
+                            cap=cap, do=execute, fail_cost=cap, journal=journal)
+    except BaseException:
+        restore(forest, saved)
+        # The transaction rolled back its hold and settlement together.
+        # Reconcile attempted cost in the unchanged original budget.
+        if attempted and cap:
+            hold = budgets.hold(budget_id, principal, {"flops": cap})
+            try:
+                budgets.charge(hold, {"flops": cap})
+            finally:
+                try:
+                    budgets.release(hold)
+                except Refused:
+                    pass
+        raise
