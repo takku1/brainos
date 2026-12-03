@@ -164,7 +164,8 @@ class Exchange:
         return [json.loads(b) for (b,) in
                 self.store.db.execute(sql, tuple(params))]
 
-    _OPEN_SQL = "json_extract(body,'$.status') IN ('queued','delivered')"
+    _OPEN_SQL = "json_extract(body,'$.status') IN (%s)" % ",".join(
+        "'%s'" % s for s in OPEN)
 
     def _close(self, m, status, reason):
         m["status"] = status

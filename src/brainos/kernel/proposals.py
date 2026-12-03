@@ -5,9 +5,7 @@ kernel needs to authorize, reserve, execute, and verify it exactly once.
 Unknown benefit means bounded investigation, never fabricated value.
 """
 
-import math
-
-from .contracts import Refused, encode, quantities
+from .contracts import Refused, encode, finite_number, quantities
 
 __all__ = ["Proposal", "Lifecycle", "knapsack_reference"]
 
@@ -106,7 +104,7 @@ def validate_proposal_v2(proposal):
     if not isinstance(val["unit"], str) or not val["unit"]:
         raise Refused("declared utility unit required")
     def number(x, nonnegative=False):
-        return (type(x) in (int, float) and math.isfinite(x) and (not nonnegative or x >= 0))
+        return (type(x) in (int, float) and finite_number(x) and (not nonnegative or x >= 0))
     if not number(val["horizon"], True) or val["horizon"] == 0 or not number(val["risk"], True):
         raise Refused("finite horizon and nonnegative risk required")
     if val["status"] == "known":
@@ -142,14 +140,12 @@ def knapsack_reference(items, budget, *, value="value", cost="cost", group=None)
     always feasible with value 0.
     """
     items = list(items)
-    if (isinstance(budget, bool) or not isinstance(budget, (int, float))
-            or not math.isfinite(budget) or budget < 0):
+    if not finite_number(budget) or budget < 0:
         raise ValueError("finite nonnegative budget required")
     for item in items:
         for field in (value, cost):
             amount = item[field]
-            if (isinstance(amount, bool) or not isinstance(amount, (int, float))
-                    or not math.isfinite(amount)):
+            if not finite_number(amount):
                 raise ValueError("finite numeric item value and cost required")
         if item[cost] < 0:
             raise ValueError("nonnegative item cost required")

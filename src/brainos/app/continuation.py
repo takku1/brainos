@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 
-from ..kernel.contracts import Refused, encode
+from ..kernel.contracts import Refused, encode, finite_number
 
 
 class LogicalClock:
@@ -30,7 +30,7 @@ class LogicalClock:
         return self.now
 
     def restore_state(self, now):
-        if isinstance(now, bool) or not isinstance(now, (int, float)) or not math.isfinite(now):
+        if not finite_number(now):
             raise Refused("finite logical clock required")
         self.now = now
 

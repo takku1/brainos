@@ -36,6 +36,7 @@ classes are never silently compared as if identically measured.
 import math
 
 from ..ecology.valuation import candidate, candidate_net, candidate_unknown
+from ..kernel.contracts import finite_number
 from ..kernel.proposals import knapsack_reference
 
 __all__ = ["DIAGNOSES", "RESPONSES", "diagnose", "growth_value",
@@ -248,8 +249,7 @@ class Regulator:
                 if candidate_unknown(r):
                     continue
                 cost = r["cost_now"]
-                if (isinstance(cost, bool) or not isinstance(cost, (int, float))
-                        or not math.isfinite(cost) or cost < 0):
+                if not finite_number(cost) or cost < 0:
                     raise ValueError("finite nonnegative candidate cost required")
                 value = candidate_net(r)
                 if not math.isfinite(value):

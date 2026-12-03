@@ -4,10 +4,9 @@ No callbacks, clocks or dispatch run on observation. Handlers are trusted
 setup code; observations/arguments are data, never executable code.
 """
 from copy import deepcopy
-import math
 from types import MappingProxyType
 
-from ..kernel.contracts import Refused, digest, encode, quantities
+from ..kernel.contracts import Refused, digest, encode, finite_number, quantities
 from ..kernel.governance import governed, governed_job, reconcile_job
 
 TERMINAL = frozenset({"completed", "cancelled", "invalidated", "failed", "unknown"})
@@ -119,8 +118,7 @@ class Activities:
         a = self._get("activity", b["activity"])
         if a["status"] == "terminal":
             raise Refused("terminal activity cannot accept jobs")
-        if deadline is not None and (isinstance(deadline, bool)
-                or not isinstance(deadline, (int, float)) or not math.isfinite(deadline)):
+        if deadline is not None and not finite_number(deadline):
             raise Refused("finite deadline required")
         if operation not in self.handlers:
             raise Refused("unregistered job operation")
