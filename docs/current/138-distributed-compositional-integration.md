@@ -329,3 +329,79 @@ synergy is solved on trained questions but transfers only partly. No arm
 forgets, so adaptation after reassignment is slow for every learner and
 central never recovers. Routing for two-factor questions with six cells is
 a small search space; scaling is untested.
+
+## H2b: ablation and adaptation (engineering, seeds 4000-4009)
+
+Fixture `demo/coordination_ablation_fixture.py` (H2's fixture and results
+unchanged). Raw: `results/coordination-h2b/ablation-eng.json`,
+`adapt-eng.json`.
+
+**Confound found in H2.** H2's `trusted()` returned True for every arm
+except interaction, so the independent and combinatorial arms fed their
+transferable answer table from every coalition, including wrong ones. In
+H2b every learned arm shares the repaired answer mechanism, the same
+exploration (5% random, UCB on members and coalitions) and the same
+observations.
+
+**Privileged-information audit.** Learned arms receive `holders=None`;
+any access would raise. Their features are the question, the two received
+beliefs, their own correctness, and their own counts. The world's
+label-to-factor mapping, holders and decomposition are not visible.
+
+Arms: A members per question; B members per label (transfer); C A plus
+coalition evidence (interaction); D0 B plus C; D D0 plus the
+coalition-to-member bridge (= H2's interaction arm; reproduces it, 0.868 /
+0.869 on smoke seed 1).
+
+Frozen accuracy, trained / held-out, and regret:
+
+| Env | A | B (transfer) | C (interaction) | D0 (both) | D (both + bridge) | fixed |
+| --- | --- | --- | --- | --- | --- | --- |
+| compose | .707/.621, 1508 | .848/.860, 1318 | .718/.633, 1328 | .809/.845, 1141 | .845/.860, 872 | .863/.860 |
+| xor_only | .556/.520, 1629 | .543/.521, 1684 | .662/.511, 1425 | .750/.703, 1198 | .739/.723, 1169 | .793/.800 |
+| null | .883/.562, 594 | .883/.889, 472 | .882/.561, 502 | .883/.889, 411 | .883/.889, 402 | .883/.889 |
+| redundant | .748/.635, 1246 | .857/.792, 904 | .774/.641, 1122 | .844/.802, 752 | .853/.789, 632 | .860/.860 |
+
+Routing operations per question: 78 for A-D0, 2,200-6,400 for D (the
+bridge scans every question's coalition table). Retained state: 3,000-14,000
+floats; D is smallest because it concentrates consultations.
+
+Reading: transfer explains the null and compose advantage (B - A held-out
++0.327 null, +0.239 compose); interaction modelling changes nothing there.
+Under pure synergy transfer alone fails (B 0.52) and interaction alone does
+not transfer (C held-out 0.51); together they work (D0 - B held-out +0.182
+[0.109, 0.253]). The bridge adds speed in compose (D - D0 regret -269) at
+~80x routing cost, and no significant accuracy anywhere.
+
+Adaptation (arms B and D; 6000 questions after training; recovery = first
+point where rolling-200 accuracy reaches 0.9 x fixed). D, compose:
+
+| Mode | stable | abrupt (recovery median) | drift (changes recovered) | recurring, first 500 after return (fixed 0.86) |
+| --- | --- | --- | --- | --- |
+| none | .825 | .713 (2428) | .712 (26/30) | .681 |
+| exp g=0.98 | .802 | .754 (751) | .749 (30/30) | .659 |
+| window 50 | .771 | .733 (754) | .709 (28/30) | .652 |
+| change-point | .802, 17 false detections | .724 (2013) | .734 (30/30) | .656 |
+
+Forgetting badly hurts transfer-only B in a stable world (exp 0.672 vs none
+0.818: unnecessary relearning). No mode retains earlier competence when an
+old assignment returns; change-point archiving did not help. In xor_only,
+D's recovery is slow under every mode (3000+ questions, 7-8/10).
+
+### Frozen confirmatory protocol (set before any 5000-series run)
+
+Selected mechanisms: A, B, C, D0, D (forgetting none) for the ablation; D
+under none, exp, window and cpd for adaptation, parameters as above. No
+code change after this commit. Seeds 5000-5019; 95% bootstrap over seeds.
+
+- K1 transfer: B - A held-out > 0, lower bound > 0, in compose and null.
+- K2 transfer explains null: D - B held-out in null within +/-0.02.
+- K3 synergy needs both: in xor_only D0 - B held-out lower bound > 0, and
+  C - A held-out interval includes 0.
+- K4 bridge buys speed: D - D0 regret upper bound < 0 in compose.
+- K5 forgetting helps change: D compose, exp - none accuracy lower bound > 0
+  in abrupt and drift; stable cost exp - none > -0.04.
+- K6 retention (predicted failure): no mode reaches 0.9 x fixed in the first
+  500 questions after a recurring assignment returns.
+Costs reported: routing operations, updates, exploration messages,
+retained state, counterfactual evaluations (0 for all H2b arms).
