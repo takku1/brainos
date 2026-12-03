@@ -578,3 +578,35 @@ Seeds 7100-7119, selected settings as in the fixture, 95% bootstrap.
 - T4 null: every arm except E within 0.015 of D.
 - T5 D matches always-on at lower cost: D - A lower bound > -0.01, and D
   sends fewer messages per activity.
+
+## H3 confirmatory results (seeds 7100-7119, no changes after c5008e7)
+
+Raw: `results/temporal-h3/confirm.json`. Utility, concurrent / contended /
+null: D 0.763 / 0.759 / 0.991; A 0.746 / 0.709 / 0.991; B 0.715 / 0.701 /
+0.987; C 0.702 / 0.701 / 0.991; F 0.672 / 0.667 / 0.982; F0 0.671 / 0.655
+/ 0.981; E 0.223 / 0.034 / 0.980.
+
+| Prediction | Result | Verdict |
+| --- | --- | --- |
+| T1 F beats D (adoption) | F - D -0.091 [-0.098, -0.084] concurrent, -0.092 [-0.097, -0.087] contended | fails, as predicted: oscillation not adopted |
+| T2 binding beats cell phase | F - E +0.450, +0.633 | confirmed |
+| T3 separation helps under contention | F - F0 +0.012 [0.006, 0.019]; blocked sends 0.87 vs 1.67 | confirmed (small) |
+| T4 null: timing irrelevant | all arms but E within 0.010 of D | confirmed |
+| T5 D matches always-on, cheaper | D - A +0.016 / +0.050; 2.99 vs 4.65-4.90 messages | confirmed |
+
+**Verdict for H3.** Within this model, oscillatory coordination does not
+earn a place: a deadline-aware gang scheduler beats the best oscillator by
+0.09 utility with fewer messages and far less compute. The parts of the
+harmonic idea that survive are structural, not oscillatory: coordination
+must be per activity binding rather than per cell (one phase per cell
+collapses at shared hubs), and a shared cell's activities must be kept
+apart (separation helps). An explicit scheduler does both exactly.
+
+Scope and the one open door: D is centralized (it sees every deadline and
+readiness state). Oscillators are decentralized. Whether binding-level
+phases beat an equally decentralized scheduler (local negotiation, no
+global view) was not tested; that is the only form in which oscillation
+might still pay. Results across 136-138: consensus (136), phase-gated
+estimation (137) and oscillatory scheduling (H3) are all rejected;
+collective computation (H1), learned transferable organization (H2) and
+calibrated organizational memory (H4) are supported in their fixtures.
