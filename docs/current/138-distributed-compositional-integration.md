@@ -302,6 +302,12 @@ operations: independent 12, combinatorial and interaction 30, central 60.
 | P6 null: interaction no better than independent | +0.329 held-out, regret -645 | refuted |
 | P7 redundant: both duplicate holders consulted | interaction 4.4%, random 5.9% | low waste |
 
+> **Superseded comparisons (2026-12-03).** The H2 comparisons against
+> `independent` and `combinatorial` are inflated: those arms fed their
+> transferable answer table from every coalition (see H2b, confound). The
+> H2b ablation, with one answer mechanism for every arm, replaces them.
+> H2's absolute numbers for `fixed`, `interaction` and `central` stand.
+
 ### Reading
 
 Cells learn whom to consult from outcomes alone, including when either
@@ -433,3 +439,62 @@ transfer. Discounting evidence trades about 0.03 stable accuracy for about
 0.03 faster adaptation. None of the forgetting schemes tested separates
 historical from current competence: returning to a previously learned
 assignment costs as much as a new one. That is the open H4 problem.
+
+## H4: contextual organizational memory (run before H3)
+
+Fixture `demo/organizational_memory_fixture.py`, built on the frozen H2b
+learner D (H2b fixtures unchanged). The snapshot is a copy of the learner's
+own evidence stores, so no second memory system is introduced; mapping onto
+BrainOS developmental memory and communication ownership is later work.
+After initial training (6000 questions), six scenarios run four 2000-question
+segments: stable, abrupt (one new assignment), drift (one swap per
+segment), recurring (R2, R1, R2, R1), novel (four new assignments),
+similar (R2, R1', R1, R1', where R1' differs from R1 by one swap). No arm
+sees holders or regime identity except `fixed` and the diagnostic `oracle`.
+
+Arms: none, exp (best H2b baseline), cpd, cache (restore the
+best-explaining snapshot on a performance drop, no revalidation), com
+(rank snapshots by how well they explain recent outcomes, route by the best
+for 80 questions, keep it only if calibrated, else open a new regime),
+oracle (restore by true assignment at the true change).
+
+**Engineering (seeds 4000-4009), two revisions.** (1) The first com
+accepted a snapshot if its success stayed within 0.12 of its recorded
+level; wrong snapshots passed because AND/OR questions score ~0.75 under
+almost any routing (2.5-6 false recalls per run, losing to exp everywhere
+except recurring pure XOR). It now requires calibration: outcomes must
+match the snapshot's own predicted success for the coalitions it chose
+(mean residual >= -0.08, 40+ scored questions); detection window
+100 -> 150. (2) Memory arms now share exp's random stream, so they are
+identical to exp until memory first acts. Raw: `results/org-memory-h4/
+memory-eng*.json`.
+
+Engineering result after revision 2: com - exp within 0.01 in stable,
+abrupt, drift, novel and similar; recurring +0.016 (compose), +0.036 (xor);
+first 500 questions after a return +0.035 [0.020, 0.050] compose, +0.062
+[0.029, 0.096] xor, against oracle +0.110 / +0.129. Cache: 4-21 false
+recalls per run. Storage: com 3.5x exp (snapshots).
+
+**Bridge (engineering).** Recomputing the bridge table every 100 updates
+(amort) matches the full bridge (compose held-out 0.860 both; xor 0.730 vs
+0.693) at 84 vs 3,740 routing ops per question in compose; gating it to new
+questions saves less and loses speed.
+
+### Frozen H4 confirmatory protocol (set before any 6000-series run)
+
+Code frozen at this commit. Seeds 6000-6019, envs compose and xor_only,
+95% bootstrap over seeds, contrasts paired by seed.
+- M1 retained competence: recurring, first 500 after a return, com - exp
+  lower bound > 0 in both envs.
+- M2 stable cost: com - exp lower bound > -0.02 in both envs.
+- M3 unfamiliar adaptation: abrupt and novel, com - exp mean >= -0.015 in
+  both envs.
+- M4 false recall: com mean false recalls <= 1 per run in every scenario;
+  cache > com in novel.
+- M5 gap to ceiling (expected): oracle - com return500 lower bound > 0.
+- M6 deceptive similarity: similar, com - exp return500 interval includes 0.
+- B1 amortized bridge: amort - full held-out lower bound > -0.03 in both
+  envs, at < 5% of full routing ops.
+- B2 amort - D0 held-out lower bound > 0 in xor_only.
+Costs reported: revalidation questions, storage floats, routing ops, false
+recalls, missed recalls, new regimes, detections.
