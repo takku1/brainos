@@ -75,6 +75,7 @@ from observatory.responsibility import ResponsibilityRouter  # noqa: E402
 from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
 from observatory.treasury import Treasury  # noqa: E402
+from observatory.recovery import Recovery  # noqa: E402
 from observatory.http_api import handler_for  # noqa: E402
 from observatory.monitor import KernelMonitor  # noqa: E402
 from observatory.journal_tally import JournalTally  # noqa: E402
@@ -107,6 +108,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.ckpt_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
         self.treasury = Treasury(self)   # owns every budget the run uses
+        self.recovery = Recovery(self)   # recovery cut + crash recovery
         self.monitor = KernelMonitor(self)  # telemetry, timings, Goal-0 probe
         self.tally = JournalTally(self)     # journal cursor and its tallies
         self.measurement = Measurement(self)  # held-probe readings, science
@@ -529,7 +531,7 @@ def run_loop(engine, stop=None):
                 engine.advance()
                 if engine.forest.cycle % 25 == 0:
                     try:
-                        engine._save_checkpoint("latest")
+                        engine.recovery.commit()   # doc 124 recovery cut
                     except Exception as exc:
                         print("automatic checkpoint failed:", exc, file=sys.stderr)
             except Exception as exc:  # noqa: BLE001 — breaker below
@@ -593,13 +595,24 @@ def main():
               % (DB_PATH, args.port, args.port))
         raise SystemExit(2)
     latest = CKPT_DIR / "latest.json"
-    if latest.exists():
+    if ENGINE.recovery.cut() is not None:
+        # The in-store cut is authoritative (doc 124): it recovers from an
+        # interruption at any point, not only from a clean shutdown.
+        report = ENGINE.recovery.recover()
+        print("recovered to cut @ cycle %d (abandoned %d journal events, "
+              "rewound %d records)" % (report["cycle"],
+                                       report["abandoned_events"],
+                                       report["rewound"] + report["removed"]))
+    elif latest.exists():
         try:
-            ENGINE._restore_checkpoint("latest")
+            ENGINE._restore_checkpoint("latest")   # legacy JSON import
             print("resumed from checkpoint latest @ cycle",
                   ENGINE.forest.cycle)
         except Exception as exc:  # noqa: BLE001 — start fresh instead
             print("checkpoint resume failed (%s); starting fresh" % exc)
+    # Every run, fresh, imported or recovered, starts from a committed cut,
+    # so no step is ever outside recovery's reach (doc 124).
+    ENGINE.recovery.commit()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     stop = threading.Event()
     worker = threading.Thread(target=run_loop, args=(ENGINE, stop), daemon=True)
@@ -622,8 +635,8 @@ def main():
             with ENGINE.lock:
                 ENGINE.running = False
                 try:
-                    ENGINE._save_checkpoint("latest")
-                    print("saved checkpoint latest @ cycle", ENGINE.forest.cycle)
+                    ENGINE.recovery.commit()
+                    print("saved recovery cut @ cycle", ENGINE.forest.cycle)
                 except Exception as exc:  # noqa: BLE001
                     print("checkpoint save failed:", exc, file=sys.stderr)
                 finally:

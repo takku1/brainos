@@ -156,6 +156,7 @@ a restore replaces (store, forest, budgets) through it.
 | Service (`engine.*`) | Module | State it owns |
 | --- | --- | --- |
 | `treasury` | `treasury.py` | Income, reserves, pool resume, orphan retirement, reclamation, audits |
+| `recovery` | `recovery.py` | The in-store recovery cut and crash recovery (doc 124; built on `refactor/engine`, merged in unchanged) |
 | `monitor` | `monitor.py` | Telemetry ring, step timings, Goal-0 probe and status, store readings, src coverage, measured health for the population cap |
 | `tally` | `journal_tally.py` | Journal cursor (`last_seq`), last cycle's events, governance counts, slot-skips, divergences by entity and campaign, divergence waste, edge verdicts, legacy-counter flag |
 | `measurement` | `measurement.py` | Change-gated probe cache, consultation lift, science block and its cadence, previous-visit competence, competence history, last probe samples |
