@@ -498,3 +498,41 @@ Code frozen at this commit. Seeds 6000-6019, envs compose and xor_only,
 - B2 amort - D0 held-out lower bound > 0 in xor_only.
 Costs reported: revalidation questions, storage floats, routing ops, false
 recalls, missed recalls, new regimes, detections.
+
+## H4 confirmatory results (seeds 6000-6019, no changes after 199007a)
+
+Raw: `results/org-memory-h4/memory-confirm.json`, `bridge-confirm.json`.
+
+| Prediction | compose | xor_only | Verdict |
+| --- | --- | --- | --- |
+| M1 return500 com - exp > 0 | +0.040 [0.028, 0.051] | +0.029 [0.008, 0.053] | confirmed |
+| M2 stable cost > -0.02 | -0.001 [-0.002, 0] | -0.001 [-0.004, 0] | confirmed |
+| M3 abrupt / novel >= -0.015 | +0.001 / 0.000 | -0.008 / 0.000 | confirmed |
+| M4 false recalls <= 1; cache > com | max 0.65 per run; cache 19.4 | max 0.35; cache 21.6 | confirmed |
+| M5 gap to oracle remains | 0.063 [0.056, 0.071] | 0.102 [0.083, 0.119] | confirmed |
+| M6 similar: no return gain | +0.001 [-0.008, 0.011] | +0.001 [-0.017, 0.019] | confirmed |
+| B1 amort vs full >= -0.03, ops < 5% | +0.004 [0, 0.011], 2.3% ops | +0.031 [-0.042, 0.101], 4.6% ops | compose confirmed; xor inconclusive (wide) |
+| B2 amort - D0 > 0 in xor | | +0.086 [0.017, 0.152] | confirmed |
+
+Levels after a return (first 500 questions): compose com 0.711, exp 0.672,
+oracle 0.775, fixed 0.862; xor com 0.594, exp 0.565, oracle 0.696, fixed
+0.799. Costs: 0-23 revalidation questions in stable runs, 156-335 in
+recurring and novel runs; storage 3.2-3.8x exp; 0.1-0.25 missed recalls
+per recurring run.
+
+**Conclusion for H4.** Organizational competence can be retained and
+selectively reactivated from outcome evidence alone, without hurting the
+stable world or adaptation to genuinely new regimes, provided recall is
+gated by calibration rather than by performance level: an uncalibrated
+cache recalls the wrong regime about 20 times per run. The recovered
+amount is a third to two fifths of what perfect regime identification
+would give; most of the gap is the detection delay (150-question window)
+plus revalidation, before recall begins. Deceptively similar regimes are
+correctly not recalled, but are also not exploited (the 4/6 of knowledge
+still valid in R1' is not reused). The bridge does not need to run every
+question: amortized every 100 updates it is at least as good in compose
+at 2% of the routing work.
+
+Open: faster regime detection (the main gap to the oracle), partial
+recall for similar regimes, and placing snapshots in BrainOS's developmental
+memory rather than a fixture copy.

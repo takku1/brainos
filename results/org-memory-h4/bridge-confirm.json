@@ -1,0 +1,1291 @@
+{
+ "protocol": "docs/current/138-distributed-compositional-integration.md",
+ "experiment": "H4-bridge",
+ "seeds": "6000-6019",
+ "runs": {
+  "compose": {
+   "6000": {
+    "fixed": {
+     "frozen_trained": 0.8585,
+     "frozen_heldout": 0.8625,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7945,
+     "frozen_heldout": 0.8625,
+     "routing_ops_per_q": 45.592,
+     "regret": 1138.0
+    },
+    "full": {
+     "frozen_trained": 0.823,
+     "frozen_heldout": 0.8625,
+     "routing_ops_per_q": 3738.544,
+     "regret": 944.0
+    },
+    "amort": {
+     "frozen_trained": 0.8575,
+     "frozen_heldout": 0.8625,
+     "routing_ops_per_q": 84.672,
+     "regret": 711.0
+    },
+    "gated": {
+     "frozen_trained": 0.809,
+     "frozen_heldout": 0.8625,
+     "routing_ops_per_q": 1901.792,
+     "regret": 1073.0
+    }
+   },
+   "6001": {
+    "fixed": {
+     "frozen_trained": 0.862,
+     "frozen_heldout": 0.8695,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.787,
+     "frozen_heldout": 0.747,
+     "routing_ops_per_q": 45.912,
+     "regret": 1240.0
+    },
+    "full": {
+     "frozen_trained": 0.86,
+     "frozen_heldout": 0.8695,
+     "routing_ops_per_q": 3744.448,
+     "regret": 665.0
+    },
+    "amort": {
+     "frozen_trained": 0.857,
+     "frozen_heldout": 0.8695,
+     "routing_ops_per_q": 84.496,
+     "regret": 656.0
+    },
+    "gated": {
+     "frozen_trained": 0.8005,
+     "frozen_heldout": 0.8695,
+     "routing_ops_per_q": 1895.536,
+     "regret": 1235.0
+    }
+   },
+   "6002": {
+    "fixed": {
+     "frozen_trained": 0.847,
+     "frozen_heldout": 0.868,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.785,
+     "frozen_heldout": 0.868,
+     "routing_ops_per_q": 45.464,
+     "regret": 1064.0
+    },
+    "full": {
+     "frozen_trained": 0.846,
+     "frozen_heldout": 0.868,
+     "routing_ops_per_q": 3736.576,
+     "regret": 643.0
+    },
+    "amort": {
+     "frozen_trained": 0.8475,
+     "frozen_heldout": 0.868,
+     "routing_ops_per_q": 84.472,
+     "regret": 654.0
+    },
+    "gated": {
+     "frozen_trained": 0.823,
+     "frozen_heldout": 0.868,
+     "routing_ops_per_q": 1889.848,
+     "regret": 873.0
+    }
+   },
+   "6003": {
+    "fixed": {
+     "frozen_trained": 0.862,
+     "frozen_heldout": 0.8595,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.8255,
+     "frozen_heldout": 0.8595,
+     "routing_ops_per_q": 45.712,
+     "regret": 1101.0
+    },
+    "full": {
+     "frozen_trained": 0.843,
+     "frozen_heldout": 0.8595,
+     "routing_ops_per_q": 3719.52,
+     "regret": 949.0
+    },
+    "amort": {
+     "frozen_trained": 0.8525,
+     "frozen_heldout": 0.8595,
+     "routing_ops_per_q": 84.528,
+     "regret": 879.0
+    },
+    "gated": {
+     "frozen_trained": 0.7555,
+     "frozen_heldout": 0.8235,
+     "routing_ops_per_q": 1883.088,
+     "regret": 1376.0
+    }
+   },
+   "6004": {
+    "fixed": {
+     "frozen_trained": 0.8695,
+     "frozen_heldout": 0.87,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.835,
+     "frozen_heldout": 0.87,
+     "routing_ops_per_q": 45.64,
+     "regret": 1216.0
+    },
+    "full": {
+     "frozen_trained": 0.8575,
+     "frozen_heldout": 0.87,
+     "routing_ops_per_q": 3748.384,
+     "regret": 869.0
+    },
+    "amort": {
+     "frozen_trained": 0.8695,
+     "frozen_heldout": 0.87,
+     "routing_ops_per_q": 84.512,
+     "regret": 949.0
+    },
+    "gated": {
+     "frozen_trained": 0.8455,
+     "frozen_heldout": 0.87,
+     "routing_ops_per_q": 1902.352,
+     "regret": 1031.0
+    }
+   },
+   "6005": {
+    "fixed": {
+     "frozen_trained": 0.863,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.8045,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 45.752,
+     "regret": 1245.0
+    },
+    "full": {
+     "frozen_trained": 0.851,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 3725.424,
+     "regret": 1040.0
+    },
+    "amort": {
+     "frozen_trained": 0.856,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 84.408,
+     "regret": 852.0
+    },
+    "gated": {
+     "frozen_trained": 0.8255,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 1906.128,
+     "regret": 1032.0
+    }
+   },
+   "6006": {
+    "fixed": {
+     "frozen_trained": 0.8495,
+     "frozen_heldout": 0.866,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7645,
+     "frozen_heldout": 0.866,
+     "routing_ops_per_q": 45.536,
+     "regret": 1214.0
+    },
+    "full": {
+     "frozen_trained": 0.8305,
+     "frozen_heldout": 0.866,
+     "routing_ops_per_q": 3752.32,
+     "regret": 1076.0
+    },
+    "amort": {
+     "frozen_trained": 0.8495,
+     "frozen_heldout": 0.866,
+     "routing_ops_per_q": 84.68,
+     "regret": 663.0
+    },
+    "gated": {
+     "frozen_trained": 0.801,
+     "frozen_heldout": 0.866,
+     "routing_ops_per_q": 1903.6,
+     "regret": 1118.0
+    }
+   },
+   "6007": {
+    "fixed": {
+     "frozen_trained": 0.8725,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.853,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 45.368,
+     "regret": 1023.0
+    },
+    "full": {
+     "frozen_trained": 0.8655,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 3742.48,
+     "regret": 1263.0
+    },
+    "amort": {
+     "frozen_trained": 0.867,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 84.424,
+     "regret": 814.0
+    },
+    "gated": {
+     "frozen_trained": 0.852,
+     "frozen_heldout": 0.863,
+     "routing_ops_per_q": 1892.976,
+     "regret": 1173.0
+    }
+   },
+   "6008": {
+    "fixed": {
+     "frozen_trained": 0.857,
+     "frozen_heldout": 0.8485,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.819,
+     "frozen_heldout": 0.8485,
+     "routing_ops_per_q": 45.584,
+     "regret": 1018.0
+    },
+    "full": {
+     "frozen_trained": 0.85,
+     "frozen_heldout": 0.8485,
+     "routing_ops_per_q": 3756.912,
+     "regret": 792.0
+    },
+    "amort": {
+     "frozen_trained": 0.8395,
+     "frozen_heldout": 0.8485,
+     "routing_ops_per_q": 84.584,
+     "regret": 774.0
+    },
+    "gated": {
+     "frozen_trained": 0.832,
+     "frozen_heldout": 0.8485,
+     "routing_ops_per_q": 1887.112,
+     "regret": 976.0
+    }
+   },
+   "6009": {
+    "fixed": {
+     "frozen_trained": 0.865,
+     "frozen_heldout": 0.8435,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.798,
+     "frozen_heldout": 0.8435,
+     "routing_ops_per_q": 45.544,
+     "regret": 1007.0
+    },
+    "full": {
+     "frozen_trained": 0.832,
+     "frozen_heldout": 0.8435,
+     "routing_ops_per_q": 3737.232,
+     "regret": 1108.0
+    },
+    "amort": {
+     "frozen_trained": 0.8555,
+     "frozen_heldout": 0.8435,
+     "routing_ops_per_q": 84.368,
+     "regret": 790.0
+    },
+    "gated": {
+     "frozen_trained": 0.8245,
+     "frozen_heldout": 0.8435,
+     "routing_ops_per_q": 1889.208,
+     "regret": 933.0
+    }
+   },
+   "6010": {
+    "fixed": {
+     "frozen_trained": 0.865,
+     "frozen_heldout": 0.8705,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.811,
+     "frozen_heldout": 0.8705,
+     "routing_ops_per_q": 45.408,
+     "regret": 998.0
+    },
+    "full": {
+     "frozen_trained": 0.864,
+     "frozen_heldout": 0.8705,
+     "routing_ops_per_q": 3739.2,
+     "regret": 603.0
+    },
+    "amort": {
+     "frozen_trained": 0.8525,
+     "frozen_heldout": 0.8705,
+     "routing_ops_per_q": 84.32,
+     "regret": 929.0
+    },
+    "gated": {
+     "frozen_trained": 0.815,
+     "frozen_heldout": 0.8705,
+     "routing_ops_per_q": 1891.04,
+     "regret": 1027.0
+    }
+   },
+   "6011": {
+    "fixed": {
+     "frozen_trained": 0.859,
+     "frozen_heldout": 0.85,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.8245,
+     "frozen_heldout": 0.85,
+     "routing_ops_per_q": 45.496,
+     "regret": 1146.0
+    },
+    "full": {
+     "frozen_trained": 0.8565,
+     "frozen_heldout": 0.85,
+     "routing_ops_per_q": 3740.512,
+     "regret": 748.0
+    },
+    "amort": {
+     "frozen_trained": 0.849,
+     "frozen_heldout": 0.85,
+     "routing_ops_per_q": 84.408,
+     "regret": 580.0
+    },
+    "gated": {
+     "frozen_trained": 0.8255,
+     "frozen_heldout": 0.85,
+     "routing_ops_per_q": 1898.248,
+     "regret": 851.0
+    }
+   },
+   "6012": {
+    "fixed": {
+     "frozen_trained": 0.861,
+     "frozen_heldout": 0.8455,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.793,
+     "frozen_heldout": 0.8455,
+     "routing_ops_per_q": 45.632,
+     "regret": 1172.0
+    },
+    "full": {
+     "frozen_trained": 0.854,
+     "frozen_heldout": 0.8455,
+     "routing_ops_per_q": 3748.384,
+     "regret": 785.0
+    },
+    "amort": {
+     "frozen_trained": 0.8505,
+     "frozen_heldout": 0.8455,
+     "routing_ops_per_q": 84.744,
+     "regret": 658.0
+    },
+    "gated": {
+     "frozen_trained": 0.7955,
+     "frozen_heldout": 0.8455,
+     "routing_ops_per_q": 1883.864,
+     "regret": 1206.0
+    }
+   },
+   "6013": {
+    "fixed": {
+     "frozen_trained": 0.8525,
+     "frozen_heldout": 0.864,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.8195,
+     "frozen_heldout": 0.864,
+     "routing_ops_per_q": 45.664,
+     "regret": 1065.0
+    },
+    "full": {
+     "frozen_trained": 0.839,
+     "frozen_heldout": 0.864,
+     "routing_ops_per_q": 3737.888,
+     "regret": 994.0
+    },
+    "amort": {
+     "frozen_trained": 0.805,
+     "frozen_heldout": 0.864,
+     "routing_ops_per_q": 84.52,
+     "regret": 1183.0
+    },
+    "gated": {
+     "frozen_trained": 0.768,
+     "frozen_heldout": 0.733,
+     "routing_ops_per_q": 1881.344,
+     "regret": 1291.0
+    }
+   },
+   "6014": {
+    "fixed": {
+     "frozen_trained": 0.861,
+     "frozen_heldout": 0.862,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.822,
+     "frozen_heldout": 0.862,
+     "routing_ops_per_q": 45.704,
+     "regret": 1184.0
+    },
+    "full": {
+     "frozen_trained": 0.8605,
+     "frozen_heldout": 0.862,
+     "routing_ops_per_q": 3743.136,
+     "regret": 823.0
+    },
+    "amort": {
+     "frozen_trained": 0.861,
+     "frozen_heldout": 0.862,
+     "routing_ops_per_q": 84.472,
+     "regret": 682.0
+    },
+    "gated": {
+     "frozen_trained": 0.8545,
+     "frozen_heldout": 0.862,
+     "routing_ops_per_q": 1877.76,
+     "regret": 921.0
+    }
+   },
+   "6015": {
+    "fixed": {
+     "frozen_trained": 0.869,
+     "frozen_heldout": 0.8745,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.8485,
+     "frozen_heldout": 0.8745,
+     "routing_ops_per_q": 45.528,
+     "regret": 1098.0
+    },
+    "full": {
+     "frozen_trained": 0.864,
+     "frozen_heldout": 0.8745,
+     "routing_ops_per_q": 3726.08,
+     "regret": 781.0
+    },
+    "amort": {
+     "frozen_trained": 0.8405,
+     "frozen_heldout": 0.8745,
+     "routing_ops_per_q": 84.376,
+     "regret": 965.0
+    },
+    "gated": {
+     "frozen_trained": 0.8485,
+     "frozen_heldout": 0.8745,
+     "routing_ops_per_q": 1889.648,
+     "regret": 1040.0
+    }
+   },
+   "6016": {
+    "fixed": {
+     "frozen_trained": 0.8725,
+     "frozen_heldout": 0.851,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.808,
+     "frozen_heldout": 0.851,
+     "routing_ops_per_q": 45.6,
+     "regret": 1206.0
+    },
+    "full": {
+     "frozen_trained": 0.857,
+     "frozen_heldout": 0.851,
+     "routing_ops_per_q": 3724.768,
+     "regret": 1111.0
+    },
+    "amort": {
+     "frozen_trained": 0.8605,
+     "frozen_heldout": 0.851,
+     "routing_ops_per_q": 84.4,
+     "regret": 724.0
+    },
+    "gated": {
+     "frozen_trained": 0.846,
+     "frozen_heldout": 0.851,
+     "routing_ops_per_q": 1891.784,
+     "regret": 918.0
+    }
+   },
+   "6017": {
+    "fixed": {
+     "frozen_trained": 0.8525,
+     "frozen_heldout": 0.852,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.779,
+     "frozen_heldout": 0.852,
+     "routing_ops_per_q": 45.712,
+     "regret": 1241.0
+    },
+    "full": {
+     "frozen_trained": 0.848,
+     "frozen_heldout": 0.852,
+     "routing_ops_per_q": 3729.36,
+     "regret": 728.0
+    },
+    "amort": {
+     "frozen_trained": 0.8455,
+     "frozen_heldout": 0.852,
+     "routing_ops_per_q": 84.352,
+     "regret": 641.0
+    },
+    "gated": {
+     "frozen_trained": 0.8425,
+     "frozen_heldout": 0.852,
+     "routing_ops_per_q": 1895.632,
+     "regret": 910.0
+    }
+   },
+   "6018": {
+    "fixed": {
+     "frozen_trained": 0.8705,
+     "frozen_heldout": 0.8585,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.818,
+     "frozen_heldout": 0.8585,
+     "routing_ops_per_q": 45.4,
+     "regret": 1152.0
+    },
+    "full": {
+     "frozen_trained": 0.8365,
+     "frozen_heldout": 0.784,
+     "routing_ops_per_q": 3740.512,
+     "regret": 995.0
+    },
+    "amort": {
+     "frozen_trained": 0.8645,
+     "frozen_heldout": 0.8585,
+     "routing_ops_per_q": 84.712,
+     "regret": 711.0
+    },
+    "gated": {
+     "frozen_trained": 0.8425,
+     "frozen_heldout": 0.8585,
+     "routing_ops_per_q": 1900.496,
+     "regret": 1035.0
+    }
+   },
+   "6019": {
+    "fixed": {
+     "frozen_trained": 0.8605,
+     "frozen_heldout": 0.8465,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.8,
+     "frozen_heldout": 0.8465,
+     "routing_ops_per_q": 45.512,
+     "regret": 1339.0
+    },
+    "full": {
+     "frozen_trained": 0.8365,
+     "frozen_heldout": 0.8465,
+     "routing_ops_per_q": 3743.792,
+     "regret": 691.0
+    },
+    "amort": {
+     "frozen_trained": 0.854,
+     "frozen_heldout": 0.8465,
+     "routing_ops_per_q": 84.52,
+     "regret": 853.0
+    },
+    "gated": {
+     "frozen_trained": 0.827,
+     "frozen_heldout": 0.8465,
+     "routing_ops_per_q": 1898.768,
+     "regret": 942.0
+    }
+   }
+  },
+  "xor_only": {
+   "6000": {
+    "fixed": {
+     "frozen_trained": 0.806,
+     "frozen_heldout": 0.808,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.806,
+     "frozen_heldout": 0.7425,
+     "routing_ops_per_q": 45.584,
+     "regret": 1104.0
+    },
+    "full": {
+     "frozen_trained": 0.7685,
+     "frozen_heldout": 0.688,
+     "routing_ops_per_q": 1276.352,
+     "regret": 914.0
+    },
+    "amort": {
+     "frozen_trained": 0.8,
+     "frozen_heldout": 0.808,
+     "routing_ops_per_q": 58.696,
+     "regret": 1237.0
+    },
+    "gated": {
+     "frozen_trained": 0.7515,
+     "frozen_heldout": 0.5405,
+     "routing_ops_per_q": 249.12,
+     "regret": 1197.0
+    }
+   },
+   "6001": {
+    "fixed": {
+     "frozen_trained": 0.8135,
+     "frozen_heldout": 0.8075,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.4795,
+     "frozen_heldout": 0.4465,
+     "routing_ops_per_q": 45.824,
+     "regret": 1823.0
+    },
+    "full": {
+     "frozen_trained": 0.8135,
+     "frozen_heldout": 0.8075,
+     "routing_ops_per_q": 1277.696,
+     "regret": 1037.0
+    },
+    "amort": {
+     "frozen_trained": 0.775,
+     "frozen_heldout": 0.6855,
+     "routing_ops_per_q": 58.712,
+     "regret": 1302.0
+    },
+    "gated": {
+     "frozen_trained": 0.796,
+     "frozen_heldout": 0.8075,
+     "routing_ops_per_q": 250.48,
+     "regret": 1174.0
+    }
+   },
+   "6002": {
+    "fixed": {
+     "frozen_trained": 0.803,
+     "frozen_heldout": 0.808,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7595,
+     "frozen_heldout": 0.5765,
+     "routing_ops_per_q": 45.408,
+     "regret": 1195.0
+    },
+    "full": {
+     "frozen_trained": 0.803,
+     "frozen_heldout": 0.808,
+     "routing_ops_per_q": 1276.576,
+     "regret": 840.0
+    },
+    "amort": {
+     "frozen_trained": 0.7805,
+     "frozen_heldout": 0.808,
+     "routing_ops_per_q": 58.512,
+     "regret": 1024.0
+    },
+    "gated": {
+     "frozen_trained": 0.766,
+     "frozen_heldout": 0.559,
+     "routing_ops_per_q": 248.432,
+     "regret": 1249.0
+    }
+   },
+   "6003": {
+    "fixed": {
+     "frozen_trained": 0.794,
+     "frozen_heldout": 0.7965,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.658,
+     "frozen_heldout": 0.623,
+     "routing_ops_per_q": 45.776,
+     "regret": 1590.0
+    },
+    "full": {
+     "frozen_trained": 0.6185,
+     "frozen_heldout": 0.5015,
+     "routing_ops_per_q": 1270.304,
+     "regret": 1661.0
+    },
+    "amort": {
+     "frozen_trained": 0.794,
+     "frozen_heldout": 0.7965,
+     "routing_ops_per_q": 58.648,
+     "regret": 764.0
+    },
+    "gated": {
+     "frozen_trained": 0.7595,
+     "frozen_heldout": 0.623,
+     "routing_ops_per_q": 248.512,
+     "regret": 1140.0
+    }
+   },
+   "6004": {
+    "fixed": {
+     "frozen_trained": 0.7845,
+     "frozen_heldout": 0.8135,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.773,
+     "frozen_heldout": 0.8135,
+     "routing_ops_per_q": 45.608,
+     "regret": 1069.0
+    },
+    "full": {
+     "frozen_trained": 0.7845,
+     "frozen_heldout": 0.8135,
+     "routing_ops_per_q": 1276.8,
+     "regret": 859.0
+    },
+    "amort": {
+     "frozen_trained": 0.7845,
+     "frozen_heldout": 0.8135,
+     "routing_ops_per_q": 58.72,
+     "regret": 796.0
+    },
+    "gated": {
+     "frozen_trained": 0.7325,
+     "frozen_heldout": 0.8135,
+     "routing_ops_per_q": 251.832,
+     "regret": 1262.0
+    }
+   },
+   "6005": {
+    "fixed": {
+     "frozen_trained": 0.807,
+     "frozen_heldout": 0.81,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.792,
+     "frozen_heldout": 0.81,
+     "routing_ops_per_q": 45.736,
+     "regret": 1076.0
+    },
+    "full": {
+     "frozen_trained": 0.778,
+     "frozen_heldout": 0.5735,
+     "routing_ops_per_q": 1274.784,
+     "regret": 1175.0
+    },
+    "amort": {
+     "frozen_trained": 0.807,
+     "frozen_heldout": 0.81,
+     "routing_ops_per_q": 58.488,
+     "regret": 876.0
+    },
+    "gated": {
+     "frozen_trained": 0.7835,
+     "frozen_heldout": 0.81,
+     "routing_ops_per_q": 251.2,
+     "regret": 1037.0
+    }
+   },
+   "6006": {
+    "fixed": {
+     "frozen_trained": 0.793,
+     "frozen_heldout": 0.812,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.6695,
+     "frozen_heldout": 0.499,
+     "routing_ops_per_q": 45.56,
+     "regret": 1452.0
+    },
+    "full": {
+     "frozen_trained": 0.7205,
+     "frozen_heldout": 0.5755,
+     "routing_ops_per_q": 1283.296,
+     "regret": 1509.0
+    },
+    "amort": {
+     "frozen_trained": 0.793,
+     "frozen_heldout": 0.812,
+     "routing_ops_per_q": 58.736,
+     "regret": 728.0
+    },
+    "gated": {
+     "frozen_trained": 0.769,
+     "frozen_heldout": 0.812,
+     "routing_ops_per_q": 252.144,
+     "regret": 967.0
+    }
+   },
+   "6007": {
+    "fixed": {
+     "frozen_trained": 0.8275,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.769,
+     "frozen_heldout": 0.634,
+     "routing_ops_per_q": 45.416,
+     "regret": 1401.0
+    },
+    "full": {
+     "frozen_trained": 0.8125,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 1277.92,
+     "regret": 988.0
+    },
+    "amort": {
+     "frozen_trained": 0.8275,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 58.504,
+     "regret": 756.0
+    },
+    "gated": {
+     "frozen_trained": 0.7755,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 252.032,
+     "regret": 1371.0
+    }
+   },
+   "6008": {
+    "fixed": {
+     "frozen_trained": 0.808,
+     "frozen_heldout": 0.7995,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7265,
+     "frozen_heldout": 0.6695,
+     "routing_ops_per_q": 45.584,
+     "regret": 1210.0
+    },
+    "full": {
+     "frozen_trained": 0.7975,
+     "frozen_heldout": 0.7995,
+     "routing_ops_per_q": 1284.64,
+     "regret": 815.0
+    },
+    "amort": {
+     "frozen_trained": 0.793,
+     "frozen_heldout": 0.7995,
+     "routing_ops_per_q": 58.712,
+     "regret": 764.0
+    },
+    "gated": {
+     "frozen_trained": 0.734,
+     "frozen_heldout": 0.4985,
+     "routing_ops_per_q": 251.416,
+     "regret": 1482.0
+    }
+   },
+   "6009": {
+    "fixed": {
+     "frozen_trained": 0.802,
+     "frozen_heldout": 0.796,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7215,
+     "frozen_heldout": 0.486,
+     "routing_ops_per_q": 45.544,
+     "regret": 1192.0
+    },
+    "full": {
+     "frozen_trained": 0.7685,
+     "frozen_heldout": 0.796,
+     "routing_ops_per_q": 1277.472,
+     "regret": 1309.0
+    },
+    "amort": {
+     "frozen_trained": 0.802,
+     "frozen_heldout": 0.796,
+     "routing_ops_per_q": 58.504,
+     "regret": 673.0
+    },
+    "gated": {
+     "frozen_trained": 0.7875,
+     "frozen_heldout": 0.675,
+     "routing_ops_per_q": 251.76,
+     "regret": 1222.0
+    }
+   },
+   "6010": {
+    "fixed": {
+     "frozen_trained": 0.796,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.74,
+     "frozen_heldout": 0.68,
+     "routing_ops_per_q": 45.48,
+     "regret": 1311.0
+    },
+    "full": {
+     "frozen_trained": 0.796,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 1277.248,
+     "regret": 875.0
+    },
+    "amort": {
+     "frozen_trained": 0.796,
+     "frozen_heldout": 0.622,
+     "routing_ops_per_q": 58.4,
+     "regret": 1018.0
+    },
+    "gated": {
+     "frozen_trained": 0.723,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 251.872,
+     "regret": 1198.0
+    }
+   },
+   "6011": {
+    "fixed": {
+     "frozen_trained": 0.7875,
+     "frozen_heldout": 0.809,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7245,
+     "frozen_heldout": 0.809,
+     "routing_ops_per_q": 45.4,
+     "regret": 1357.0
+    },
+    "full": {
+     "frozen_trained": 0.754,
+     "frozen_heldout": 0.5595,
+     "routing_ops_per_q": 1275.456,
+     "regret": 1234.0
+    },
+    "amort": {
+     "frozen_trained": 0.7875,
+     "frozen_heldout": 0.744,
+     "routing_ops_per_q": 58.448,
+     "regret": 766.0
+    },
+    "gated": {
+     "frozen_trained": 0.5805,
+     "frozen_heldout": 0.4925,
+     "routing_ops_per_q": 252.76,
+     "regret": 1612.0
+    }
+   },
+   "6012": {
+    "fixed": {
+     "frozen_trained": 0.804,
+     "frozen_heldout": 0.785,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7385,
+     "frozen_heldout": 0.7365,
+     "routing_ops_per_q": 45.688,
+     "regret": 1127.0
+    },
+    "full": {
+     "frozen_trained": 0.787,
+     "frozen_heldout": 0.785,
+     "routing_ops_per_q": 1281.504,
+     "regret": 789.0
+    },
+    "amort": {
+     "frozen_trained": 0.751,
+     "frozen_heldout": 0.6235,
+     "routing_ops_per_q": 58.816,
+     "regret": 1106.0
+    },
+    "gated": {
+     "frozen_trained": 0.789,
+     "frozen_heldout": 0.785,
+     "routing_ops_per_q": 249.816,
+     "regret": 1355.0
+    }
+   },
+   "6013": {
+    "fixed": {
+     "frozen_trained": 0.805,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7715,
+     "frozen_heldout": 0.682,
+     "routing_ops_per_q": 45.608,
+     "regret": 972.0
+    },
+    "full": {
+     "frozen_trained": 0.6395,
+     "frozen_heldout": 0.4925,
+     "routing_ops_per_q": 1275.232,
+     "regret": 1656.0
+    },
+    "amort": {
+     "frozen_trained": 0.805,
+     "frozen_heldout": 0.8035,
+     "routing_ops_per_q": 58.64,
+     "regret": 838.0
+    },
+    "gated": {
+     "frozen_trained": 0.6915,
+     "frozen_heldout": 0.504,
+     "routing_ops_per_q": 249.656,
+     "regret": 1491.0
+    }
+   },
+   "6014": {
+    "fixed": {
+     "frozen_trained": 0.8125,
+     "frozen_heldout": 0.7945,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.715,
+     "frozen_heldout": 0.5145,
+     "routing_ops_per_q": 45.672,
+     "regret": 1351.0
+    },
+    "full": {
+     "frozen_trained": 0.8125,
+     "frozen_heldout": 0.7945,
+     "routing_ops_per_q": 1277.696,
+     "regret": 811.0
+    },
+    "amort": {
+     "frozen_trained": 0.8125,
+     "frozen_heldout": 0.7945,
+     "routing_ops_per_q": 58.464,
+     "regret": 1179.0
+    },
+    "gated": {
+     "frozen_trained": 0.8,
+     "frozen_heldout": 0.7945,
+     "routing_ops_per_q": 250.232,
+     "regret": 1131.0
+    }
+   },
+   "6015": {
+    "fixed": {
+     "frozen_trained": 0.802,
+     "frozen_heldout": 0.812,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.6815,
+     "frozen_heldout": 0.6685,
+     "routing_ops_per_q": 45.536,
+     "regret": 1599.0
+    },
+    "full": {
+     "frozen_trained": 0.802,
+     "frozen_heldout": 0.812,
+     "routing_ops_per_q": 1275.456,
+     "regret": 859.0
+    },
+    "amort": {
+     "frozen_trained": 0.6875,
+     "frozen_heldout": 0.753,
+     "routing_ops_per_q": 58.48,
+     "regret": 1608.0
+    },
+    "gated": {
+     "frozen_trained": 0.7535,
+     "frozen_heldout": 0.4825,
+     "routing_ops_per_q": 250.824,
+     "regret": 1286.0
+    }
+   },
+   "6016": {
+    "fixed": {
+     "frozen_trained": 0.808,
+     "frozen_heldout": 0.807,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7735,
+     "frozen_heldout": 0.55,
+     "routing_ops_per_q": 45.576,
+     "regret": 1268.0
+    },
+    "full": {
+     "frozen_trained": 0.7925,
+     "frozen_heldout": 0.6235,
+     "routing_ops_per_q": 1275.008,
+     "regret": 1002.0
+    },
+    "amort": {
+     "frozen_trained": 0.67,
+     "frozen_heldout": 0.5065,
+     "routing_ops_per_q": 58.488,
+     "regret": 1462.0
+    },
+    "gated": {
+     "frozen_trained": 0.755,
+     "frozen_heldout": 0.5415,
+     "routing_ops_per_q": 251.456,
+     "regret": 1118.0
+    }
+   },
+   "6017": {
+    "fixed": {
+     "frozen_trained": 0.79,
+     "frozen_heldout": 0.8005,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.79,
+     "frozen_heldout": 0.8005,
+     "routing_ops_per_q": 45.688,
+     "regret": 828.0
+    },
+    "full": {
+     "frozen_trained": 0.734,
+     "frozen_heldout": 0.8005,
+     "routing_ops_per_q": 1273.888,
+     "regret": 1359.0
+    },
+    "amort": {
+     "frozen_trained": 0.7555,
+     "frozen_heldout": 0.8005,
+     "routing_ops_per_q": 58.44,
+     "regret": 1243.0
+    },
+    "gated": {
+     "frozen_trained": 0.623,
+     "frozen_heldout": 0.553,
+     "routing_ops_per_q": 251.296,
+     "regret": 1436.0
+    }
+   },
+   "6018": {
+    "fixed": {
+     "frozen_trained": 0.799,
+     "frozen_heldout": 0.7995,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.653,
+     "frozen_heldout": 0.6215,
+     "routing_ops_per_q": 45.424,
+     "regret": 1798.0
+    },
+    "full": {
+     "frozen_trained": 0.7555,
+     "frozen_heldout": 0.629,
+     "routing_ops_per_q": 1278.592,
+     "regret": 1450.0
+    },
+    "amort": {
+     "frozen_trained": 0.799,
+     "frozen_heldout": 0.7995,
+     "routing_ops_per_q": 58.736,
+     "regret": 1175.0
+    },
+    "gated": {
+     "frozen_trained": 0.7635,
+     "frozen_heldout": 0.633,
+     "routing_ops_per_q": 251.592,
+     "regret": 1234.0
+    }
+   },
+   "6019": {
+    "fixed": {
+     "frozen_trained": 0.811,
+     "frozen_heldout": 0.799,
+     "routing_ops_per_q": 0.0,
+     "regret": 0.0
+    },
+    "D0": {
+     "frozen_trained": 0.7515,
+     "frozen_heldout": 0.799,
+     "routing_ops_per_q": 45.48,
+     "regret": 1262.0
+    },
+    "full": {
+     "frozen_trained": 0.811,
+     "frozen_heldout": 0.799,
+     "routing_ops_per_q": 1278.592,
+     "regret": 717.0
+    },
+    "amort": {
+     "frozen_trained": 0.7755,
+     "frozen_heldout": 0.4985,
+     "routing_ops_per_q": 58.664,
+     "regret": 1348.0
+    },
+    "gated": {
+     "frozen_trained": 0.593,
+     "frozen_heldout": 0.569,
+     "routing_ops_per_q": 251.08,
+     "regret": 1663.0
+    }
+   }
+  }
+ }
+}
