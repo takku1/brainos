@@ -127,6 +127,9 @@ two units with a balanced ledger; they do not overlap. Evidence:
 not attach a long model call and claim concurrent research without reproducing
 and addressing that serialization boundary. Use the existing activity owner;
 do not build an independent provider worker/controller to bypass it.
+The subsequent opt-in repair and semantic activity adapter are documented in
+[142](142-concurrent-staged-activities.md). The baseline above remains a record
+of the original default behavior; the complete S6 learning loop is still open.
 
 S5 remains opt-in, Semantic Contracts remains a separate protocol gate,
 Plato's Key remains optional, and CCED/harmonic research acquires no automatic

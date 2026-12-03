@@ -10,7 +10,7 @@ import threading
 import time
 
 from ..kernel.contracts import Refused, digest, encode
-from ..kernel.governance import governed_job
+from ..kernel.governance import governed_job, reconcile_job
 
 
 KINDS=('question','hypothesis','concept','relationship','instrumentation','procedure')
@@ -124,6 +124,17 @@ class SemanticProposer:
         if self._disabled or self.access() is False:
             raise Refused('semantic capability unavailable in this phase/purpose')
 
+    def _job_key(self,key):
+        return 'semantic:'+digest([self.runtime.principal,self.runtime.budget_id,self.target,key])
+
+    def activity_handler(self):
+        """Trusted staged-job adapter; register with the existing Activities.
+
+        It records parent/child receipt ownership and provides Store-only
+        recovery. It is not an LLM orchestrator or a competence qualifier.
+        """
+        return SemanticActivityHandler(self)
+
     def propose(self,key,*,system,user):
         with self._gate:
             # Evaluation may not reach even a historical provider-call cache.
@@ -138,7 +149,7 @@ class SemanticProposer:
                 messages=[{'role':'system','content':system},{'role':'user','content':user}],
                 output_schema=deepcopy(PROPOSAL_SCHEMA))
             request_digest=digest(request)
-            job='semantic:'+digest([self.runtime.principal,self.runtime.budget_id,self.target,key])
+            job=self._job_key(key)
             cap=dict(semantic_calls=1,prompt_tokens=self.settings['context_tokens'],
                      output_tokens=self.settings['max_output_tokens'])
             def perform():
@@ -197,6 +208,65 @@ class SemanticProposer:
                 self.store.event('semantic-proposal-received',job=job,verification='unverified')
             return governed_job(self.runtime,job,target=self.target,operation='semantic.propose',
                 cap=cap,inputs=request,do=perform,commit=commit,check=self._guard)
+
+
+class SemanticActivityHandler:
+    def __init__(self,proposer):
+        self.proposer=proposer
+
+    def __call__(self,context):
+        args=context['args']
+        if set(args)!={'system','user'}:
+            raise Refused('semantic activity accepts prompt data only')
+        proposer=self.proposer
+        runtime,store=proposer.runtime,proposer.store
+        parent=context['job_id']
+        child=proposer._job_key(parent)
+        link=dict(id=digest([runtime.principal,runtime.budget_id,parent]),schema=1,
+                  principal=runtime.principal,budget=runtime.budget_id,
+                  parent=parent,child=child,target=proposer.target)
+        with store.transaction():
+            owned=store.get('activity-job',parent)
+            admitted=store.get('governed-job',parent)
+            if (owned['principal']!=runtime.principal or owned['budget']!=runtime.budget_id
+                    or admitted['principal']!=runtime.principal or admitted['budget']!=runtime.budget_id
+                    or owned['status']!='running' or admitted['status']!='running'):
+                raise Refused('semantic call requires its admitted activity owner')
+            if store.find('semantic-activity-link',id=link['id']):
+                if encode(store.get('semantic-activity-link',link['id']))!=encode(link):
+                    raise Refused('semantic activity linkage cannot change')
+            else:
+                store.put('semantic-activity-link',link['id'],link)
+                store.event('semantic-activity-linked',parent=parent,child=child)
+        return dict(value=proposer.propose(parent,system=args['system'],user=args['user']))
+
+    def reconcile(self):
+        """Settle orphaned linked calls without loading or calling a model.
+
+        Also revisit terminal parents so a crash between parent and child
+        settlement cannot strand a holding. Links survive frontend reclamation.
+        No recovered model output is returned to an evaluation activity.
+        """
+        runtime,store=self.proposer.runtime,self.proposer.store
+        with store.transaction():
+            for candidate in store.find('semantic-activity-link'):
+                if candidate['principal']!=runtime.principal or candidate['budget']!=runtime.budget_id:
+                    continue
+                link=store.get('semantic-activity-link',candidate['id'])
+                parent=store.get('governed-job',link['parent'])
+                if parent['principal']!=runtime.principal or parent['budget']!=runtime.budget_id:
+                    raise Refused('semantic parent receipt scope mismatch')
+                if parent['status'] not in {'failed','unknown'}:
+                    continue
+                existing=store.db.execute('SELECT 1 FROM records WHERE kind=? AND id=?',
+                                          ('governed-job',link['child'])).fetchone()
+                if not existing:
+                    continue  # the process may have died before child admission
+                child=store.get('governed-job',link['child'])
+                if (child['operation']!='semantic.propose' or child['target']!=link['target']
+                        or child['principal']!=runtime.principal or child['budget']!=runtime.budget_id):
+                    raise Refused('semantic child receipt scope mismatch')
+                reconcile_job(runtime,link['child'])
 
 
 class RecordedSemanticProvider:

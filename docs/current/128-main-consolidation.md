@@ -56,6 +56,14 @@ are gitignored and require explicit inclusion when committing.
 
 ## Remaining gates
 
+Later Gate 1 checkpoint: [142](142-concurrent-staged-activities.md) implements
+opt-in concurrent Activities/Scheduler dispatch and nested semantic receipt
+recovery. Full discovery passed 1,034 tests in 317.485s, exit 0; recovery 24/24,
+zero skipped; 120-cycle parity unchanged. The 72-test focused bundle includes
+four physical process-death scenarios. Source capture and the concurrent
+session caveat are explicit in 142. This does not complete S6 or qualify global
+cross-owner lifecycle atomicity.
+
 Global cross-owner lifecycle atomicity and callback continuation remain open.
 The subsequent opt-in S2 implementation is documented in
 [133](133-finite-trajectory-admission.md); S3 onward stays gated by doc 127.

@@ -227,3 +227,141 @@ class ModelSet:
         if not exact(trial.snapshot_state(), state):
             raise ValueError('snapshot state differs from history replay')
         self.regime, self._events, self._reachable = trial.regime, trial._events, trial._reachable
+
+
+def _finite_json(value):
+    """Bounded data only; callbacks and finite-work pricing remain caller-owned."""
+    pending, visited = [(value, 0)], 0
+    while pending:
+        item, depth = pending.pop()
+        visited += 1
+        if depth > 16 or visited > 4096:
+            raise ValueError('finite model data bound exceeded')
+        if isinstance(item, dict):
+            if len(item) > 128 or any(not isinstance(k, str) or len(k) > 256 for k in item):
+                raise ValueError('bounded named model data required')
+            pending.extend((v, depth + 1) for v in item.values())
+        elif isinstance(item, list):
+            if len(item) > 512:
+                raise ValueError('finite model sequence bound exceeded')
+            pending.extend((v, depth + 1) for v in item)
+        elif isinstance(item, str):
+            if len(item.encode('utf-8')) > 16384:
+                raise ValueError('finite model string bound exceeded')
+        elif type(item) in (int, float):
+            if not math.isfinite(item) or abs(item) > 9007199254740991:
+                raise ValueError('finite safe numeric model data required')
+        elif item is not None and type(item) is not bool:
+            raise ValueError('finite model data must be JSON')
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
+
+
+class FiniteModelSet:
+    """Exact deterministic Boolean consistency over a bounded supplied family.
+
+    A pure trusted predictor receives isolated candidate/query copies. Queries
+    must include all state on which prediction depends. Evidence authentication,
+    temporal applicability and resource admission belong to the composition.
+    This adapter neither derives probabilities nor learns outside its grammar.
+    """
+    def __init__(self, candidates, *, predict, configurations, max_evidence=512):
+        if (not callable(predict) or not isinstance(candidates, list)
+                or not 1 <= len(candidates) <= 128
+                or type(max_evidence) is not int or not 1 <= max_evidence <= 512
+                or not isinstance(configurations, list) or not 1 <= len(configurations) <= 16):
+            raise ValueError('bounded explicit finite model setup required')
+        _finite_json(candidates)
+        _finite_json(configurations)
+        models = {}
+        for candidate in candidates:
+            if (not isinstance(candidate, dict) or set(candidate) != {'id', 'version', 'payload'}
+                    or not isinstance(candidate['payload'], dict)):
+                raise ValueError('explicit finite model id/version/payload required')
+            for key in ('id', 'version'):
+                if not isinstance(candidate[key], str) or not candidate[key] or len(candidate[key]) > 256:
+                    raise ValueError('bounded model identity required')
+            if candidate['id'] in models:
+                raise ValueError('duplicate finite model identity')
+            models[candidate['id']] = deepcopy(candidate)
+        configs = [_config(config) for config in configurations]
+        if len(configs) != len(set(configs)):
+            raise ValueError('duplicate observation configuration')
+        self._models, self._predict = models, predict
+        self._configs, self._limit = frozenset(configs), max_evidence
+        self._members, self._events = set(models), []
+
+    @property
+    def members(self):
+        return sorted(self._members)
+
+    def candidate(self, mid):
+        return deepcopy(self._models[mid])
+
+    def _query(self, query, config):
+        _finite_json(query)
+        if _config(config) not in self._configs:
+            raise ValueError('observation configuration not modeled by the finite family')
+
+    def predictions(self, query, *, config):
+        self._query(query, config)
+        values = {mid: self._predict(deepcopy(self._models[mid]), deepcopy(query))
+                  for mid in self.members}
+        if any(type(value) is not bool for value in values.values()):
+            raise ValueError('finite predictor must return an explicit bool')
+        return values
+
+    def update(self, query, outcome, *, config, evidence):
+        self._query(query, config)
+        if (type(outcome) is not bool or not isinstance(evidence, str)
+                or not evidence or len(evidence) > 256):
+            raise ValueError('explicit Boolean outcome and bounded evidence identity required')
+        event = dict(query=deepcopy(query), outcome=outcome,
+                     config=deepcopy(config), evidence=evidence)
+        for previous in self._events:
+            if previous['evidence'] == evidence:
+                if _finite_json(previous) != _finite_json(event):
+                    raise ValueError('evidence identity cannot change')
+                return dict(members=self.members, removed=[], empty=not self._members)
+        if len(self._events) >= self._limit:
+            raise ValueError('finite model evidence capacity exhausted')
+        predictions = self.predictions(query, config=config)
+        members = {mid for mid, value in predictions.items() if value is outcome}
+        removed = sorted(self._members - members)
+        self._members = members
+        self._events.append(event)
+        return dict(members=self.members, removed=removed, empty=not members)
+
+    def admission_models(self, registry):
+        """Use only matching trusted S2 kernels; membership is not a prior."""
+        result = []
+        for mid in self.members:
+            model = registry.get(mid)
+            if not isinstance(model, dict) or model.get('id') != mid or model.get('version') != self._models[mid]['version']:
+                raise ValueError('S2 registry is missing the matching candidate version')
+            result.append(dict(model))
+        return result
+
+    def snapshot_state(self):
+        return dict(schema=1, setup=dict(candidates=[self.candidate(mid) for mid in sorted(self._models)],
+            configurations=[dict(id=key[0], version=key[1]) for key in sorted(self._configs)],
+            max_evidence=self._limit), members=self.members, events=deepcopy(self._events))
+
+    def restore_state(self, state):
+        if (not isinstance(state, dict) or set(state) != {'schema', 'setup', 'members', 'events'}
+                or type(state['schema']) is not int or state['schema'] != 1
+                or not isinstance(state['events'], list) or len(state['events']) > self._limit
+                or _finite_json(state['setup']) != _finite_json(self.snapshot_state()['setup'])):
+            raise ValueError('finite model snapshot/setup mismatch')
+        trial = FiniteModelSet(list(self._models.values()), predict=self._predict,
+            configurations=[dict(id=c[0], version=c[1]) for c in sorted(self._configs)],
+            max_evidence=self._limit)
+        for event in state['events']:
+            if not isinstance(event, dict) or set(event) != {'query', 'outcome', 'config', 'evidence'}:
+                raise ValueError('invalid finite model history')
+            trial.update(event['query'], event['outcome'], config=event['config'], evidence=event['evidence'])
+        # Check event lists individually: snapshots can contain more than the
+        # per-query data bound, but no event or derived membership is trusted.
+        if (state['members'] != trial.members or len(state['events']) != len(trial._events)
+                or any(_finite_json(a) != _finite_json(b) for a, b in zip(state['events'], trial._events))):
+            raise ValueError('finite model snapshot differs from evidence replay')
+        self._members, self._events = trial._members, trial._events

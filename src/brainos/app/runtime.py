@@ -62,12 +62,14 @@ class Runtime:
     def close(self):
         self.store.close()
 
-    def open_activities(self, handlers):
+    def open_activities(self, handlers, *, concurrent=False, workers=4,
+                        cell_capacity=1, read_only=()):
         """Opt-in Rev3 jobs on this runtime's existing worker registry."""
         from ..cognition.activities import Activities
         if getattr(self.scheduler, "activities", None) is not None:
             raise ValueError("activity execution already attached")
-        activities = Activities(self, handlers)
+        activities = Activities(self, handlers, concurrent=concurrent, workers=workers,
+                                cell_capacity=cell_capacity, read_only=read_only)
         self.scheduler.activities = activities
         return activities
 

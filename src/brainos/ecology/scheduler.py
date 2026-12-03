@@ -10,11 +10,25 @@ deadlock). Queues are bounded; overflow is counted, never grown.
 """
 import heapq
 import time
+import threading
+from functools import wraps
 
 from ..kernel.contracts import Refused  # noqa: F401  (re-exported for callers)
 from .valuation import ThompsonSunlight
 
 __all__ = ["Scheduler"]
+
+
+def _activity_boundary(method):
+    """Only the opt-in profile extends the shared state boundary."""
+    @wraps(method)
+    def call(self, *args, **kwargs):
+        if self.activities is not None and self.activities.concurrent:
+            with self.store.mutex:
+                self.activities._profile_guard()
+                return method(self, *args, **kwargs)
+        return method(self, *args, **kwargs)
+    return call
 
 
 class Scheduler:
@@ -32,6 +46,7 @@ class Scheduler:
         self.sunlight = sunlight or ThompsonSunlight()
         self.medium = None
         self.activities = None      # opt-in Rev3 dependency/state registry
+        self._job_wave_lock = threading.Lock()
 
     def step_jobs(self, slots=1):
         """Dispatch bounded staged jobs without creating another scheduler.
@@ -44,6 +59,8 @@ class Scheduler:
             raise Refused("positive job slot count required")
         if self.activities is None:
             return []
+        if self.activities.concurrent:
+            return self._concurrent_jobs(slots)
         out = []
         for _ in range(slots):
             self.activities.reconcile()
@@ -57,6 +74,36 @@ class Scheduler:
             out.append(self.activities.execute(selected["id"]))
         return out
 
+    def _concurrent_jobs(self, slots):
+        # One bounded dispatcher in the existing Scheduler. Direct execute()
+        # calls still obey the same per-cell/binding leases in Activities.
+        if not self._job_wave_lock.acquire(blocking=False):
+            return []
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+            out = []
+            while len(out) < slots:
+                self.activities.reconcile()
+                ready = sorted(self.activities.ready_jobs(), key=lambda j: (
+                    j["last_dispatch"],
+                    float("inf") if j["deadline"] is None else j["deadline"], j["order"]))
+                wave = self.activities.fit_jobs(ready, min(slots - len(out), self.activities.workers))
+                if not wave:
+                    break
+                if len(wave) == 1:
+                    results = [self.activities.execute(wave[0]["id"])]
+                else:
+                    with ThreadPoolExecutor(max_workers=len(wave)) as pool:
+                        futures = [pool.submit(self.activities.execute, j["id"]) for j in wave]
+                        results = [future.result() for future in futures]
+                out.extend(results)
+                if all(r["status"] in {"ready", "waiting", "running"} for r in results):
+                    break  # contended/deferred work is not a reason to spin
+            return out
+        finally:
+            self._job_wave_lock.release()
+
+    @_activity_boundary
     def add_cell(self, cell):
         if cell.id in self.cells:
             raise Refused("cell already scheduled")
@@ -72,10 +119,12 @@ class Scheduler:
         self._push(cell.id, now + cell.period)
         self.store.event("cell-added", cell=cell.id, cell_kind=cell.kind)
 
+    @_activity_boundary
     def add_edge(self, edge):
         self.edges[(edge.source, edge.target)] = edge
         self.store.event("edge-added", source=edge.source, target=edge.target)
 
+    @_activity_boundary
     def detach(self, cell_id):
         """Remove a cell with its heap entries and incident edges.
 
@@ -103,6 +152,7 @@ class Scheduler:
         return {"cell": cell, "edges": incident,
                 "heap_dropped": dropped}
 
+    @_activity_boundary
     def attach(self, cell, edges=None):
         """Re-schedule a cell with its incident edges. Inverse of detach."""
         self.add_cell(cell)
@@ -115,6 +165,7 @@ class Scheduler:
         self._seq += 1
         heapq.heappush(self._heap, (due, self._seq, cell_id))
 
+    @_activity_boundary
     def step(self, slots=1, cost_per_tick=None):
         """Advance execution; failure leaves every live cell retryable."""
         deadlines = {cid: due for due, _, cid in self._heap}
@@ -146,6 +197,10 @@ class Scheduler:
                 due.append((orig_due, cid))
         if not due:
             return []
+        busy = []
+        if self.activities is not None and self.activities.concurrent:
+            busy = [(d, cid) for d, cid in due if self.activities.cell_busy(cid)]
+            due = [(d, cid) for d, cid in due if not self.activities.cell_busy(cid)]
         if len(due) > slots:
             # Contention: sunlight sampling, not FIFO. Idle arms keep a
             # nonzero chance of light (exploration heuristic, no
@@ -153,10 +208,10 @@ class Scheduler:
             # GainPerCost, not in this binary allocator.
             ids = [cid for _, cid in due]
             winners = set(self.sunlight.allocate(ids, slots))
-            losers = [(d, cid) for d, cid in due if cid not in winners]
+            losers = busy + [(d, cid) for d, cid in due if cid not in winners]
             due = [(d, cid) for d, cid in due if cid in winners]
         else:
-            losers = []
+            losers = busy
         ran = []
         for orig_due, cid in due:
             cell = self.cells[cid]

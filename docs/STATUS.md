@@ -10,7 +10,9 @@ its per-document notes remain valid for their scope.
 **Integration.** `main` at `c548931` (2026-12-03) contains the governed
 runtime, the neural ecology, the semantic/governance work (docs 128-140,
 ADRs 0013-0017) and the collective-intelligence research (docs 136-138).
-Full suite: 980 tests OK; 120-cycle parity digest `d563c22e8301725a`.
+Latest working-tree regression: 1,034 tests OK; 24/24 isolated recovery drills;
+120-cycle parity digest `d563c22e8301725a` (scope and concurrent-session caveat
+in [142](current/142-concurrent-staged-activities.md)).
 Many mechanisms exist and are tested; they do not yet run as one
 developmental loop in the live organism. The bottleneck is integration,
 causal qualification and cumulative performance, not new mechanisms.
@@ -19,11 +21,13 @@ causal qualification and cumulative performance, not new mechanisms.
 
 Ordered gates (they follow migration plan [111](current/111-brainos3-migration-plan.md) M4-M7):
 
-1. **Concurrent activity execution.** `Activities.execute()` holds the Store
-   mutex while an operation runs, so independent jobs serialize.
-   [ADR 0018](adr/0018-concurrent-staged-activity-execution.md) accepts an
-   opt-in concurrent staged path; implementation is in progress in the
-   working tree (runtime, activities, scheduler, `test_activity_concurrency`).
+1. **Concurrent activity execution.** An opt-in staged path now executes
+   independent handlers outside the Store mutex, with bounded worker waves,
+   per-cell capacity and commit-time revalidation. Default execution remains
+   serialized. [142](current/142-concurrent-staged-activities.md) records 72
+   passing focused tests, 1,034-test regression, 24/24 recovery drills and
+   unchanged default parity. The implemented opt-in profile is engineering
+   qualified in those cases; live migration and S6 qualification remain open.
 2. **S6 competence acquisition loop.** Raw observation, investigation,
    proposal, independent verification, executable competence, retained
    improvement with the model disconnected. Substrate and governed local
@@ -41,6 +45,17 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
    equal resources. H5 (developmental collective organization) follows the
    first integrated S6/H2/H4 slice, not before.
 
+### Gate milestones
+
+Three separate milestones per gate; passing one never implies the next.
+
+| Gate | Mechanism implemented | Integration correct | Scientifically qualified |
+| --- | --- | --- | --- |
+| 1 Concurrency | Yes, opt-in profile (doc 142; working tree, not yet committed) | Engineering checks pass in the working tree; clean committed baseline pending | n/a (correctness gate) |
+| 2 Acquisition | Substrate, proposer, pilot | No | No |
+| 3 Organization | Yes, audited (`0f330e8`) | No: hooks wait for Gate 1 | No: needs Gate 2 competence and recall on/off at matched cost |
+| 4 Lifetime | No | No | No |
+
 ## Mechanism Status
 
 | Mechanism | State |
@@ -48,7 +63,7 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
 | Budgets, authority, journal, governed operations | Implemented, extensively tested |
 | Cells, training, edges, developmental trials | Implemented |
 | Forest development (admission, paid promotion, rollback) | Repaired; wider lifecycle guarantees open |
-| Activities, bindings, scheduled jobs | Implemented; execution serializes (gate 1) |
+| Activities, bindings, scheduled jobs | Default serialized; opt-in concurrent profile and semantic recovery implemented (142) |
 | Epistemic knowledge, concepts, retention, research | Limited forms; not one autonomous process |
 | Plato's Key translation | Experimental, not live communication |
 | Semantic Contracts | Standalone conformance (117 focused tests), not integrated into owners |
@@ -114,5 +129,6 @@ results and integration qualify them.
 
 ## Last Updated
 
-2026-12-03 — reconciled to `c548931` after the repository audit; gate 1
-implementation is uncommitted work in progress.
+2026-12-03 — Gate 3 pre-integration checkpoint accepted (`0f330e8`,
+`49777fb`); docs reconciled (module map complete, broken paths fixed);
+Gate 1 implemented opt-in (doc 142) and awaiting commit by the parallel session.

@@ -87,8 +87,10 @@ no-retention and developmental controls. Adaptive consultation is secondary
 unless it can be evaluated without confounding the primary experiment.
 Provisional runtime: Ollama `qwen3.8:27b`, Q4_K_M, 8192 context, loopback endpoint,
 external API cap $0. [ADR 0017](../adr/0017-governed-semantic-proposal-capability.md)
-records the capability decision. Verify exact checkpoint/runtime and run the
-engineering pilot before model pinning or S6 inference evaluation.
+records the capability decision. The checkpoint/runtime and engineering pilot
+are now verified in doc 140; that engineering pin is not a completed S6
+comparative evaluation. Doc 142 adds the opt-in concurrent activity adapter and
+nested-call recovery needed before attaching long semantic investigations.
 
 The current scalar-affine S3 model family must not be mislabeled as a general
 relational learner. If the real execution substrate needs a finite relational

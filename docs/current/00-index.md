@@ -172,6 +172,7 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [139-unfamiliar-capability-development.md](139-unfamiliar-capability-development.md) | S6 requirements, actual SQLite substrate and resolved semantic runtime choice |
 | [140-governed-semantic-proposals.md](140-governed-semantic-proposals.md) | Optional governed proposal capability, verified local model pin and engineering pilot |
 | [141-organizational-knowledge-integration.md](141-organizational-knowledge-integration.md) | Gate 3 preparation: consultation, coalition, recall and signals in Directory/DevelopmentalMemory (opt-in, not qualified) |
+| [142-concurrent-staged-activities.md](142-concurrent-staged-activities.md) | Opt-in concurrent staged execution, cell capacity and nested semantic recovery |
 
 ## Archive policy
 
