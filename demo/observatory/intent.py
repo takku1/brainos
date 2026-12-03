@@ -155,7 +155,7 @@ class IntentMixin:
                 {"cycle": f.cycle, "tick": I["ticks"], "regime": regime,
                  "seed": self.seed_start + I["block"]})
             core = self._commit_cycle(regime, trained, deliveries, burn, t0)
-            self._publish(core)
+            self.viewers.publish(core)
             return core
 
     # ---------------- scientific instruments ----------------

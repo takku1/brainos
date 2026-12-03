@@ -97,6 +97,7 @@ from observatory.monitor import KernelMonitor  # noqa: E402
 from observatory.journal_tally import JournalTally  # noqa: E402
 from observatory.measurement import Measurement  # noqa: E402
 from observatory.spend import SpendMeter  # noqa: E402
+from observatory.viewers import Viewers  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -125,7 +126,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.tally = JournalTally(self)     # journal cursor and its tallies
         self.measurement = Measurement(self)  # held-probe readings, science
         self.spend = SpendMeter(self)       # metered burn per cycle and lifetime
-        self.subs = []  # SSE queues
+        self.viewers = Viewers(self)        # live SSE viewers, cached view
         self.nets_n = nets
         self.hidden = hidden
         self.capacity = capacity
@@ -331,7 +332,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
     def step_one(self):
         """One developmental cycle; returns the full operator snapshot."""
         with self.lock:
-            return self._view(self.advance())
+            return self.viewers.view(self.advance())
 
     def advance(self):
         """One developmental cycle on the real engine; returns the
@@ -447,7 +448,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 self.treasury.reclaim()
                 if getattr(self, "devmem", None) is not None:
                     self.devmem.evict(f.cycle)
-            self._publish(core)
+            self.viewers.publish(core)
             return core
 
     def _commit_cycle(self, regime, trained, deliveries, burn, t0):
@@ -479,24 +480,8 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                        if self.division else set())
             self.pop_cap.review(core.get("cycle") or 0,
                                 self.monitor.cap_health(core, created))
-        self._last_view = None
+        self.viewers.invalidate()
         return core
-
-    def _view(self, core):
-        """The operator snapshot for a committed cycle, built at most
-        once (the SSE push and the step's caller share it)."""
-        cached = getattr(self, "_last_view", None)
-        if cached is not None and cached[0] is core:
-            return cached[1]
-        snap = self._present(core)
-        self._last_view = (core, snap)
-        return snap
-
-    def _publish(self, core):
-        """Push the cycle to live viewers. With none subscribed the
-        presentation is never built."""
-        if self.subs:
-            self._broadcast({"type": "snapshot", "snapshot": self._view(core)})
 
     def _op(self, kind, **fields):
         with self.store.transaction():
@@ -635,19 +620,10 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             snap = self._snapshot(regime, [], {})
             snap["history"] = list(self.history)
             snap["competence_history"] = list(self.measurement.competence_history)
-            self._broadcast({"type": "snapshot", "snapshot": snap})
+            self.viewers.broadcast({"type": "snapshot", "snapshot": snap})
             if result is not None:
                 snap["control_result"] = result
             return snap
-
-    # ---------------- checkpoints (full weight snapshots) ----------------
-    def _broadcast(self, msg):
-        raw = json.dumps(msg)
-        for q in list(self.subs):
-            try:
-                q.put_nowait(raw)
-            except queue.Full:
-                pass
 
 
 ENGINE = None
@@ -737,7 +713,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Connection", "keep-alive")
                 self.end_headers()
                 q = queue.Queue()
-                ENGINE.subs.append(q)
+                ENGINE.viewers.subscribe(q)
                 try:
                     with ENGINE.lock:
                         f = ENGINE.forest
@@ -760,8 +736,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (BrokenPipeError, ConnectionError):
                     pass
                 finally:
-                    if q in ENGINE.subs:
-                        ENGINE.subs.remove(q)
+                    ENGINE.viewers.unsubscribe(q)
             elif url.path.startswith("/api/net/"):
                 net_id = url.path.rsplit("/", 1)[-1]
                 self._send(200, json.dumps(ENGINE.net_detail(net_id)))
