@@ -69,6 +69,14 @@ remaining fixed cost is roughly 240 commits per cycle under
    - the regulator's per-key growth persistence (`Regulator.streak`);
    - recent per-cell spend, lift and statuses.
 
+8. **Stale-probe buffers leaked on cell removal.** `Forest.remove_net` deleted a
+   removed cell's edges but kept their `_stale` buffers. In the live checkpoint
+   4,726 of 4,752 entries named removed cells. That was 14.2 of the 16.6 MB
+   recovery cut (doc 124). The buffers are now dropped with the edges, and
+   restore filters out old ones. On the live copy the payload fell from 16.6 to
+   3.3 MB. A 400-cycle legacy-development run that removes cells produces an
+   identical digest before and after the fix.
+
 ## Structure
 
 - **Store queries run inside SQLite.** `Store.find(kind, **equals)` filters

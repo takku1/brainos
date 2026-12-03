@@ -22,7 +22,9 @@ mentored fission) is the active framework: D0 passed, D1 partial
   identity, orphaned pools are retired, and clock, budgets and caches survive
   restore. Clean-cut continuation now matches an uninterrupted run cycle for
   cycle. On a copy of the live store a cycle went from 1.7 s to 75 ms and a
-  restore from 33 s to 0.5 s. The parity fingerprint is unchanged.
+  restore from 33 s to 0.5 s. The parity fingerprint is unchanged. The
+  Engine class is split into owned services (server module 1,259 -> 650
+  lines).
   Crash recovery at any point now rewinds to the last in-store cut with
   spend kept ([124](current/124-arbitrary-interruption-recovery.md)).
 - **Discovery to Forest competence (on `refactor/engine`, not live).**
