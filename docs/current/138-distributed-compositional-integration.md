@@ -203,3 +203,129 @@ that is where translation (Plato's key) would have to earn its cost.
 Not established: routing in D is given. Discovering whom to consult is H2
 (level 3), which this result makes the central question. Cells were not
 co-trained, so preserved individual competence is trivially true here.
+
+## H2 protocol: endogenous coordination (fixed before any H2 run)
+
+H1 is preserved unchanged. Fixture `demo/coordination_fixture.py`, seeds
+4000-4009 (engineering), reusing H1's cells. Each seed hides a random
+factor-to-cell assignment. Every router sees only the question
+(op, label a, label b) and whether its answer was correct; nobody sees
+holders, decomposition or relevance labels. Every arm consults exactly two
+cells per question (one per slot) and learns its own answer table
+(per op, from the two received beliefs) from its own experience only.
+
+Arms:
+- **fixed**: true holders (reference; privileged, not a candidate).
+- **random**: random ordered pair.
+- **independent**: per (question, slot) UCB over cells, each consulted
+  cell credited with the joint outcome (strong form of an additive learner).
+- **combinatorial**: per-question UCB over all 30 ordered pairs (exact
+  coalition values, no sharing across questions).
+- **interaction**: proposed (as revised below). Coalition value
+  = message evidence (|E[x y]| of each member's belief against the answer,
+  per label) + member credit (outcome excess per label and cell) +
+  coalition evidence (outcome excess of that pair on that question) +
+  coalition-to-member transfer (a pair that worked on one question marks
+  each member relevant to its label everywhere); UCB bonuses on members
+  and pairs plus 5% random joint exploration.
+- **central**: receives all six beliefs every question (6 messages), so it
+  scores all 30 coalitions counterfactually with no exploration; on
+  questions with 50+ observations it answers with the best coalition, on
+  new questions it attends per label to the cell whose coalitions scored
+  best elsewhere (question-conditioned relational routing).
+
+**Engineering revisions (smoke seeds 1-2 only, before any 4000-series
+run).** The interaction arm as first registered (softmax relevance with a
+multiplicative interaction weight) learned nothing: true-pair rate 0.6-3.6%
+against 3.3% chance. Diagnosis: one shared answer table was filled with
+noise by wrong pairs, so it never learned XOR, so the right pair earned no
+reward: a credit-assignment deadlock that hits every arm. Revisions, in
+order: answer tables per (question, coalition) plus one per-op table fed
+only by coalitions that have themselves shown value on their question
+(applies to all learned arms); the scoring above; coalition-to-member
+transfer, added when pure XOR still failed. The central control was given
+cross-question attention after it failed every held-out question. A fourth
+environment, **xor_only** (pure synergy, single messages carry no signal),
+was added. No arm has forgetting, so adaptation after reassignment is
+expected to be slow for all learned arms.
+
+Phases: 6000 training questions over 10 of 15 label pairs (5 held out),
+then a frozen greedy test on 2000 questions from trained pairs and 2000 from
+held-out pairs; then the holders are reassigned and 4000 more online
+questions measure adaptation. Environments: **compose** (XOR/AND/OR), **xor_only**,
+**null** (op copy: answer f_a, slot b irrelevant), **redundant** (5 factors,
+one held by two cells, one cell holds none).
+
+Costs: messages per question (2, central 6) and routing operations per
+question (independent 12, combinatorial 30, interaction 30, central 60).
+Exploration consultations are messages and are counted.
+
+Predictions (engineering seeds; 95% bootstrap over seeds):
+- P1 interaction reaches 0.95 x fixed rolling accuracy (window 500) in
+  fewer questions than independent and combinatorial.
+- P2 held-out pairs: interaction within 0.05 of fixed on frozen test;
+  independent and combinatorial near random there.
+- P3 regret (sum of fixed minus arm, training phase): interaction lowest
+  among non-central learners.
+- P4 central matches or beats interaction accuracy at 3x messages.
+- P5 after reassignment interaction recovers to 0.9 x fixed; recovery
+  time reported for all arms.
+- P6 null environment: interaction no better than independent.
+- P7 redundant environment: report accuracy and the rate of consulting both
+  holders of the duplicated factor when only one is needed.
+Failure of P1-P3 means interaction-aware routing does not earn its cost.
+
+## H2 results: endogenous coordination (2026-12-03)
+
+Seeds 4000-4009, four environments, raw `results/coordination-h2/run.json`.
+Frozen greedy accuracy (trained pairs / held-out pairs), rolling accuracy
+over the last 1000 training questions, regret against fixed routing:
+
+| Env | fixed | random | independent | combinatorial | interaction | central |
+| --- | --- | --- | --- | --- | --- | --- |
+| compose | .863/.860 | .677/.667 | .691/.669 | .688/.665 | **.850/.860** | .861/.670 |
+| xor_only | .793/.800 | .516/.513 | .667/.521 | .643/.510 | **.755/.696** | .793/.578 |
+| null | .883/.889 | .603/.563 | .882/.560 | .878/.563 | **.882/.889** | .883/.582 |
+| redundant | .860/.860 | .663/.677 | .720/.677 | .701/.672 | **.852/.823** | .858/.678 |
+| regret (compose / xor) | 0 / 0 | 1062 / 1648 | 1073 / 1432 | 1052 / 1615 | 811 / 966 | 893 / 245 |
+
+Messages per question: 2 for every arm except central (6). Routing
+operations: independent 12, combinatorial and interaction 30, central 60.
+
+| Prediction | Result | Verdict |
+| --- | --- | --- |
+| P1 reaches 0.95 x fixed faster | interaction 10/10, 8/10, 10/10, 10/10 seeds (median 3362, 5091, 1240, 2538 questions); independent and combinatorial 0/10 everywhere | supported |
+| P2 held-out within 0.05 of fixed | compose 0.000, null 0.000, redundant -0.037 [-0.075, 0]; xor_only -0.104 [-0.176, -0.036]; independent/combinatorial at random level | supported except pure XOR |
+| P3 lowest regret of non-central learners | all four envs; interaction - independent regret -261 [-345, -172] compose, -466 [-596, -291] xor_only | supported |
+| P4 central matches at 3x messages | trained pairs +0.011 [0.006, 0.016] compose; but held-out 0.67 vs 0.86 | supported on trained, fails transfer |
+| P5 recovers to 0.9 x fixed after reassignment | 6/10, 4/10, 9/10, 9/10 seeds; central 0/10 | partial |
+| P6 null: interaction no better than independent | +0.329 held-out, regret -645 | refuted |
+| P7 redundant: both duplicate holders consulted | interaction 4.4%, random 5.9% | low waste |
+
+### Reading
+
+Cells learn whom to consult from outcomes alone, including when either
+message alone is worthless. Independent per-sender credit and exact
+per-question coalition bandits both fail to get there in 6000 questions;
+the difference is structure sharing. A coalition that works on one question
+tells the population something about each member that transfers to
+questions never asked. That transfer is why interaction routing matches
+fixed routing on held-out questions in three environments and why a
+central learner seeing three times the messages does not: central is exact
+per question but transfers poorly.
+
+The refuted P6 matters for interpretation. The null environment was
+meant to show no benefit from interaction awareness, yet interaction still
+won because the benefit there comes from transfer of member credit, not
+from the pairwise term. These results support "learned, transferable
+coalition structure", not "pairwise interaction modelling" specifically.
+An ablation (interaction arm without coalition evidence and without
+transfer) would separate them; not run.
+
+Limits: the interaction arm was revised four times on smoke seeds after
+the registered form failed (see engineering revisions), so 4000-4009 are
+engineering seeds and a fresh confirmatory series is still owed. Pure
+synergy is solved on trained questions but transfers only partly. No arm
+forgets, so adaptation after reassignment is slow for every learner and
+central never recovers. Routing for two-factor questions with six cells is
+a small search space; scaling is untested.
