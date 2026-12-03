@@ -98,7 +98,7 @@ class PersistenceMixin:
                 "edge_retired": sorted(f._retired),
                 "probe_cache": [[r, nid, sig, age] for (r, nid), (sig, age)
                                 in self.measurement.probe_cache.items()],
-                "recent_cell_spend": self.recent_cell_spend,
+                "recent_cell_spend": self.spend.recent_cell_spend,
                 "lift": self.measurement.lift,
                 "net_status": self.net_status,
                 "gains": {"total_gain": f.gains.total_gain,
@@ -109,7 +109,7 @@ class PersistenceMixin:
                 "pinned": self.pinned,
                 "sun": {"on": self.sun_on, "income": self.income,
                         "cap": self.reserve_cap},
-                "life": self.life, "skip_tally": self.tally.skip_tally,
+                "life": self.spend.life, "skip_tally": self.tally.skip_tally,
                 "div_tally": self.tally.div_tally,
                 "div_by_regime": self.tally.div_by_regime,
                 "regime_divergence_version": 1,
@@ -311,9 +311,10 @@ class PersistenceMixin:
         self.income = int(sun.get("income", 350000))
         self.reserve_cap = int(sun.get("cap", data.get("capacity",
                                                        self.capacity)))
-        self.life = dict.fromkeys(BURN_KEYS, 0)
-        self.life.update({k: int(v) for k, v in
-                          (data.get("life") or {}).items() if k in self.life})
+        self.spend.life = dict.fromkeys(BURN_KEYS, 0)
+        self.spend.life.update({k: int(v) for k, v in
+                                (data.get("life") or {}).items()
+                                if k in self.spend.life})
         self.tally.skip_tally = {k: int(v)
                            for k, v in data.get("skip_tally", {}).items()}
         self.tally.div_tally = {k: int(v)
@@ -389,7 +390,7 @@ class PersistenceMixin:
                 for r, nid, sig, age in data["probe_cache"] or []
                 if nid in live}
         if "recent_cell_spend" in data:
-            self.recent_cell_spend = [
+            self.spend.recent_cell_spend = [
                 {k: _int(v) for k, v in d.items()}
                 for d in data["recent_cell_spend"] or []]
         if "lift" in data:

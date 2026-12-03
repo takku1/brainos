@@ -129,8 +129,7 @@ class ReadoutsMixin:
         gains_all = [g for n in nets for g in n["gains"]]
         mean_g = sum(gains_all) / max(1, len(gains_all))
         diversity = sum((g - mean_g) ** 2 for g in gains_all) / max(1, len(gains_all))
-        recent = (self._recent_spend_shares()
-                  if hasattr(self, "_recent_spend_shares") else None)
+        recent = self.spend.recent_shares()
         shares = (list(recent.values()) if recent is not None
                   else [n["flops_share"] for n in nets])
         concentration = sum(s * s for s in shares)
@@ -177,7 +176,7 @@ class ReadoutsMixin:
             "reserve_cap": self.reserve_cap,
             "reserves": self.treasury.reserves(),
             "burn": burn,
-            "lifetime_metered": dict(self.life),
+            "lifetime_metered": dict(self.spend.life),
             "lifetime_charged_train": charged_train,
             "lifetime_capacity_issued": train_caps,
             "reservations": held_n,

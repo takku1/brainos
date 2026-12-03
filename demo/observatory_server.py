@@ -96,6 +96,7 @@ from observatory.treasury import Treasury  # noqa: E402
 from observatory.monitor import KernelMonitor  # noqa: E402
 from observatory.journal_tally import JournalTally  # noqa: E402
 from observatory.measurement import Measurement  # noqa: E402
+from observatory.spend import SpendMeter  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -123,6 +124,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.monitor = KernelMonitor(self)  # telemetry, timings, Goal-0 probe
         self.tally = JournalTally(self)     # journal cursor and its tallies
         self.measurement = Measurement(self)  # held-probe readings, science
+        self.spend = SpendMeter(self)       # metered burn per cycle and lifetime
         self.subs = []  # SSE queues
         self.nets_n = nets
         self.hidden = hidden
@@ -177,12 +179,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # run, cycles ~10950+: cell-train 0, every slot budget-skipped).
         self.evidence_share = 0.35
         self.reserve_cap = capacity
-        self.life = dict.fromkeys(BURN_KEYS, 0)
-        # Per-cycle cell training spend for the last SPEND_WINDOW
-        # cycles; concentration (HHI) is computed on this window, not
-        # on lifetime flops (lifetime shares rank cells by AGE: the one
-        # cell surviving from cycle 0 held 83% while spend was shared).
-        self.recent_cell_spend = []
         self.prev_snaps = {}   # net_id -> previous weight snapshot
         self.net_status = {}   # net_id -> latest execution state
         self._current_regime = None  # regime of the cycle being stepped
@@ -332,29 +328,6 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.treasury.retire_orphans()
         self.treasury.reclaim()     # terminal holdings and dead permits from before
 
-    SPEND_WINDOW = 50
-
-    def _note_cell_spend(self, nflops_before):
-        """Record this cycle's per-cell training spend in the recent
-        window; return the cycle total (burn.cell_train)."""
-        f = self.forest
-        d = {n.id: n.flops - nflops_before.get(n.id, 0) for n in f.nets}
-        self.recent_cell_spend.append(d)
-        del self.recent_cell_spend[:-self.SPEND_WINDOW]
-        return sum(d.values())
-
-    def _recent_spend_shares(self):
-        """Share of training spend per live cell over the recent window
-        (None when nothing was spent in it)."""
-        live = {n.id for n in self.forest.nets}
-        tot = {}
-        for d in getattr(self, "recent_cell_spend", []):
-            for k, v in d.items():
-                if k in live:
-                    tot[k] = tot.get(k, 0) + v
-        s = sum(tot.values())
-        return {k: v / s for k, v in tot.items()} if s > 0 else None
-
     def step_one(self):
         """One developmental cycle; returns the full operator snapshot."""
         with self.lock:
@@ -379,9 +352,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             _guard_seed(seed)
             before_slots = dict(f.slot_counts)
             sends_before = {e.id: e.sends for e in f.edges.values()}
-            nflops_before = {n.id: n.flops for n in f.nets}
-            charged_before = dict(f.charged)
-            meas_before = f.measure_flops
+            mark = self.spend.mark()
             self.framework.serve_pending()
             self._purge_ghosts()
             router = getattr(self, "router", None)
@@ -420,13 +391,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             # Development windows train mirror cells and copy accepted
             # weights back; that compute is charged as "development",
             # so shift it out of the per-cell training tally.
-            dev_before = {n.id: n.flops for n in f.nets}
+            dev_before = self.spend.mark_development()
             self._measured_development_step()
-            for n in f.nets:
-                moved = n.flops - dev_before.get(n.id, n.flops)
-                if n.id not in dev_before:
-                    moved = n.flops   # born this window
-                nflops_before[n.id] = nflops_before.get(n.id, 0) + moved
+            self.spend.exclude_development(mark, dev_before)
             # Developmental operations (legacy arm): create /
             # divide / prune / replace / compete, evidence-chosen.
             if self.devops is not None:
@@ -470,22 +437,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                          lift=lift, prev_probe=prev_probe)
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
-            burn = {
-                "cell_train": self._note_cell_spend(nflops_before),
-                # Charged edge spend on the TRAINING budget (messages,
-                # revalidation, candidate gating). Per-edge flop counters
-                # also include measurement-budget inference, which is
-                # already in "measured"; summing them double-counted it
-                # and made measurement look like communication.
-                "edge_total": sum(
-                    v - charged_before.get(k, 0)
-                    for k, v in f.charged.items() if k.startswith("edge-")),
-                "development": (f.charged.get("development", 0)
-                                - charged_before.get("development", 0)),
-                "measured": f.measure_flops - meas_before,
-            }
-            for k in self.life:
-                self.life[k] += burn.get(k, 0)
+            burn = self.spend.close(mark, development=True)
             self.framework.advance(regime, burn)
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "regime": regime, "seed": seed,
@@ -638,8 +590,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 self.history = []
                 self.measurement.reset()
                 self.tally.reset()
-                self.life = dict.fromkeys(BURN_KEYS, 0)
-                self.recent_cell_spend = []
+                self.spend.reset()
                 self.prev_snaps = {}
                 self.net_status = {}
                 self.fault = None

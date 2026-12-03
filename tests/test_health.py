@@ -124,12 +124,12 @@ class HealthTest(unittest.TestCase):
             old = f.nets[0]
             old.flops += 10 ** 12          # huge lifetime, no recent spend
             snap = e.step_one()
-            rec = e._recent_spend_shares()
+            rec = e.spend.recent_shares()
             self.assertIsNotNone(rec)
             self.assertAlmostEqual(sum(rec.values()), 1.0, places=6)
             want = sum(s * s for s in rec.values())
             self.assertAlmostEqual(snap["metrics"]["concentration"], want, places=9)
-            self.assertLessEqual(len(e.recent_cell_spend), e.SPEND_WINDOW)
+            self.assertLessEqual(len(e.spend.recent_cell_spend), e.spend.WINDOW)
         finally:
             e.store.close()
 

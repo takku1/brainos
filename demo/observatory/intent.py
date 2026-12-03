@@ -81,9 +81,7 @@ class IntentMixin:
             self._current_regime = regime
             self.treasury.sunlight()
             sends_before = {e.id: e.sends for e in f.edges.values()}
-            nflops_before = {n.id: n.flops for n in f.nets}
-            charged_before = dict(f.charged)
-            meas_before = f.measure_flops
+            mark = self.spend.mark()
             self.framework.serve_pending()
             trained = []
             if I["tick"] == 0:
@@ -151,15 +149,7 @@ class IntentMixin:
                          lift=self.measurement.lift, prev_probe=prev_probe)
             deliveries = {eid: e.sends - sends_before.get(eid, 0)
                           for eid, e in f.edges.items()}
-            burn = {
-                "cell_train": self._note_cell_spend(nflops_before),
-                "edge_total": sum(
-                    v - charged_before.get(k, 0)
-                    for k, v in f.charged.items() if k.startswith("edge-")),
-                "measured": f.measure_flops - meas_before,
-            }
-            for k in self.life:
-                self.life[k] += burn.get(k, 0)
+            burn = self.spend.close(mark, development=False)
             self.framework.advance(regime, burn)
             self.manifest["cycles"].append(
                 {"cycle": f.cycle, "tick": I["ticks"], "regime": regime,
