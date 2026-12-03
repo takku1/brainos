@@ -57,13 +57,6 @@ def _dist(vals):
             "mean": sum(xs) / len(xs)}
 
 
-def _entropy(counts):
-    tot = sum(counts) or 0
-    if not tot:
-        return 0.0
-    return -sum((c / tot) * math.log2(c / tot) for c in counts if c)
-
-
 # ---------------------------------------------------------------- coverage
 # Honest map: module -> (status, what telemetry shows, source).
 # live = exercised by the running demo loop; partial = read/derived;
@@ -576,7 +569,7 @@ def run_goal0_probe(seeds=range(500, 504), arms=("G0-none", "G0-scheduled",
                            "numbers) is DEPRECATED per doc 49 and is "
                            "not run here; only goal0_seq is probed",
         "calibration_sha256": _cal_hash(cal),
-        "seeds": list(seeds), "cells": list(cells), "arms": list(arms),
+        "seeds": list(seeds), "cells": list(cells),
         "ticks": ticks, "budget_audit_balanced": audit["balanced"],
         "arms_agg": agg, "arms": agg,  # alias for diagnose_goal0
         "confusion": {a: {c: dict(v) for c, v in m.items()}
