@@ -140,6 +140,10 @@
 # Gate 2 (S6) work in progress
 "relational_development" = "integration-candidate"
 "relational_inquiry" = "integration-candidate"
+"behavioral_estate" = "integration-candidate"
+"behavioral_families" = "integration-candidate"
+"behavioral_inquiry" = "integration-candidate"
+"behavioral_development" = "integration-candidate"
 "unfamiliar_estate" = "integration-candidate"
 "governed_ops" = "integration-candidate"
 # Frozen fixtures, pilots and runners

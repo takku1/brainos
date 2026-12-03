@@ -9,6 +9,9 @@ kind so the points follow the code rather than fixed offsets:
 - a learner stage interrupted at promotion (paid unknown attempt, retried)
 - the acquisition close
 - the certified estate write (uncertain: never repeated, no duplicate effect)
+
+and the doc 144 behavioural path: open, the application write that changes
+the environment, reopening, re-acquisition and close.
 """
 import importlib.util
 import json
@@ -69,6 +72,49 @@ class S6InterruptionTest(unittest.TestCase):
                 else:
                     self.assertEqual(got["applied"], True)
                     self.assertEqual(got["writes"], 1)
+
+
+class S6BehavioralInterruptionTest(unittest.TestCase):
+    """Doc 144 paths: acquisition with verification, a real application write
+    that triggers environmental change, reopening and re-acquisition."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(prefix="s6-bx-recovery-")
+        root = Path(cls.tmp.name)
+        cls.root = root
+        reference = str(root / "reference.db")
+        cls.ref = sweep.behavioral_pipeline(reference)
+        kinds = sweep.events(reference)
+        first = {}
+        for index, kind in enumerate(kinds, 1):
+            first.setdefault(kind, index)
+        reopened = first["bx-acquisition-reopened"]
+        adapt = next(i for i, k in enumerate(kinds, 1) if i > reopened and k == "job-completed")
+        cls.points = {"open": 1, "application-write": first["bx-applied"],
+                      "reopen": reopened, "re-acquisition": adapt,
+                      "close": first["bx-acquisition-closed"]}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_every_sampled_interruption_recovers_the_reference_outcome(self):
+        for name, point in self.points.items():
+            with self.subTest(point=name):
+                db = str(self.root / (name + ".db"))
+                done = subprocess.run([sys.executable, str(ROOT / "tools" / "s6_crash_sweep.py"),
+                                       "child", db, str(point), "behavioral"],
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, 9, done.stderr)
+                landed = json.loads(Path(db + ".kill").read_text())
+                got = sweep.behavioral_pipeline(db, sweep._budget(db))
+                self.assertEqual(sweep.check(self.ref, got), [], landed)
+                if name == "application-write":
+                    # Rolled back with its receipt: uncertain, never repeated.
+                    self.assertTrue(str(got["applied"]).startswith("uncertain"))
+                    self.assertLess(got["writes"], self.ref["writes"])
+                else:
+                    self.assertEqual(got["writes"], self.ref["writes"])
 
 
 if __name__ == "__main__":
