@@ -536,3 +536,45 @@ at 2% of the routing work.
 Open: faster regime detection (the main gap to the oracle), partial
 recall for similar regimes, and placing snapshots in BrainOS's developmental
 memory rather than a fixture copy.
+
+## H3: temporal coordination of learned coalitions
+
+Fixture `demo/temporal_coordination_fixture.py`. Deferred from H4, recorded
+as future work: faster regime detection and partial recall of similar
+regimes.
+
+Routing is identical for every arm: each activity knows its cells (the end
+state H2/H4 learn). Arms differ only in when cells send, and oscillation
+never decides relevance. Activities arrive asynchronously; each needs two
+cells, then a third (dependency); inputs become available after random
+delays; factors flip (hazard 0.06), and answers are scored against the
+world at completion, so poorly aligned or delayed sampling is penalized.
+Deadlines 12-36 ticks, one send per cell per tick, a channel budget of 4
+messages per tick, two hub cells. Environments: concurrent (0.35
+activities/tick), contended (0.6), null (no flips, disjoint cells,
+unlimited channel: timing should not matter). Arms: A always-on, B time
+slicing, C event-driven FIFO, D earliest-deadline gang scheduler, E one
+Kuramoto phase per cell, F one phase per cell-activity binding (alignment
+within an activity, repulsion between one cell's activities), F0 = F
+without repulsion. Each arm's parameters were grid-searched on engineering
+seeds 7000-7009 (`results/temporal-h3/grid-eng.json`) and the best kept.
+
+Engineering result (utility = correct before deadline; concurrent /
+contended): D 0.759 / 0.752, A 0.745 / 0.710, B 0.710 / 0.701, C 0.702 /
+0.693, F 0.666 / 0.669, F0 0.660 / 0.656, E 0.221 / 0.032. E fails because
+hub cells pull every phase into one global rhythm, which jams the hubs
+(starvation 7-22%). D aligns stage-one samples exactly (spread 0) at 2.99
+messages per activity; F's phases align them only approximately (spread
+0.7) and wait for the next wrap.
+
+### Frozen H3 confirmatory protocol (set before any 7100-series run)
+
+Seeds 7100-7119, selected settings as in the fixture, 95% bootstrap.
+- T1 adoption test: F - D utility lower bound > 0 in concurrent or
+  contended. Predicted to fail (D - F > 0 in both).
+- T2 binding beats cell phase: F - E lower bound > 0 in both.
+- T3 separation: F - F0 utility > 0 and F blocks fewer sends than F0 in
+  contended.
+- T4 null: every arm except E within 0.015 of D.
+- T5 D matches always-on at lower cost: D - A lower bound > -0.01, and D
+  sends fewer messages per activity.
