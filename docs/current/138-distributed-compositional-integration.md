@@ -643,3 +643,45 @@ wait for phase.
 - V3 central knowledge does not pay: B - G lower bound > 0 in both.
 - V4 local scheduling is near ideal: G0 - B < 0.03 in both.
 - V5 null: B, D, E and F within 0.02 of G0.
+
+## H3.1 confirmatory results (seeds 8100-8119, no changes after 6ca0198)
+
+Raw: `results/decentral-h31/confirm.json`. Utility base / large / null:
+G0 0.671 / 0.674 / 0.977; B 0.657 / 0.659 / 0.977; D 0.656 / 0.659 /
+0.977; F 0.635 / 0.650 / 0.969; E 0.636 / 0.644 / 0.961; C 0.458 / 0.510 /
+0.921; G 0.042 / 0.024 / 0.720.
+
+| Prediction | Result | Verdict |
+| --- | --- | --- |
+| V1 oscillator beats local EDF | E - B -0.020 / -0.015; F - B -0.022 [-0.025, -0.019] / -0.009 [-0.011, -0.007] | fails, as predicted |
+| V2 oscillators beat negotiation | E - C +0.178 / +0.135; F - C +0.177 / +0.141 | confirmed |
+| V3 paid central knowledge loses | B - G +0.615 / +0.635 | confirmed |
+| V4 local near ideal | G0 - B 0.014 / 0.015 | confirmed |
+| V5 null within 0.02 of G0 | B, D 0.000; F 0.008; E 0.016 | confirmed |
+
+Messages per activity (data + control): B 2.86 + 0.97, E 3.97 + 2.87, F
+4.65 + 2.87, C 2.68 + 6.28, G 2.45 + 7.45.
+
+**The harmonic oscillation direction is closed.** Against equally informed
+decentralized alternatives, oscillators beat explicit negotiation (which
+pays round trips) and paid central scheduling (which saturates the channel),
+but lose to plain local earliest-deadline sending, which gets within 0.015
+of an omniscient scheduler for free. Pulse coupling coordinates without
+control messages, yet the coordination it buys is worth less than the data
+it spends and the phase it waits for. Scope: in these worlds message
+latency dominates and exact alignment adds little (G0 - B 0.015), which
+limits how much any coordinator can gain; F's deficit shrinks with scale
+(-0.022 at 32 cells, -0.009 at 64), not tested further.
+
+## Status of the harmonic research line (136-138)
+
+Rejected in tested settings: consensus representation (136), phase-gated
+distributed estimation (137), oscillatory scheduling against central (H3)
+and local (H3.1) controls. Supported in their fixtures: collective
+computation (H1), learned transferable organization (H2, H2b), calibrated
+contextual organizational memory (H4), activity-level rather than
+cell-level coordination (H3), amortized coalition-to-member bridge (H4).
+Carried to H5: routing, transfer, interaction evidence, calibrated recall;
+coordination by local deadline-aware scheduling. Open: faster regime
+detection, partial recall of similar regimes, placement in BrainOS
+developmental memory.
