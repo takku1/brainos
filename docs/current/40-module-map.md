@@ -2,7 +2,7 @@
 
 One package, stdlib only, Python ≥3.12. Organized into
 subpackages (doc 57): `kernel/`, `ecology/`, `cognition/`,
-`app/`, `experiments/`. Links below point at canonical
+`capabilities/`, `app/`, `experiments/`. Links below point at canonical
 locations; flat names resolve through one alias finder
 with identical module identity (doc 57). Kernel (governance) and ecology
 (learning) are deliberately separate layers: ecology code
@@ -69,6 +69,54 @@ remain in `demo/discovery/`; the separate runner is `demo/epistemic_development.
 | [inheritance.py](../../src/brainos/ecology/inheritance.py) | Critical inheritance: adopt a predecessor's learner, check once, reset to blank on stall; discarded spend stays charged (docs 84/85) | `critical_adopt` |
 | [seasons.py](../../src/brainos/ecology/seasons.py) | Seasonal environment: stationary, shifts, recurrences | `Seasons`, `g1`, `g2` |
 | [controls.py](../../src/brainos/ecology/controls.py) | 1B-C engineered-complementarity control envs | `Redundant`, `Product`, `Overlap`, `Nonlinear`, `Irrelevant` |
+
+## Additions since the original map (2026-12-03)
+
+Opt-in unless stated; implemented is not live or qualified (STATUS,
+doc 129). `capabilities/` holds optional governed capabilities.
+
+Kernel:
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [governance.py](../../src/brainos/kernel/governance.py) | Governed immediate operations and durable staged jobs: permit, reserve, settle, reconcile unknown outcomes | `governed`, `governed_job`, `reconcile_job` |
+| [proposals.py](../../src/brainos/kernel/proposals.py) | Proposal lifecycle and joint reference selector; a proposal never mutates the world (Rev2 07/16) | `Proposal` |
+| [recovery.py](../../src/brainos/kernel/recovery.py) | Undo-to-cut recovery: owner payload and Store commit one consistent cut; expenditure kept (doc 124) | recovery cut helpers |
+| [evidence.py](../../src/brainos/kernel/evidence.py) | Optional explicit observation timing/configuration metadata; a claim, never an attestation (doc 136 S4) | `observation_metadata`, `normalize_observation` |
+| [purposes.py](../../src/brainos/kernel/purposes.py) | Operator-owned versioned purposes as named data contracts; learners get a read view (doc 136 S4, ADR 0015) | purpose versions, `PurposeView` |
+| [artifacts.py](../../src/brainos/kernel/artifacts.py) | Typed retained-artifact references; payload validity stays with its owner | artifact references |
+
+Cognition, ecology and app:
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [goal0_seq.py](../../src/brainos/cognition/goal0_seq.py) | Goal-0 sequential causal loop (docs 37/46/47, 49-50) | `goal0_seq` |
+| [inquiry.py](../../src/brainos/cognition/inquiry.py) | Finite pure-observation inquiry value: EVSI net of declared cost, without dispatch (doc 132, S1) | inquiry valuation |
+| [viability.py](../../src/brainos/cognition/viability.py) | Exact finite-horizon witness checking and common-policy admission, without dispatch (doc 133, S2) | viability witnesses |
+| [modelset.py](../../src/brainos/cognition/modelset.py) | Exact scalar-affine bounded-error model sets (doc 134, S3, ADR 0013) | model-set tracking |
+| [competence_adapter.py](../../src/brainos/ecology/competence_adapter.py) | Staged adapter from discovered distinctions to Forest competence; experimental, not live (docs 126/131) | competence adapter |
+| [interoception.py](../../src/brainos/ecology/interoception.py) | Viable bands, filtered pressure and shadow prices from internal sensing (Rev2 06) | interoception |
+| [population_state.py](../../src/brainos/ecology/population_state.py) | Private snapshots for rollback of Forest-owned population transitions | population snapshots |
+| [training_wave.py](../../src/brainos/ecology/training_wave.py) | Bounded private-copy learning waves; the caller owns governance and live state | training waves |
+| [continuation.py](../../src/brainos/app/continuation.py) | Opt-in common cuts for declared single-writer compositions (doc 123) | continuation cuts |
+
+Capabilities:
+
+| Module | Role | Key symbols |
+| --- | --- | --- |
+| [primitives.py](../../src/brainos/capabilities/primitives.py) | Trusted operation registration, allowlists, finite metering, public receipts | `Primitive`, `PrimitiveExecutor` |
+| [skills.py](../../src/brainos/capabilities/skills.py) | Versioned executable skills as validated contracts (Rev2 09) | `SkillSpec` |
+| [instruments.py](../../src/brainos/capabilities/instruments.py) | Opt-in versioned observation instruments on governed jobs (doc 138-adaptive-instrumentation, S5, ADR 0016) | instruments |
+| [semantic.py](../../src/brainos/capabilities/semantic.py) | Governed provider-independent semantic proposals, never execution authority (doc 140, ADR 0017) | semantic proposals |
+| [ollama.py](../../src/brainos/capabilities/ollama.py) | Loopback-only Ollama transport for the optional semantic capability; off by default (doc 140) | Ollama transport |
+
+The Directory row above now also covers relationship and coalition
+evidence, developmental signals, governed charging and
+`OrganizationalRecall` (doc 141, Gate 3, opt-in).
+
+Goal-0 runners `experiments/exp_goal0_seq.py` (engineering seeds) and
+`experiments/exp_goal0_science.py` (fresh seeds, frozen protocol) join
+the runner table below.
 
 ## Experiment runners (thin; each cites its prereg)
 
