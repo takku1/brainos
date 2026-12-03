@@ -72,6 +72,28 @@ class PersistenceMixin:
             self._write_checkpoint(name)
 
     def _write_checkpoint(self, name):
+        data = self._checkpoint_data()
+        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        # Never truncate the last good checkpoint. Replacement happens only
+        # after serialization and the complete temporary file have succeeded.
+        payload = json.dumps(_clean(data), allow_nan=False)
+        temp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                             dir=self.ckpt_dir, suffix=".tmp",
+                                             delete=False) as out:
+                temp_path = Path(out.name)
+                out.write(payload)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(temp_path, self._ckpt_path(name))
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
+
+    def _checkpoint_data(self):
+        """Every in-memory owner a restore needs, as JSON-ready data.
+        Shared by named JSON checkpoints and the in-store recovery cut."""
         f = self.forest
         data = {"init": self._init_record(), "cycle": f.cycle,
                 "capacity": self.capacity, "spent_base": self.spent_base,
@@ -146,23 +168,7 @@ class PersistenceMixin:
                 "intent": ({k: v for k, v in self.intent.items()
                             if k != "streams"}
                            if self.intent is not None else None)}
-        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
-        # Never truncate the last good checkpoint. Replacement happens only
-        # after serialization and the complete temporary file have succeeded.
-        payload = json.dumps(_clean(data), allow_nan=False)
-        temp_path = None
-        try:
-            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
-                                             dir=self.ckpt_dir, suffix=".tmp",
-                                             delete=False) as out:
-                temp_path = Path(out.name)
-                out.write(payload)
-                out.flush()
-                os.fsync(out.fileno())
-            os.replace(temp_path, self._ckpt_path(name))
-        finally:
-            if temp_path is not None:
-                temp_path.unlink(missing_ok=True)
+        return data
 
     @staticmethod
     def _restored_clock(data):
@@ -174,8 +180,17 @@ class PersistenceMixin:
         return max(floor, _num(saved, floor)) if saved is not None else floor
 
     def _restore_checkpoint(self, name):
+        """Restore a named JSON checkpoint (operator save, or a legacy
+        ``latest``). It carries no recovery claim: the store may have
+        moved past it. Spend, income and logical time never move back
+        (doc 124): the clock resumes at the store's high-water mark and
+        the step counter continues past every step already funded."""
         data = _clean(json.loads(self._ckpt_path(name).read_text(
             encoding="utf-8")))
+        self._restore_data(data)
+        self.recovery.continue_after_import()
+
+    def _restore_data(self, data):
         init = data["init"]
         self.nets_n, self.hidden = init["nets"], init["hidden"]
         self.capacity = data["capacity"]
@@ -197,6 +212,9 @@ class PersistenceMixin:
         env_name = init.get("env", "seasons")
         if env_name not in ENVIRONMENTS:
             env_name = "seasons"
+        # Read the store's clock high-water mark before closing it.
+        rt_clock = max(self._restored_clock(data),
+                       self.recovery.clock_floor())
         self.store.close()
         self._open_run(self.nets_n, self.hidden, self.capacity,
                        self.seed_start, fresh_store=False,
@@ -204,7 +222,7 @@ class PersistenceMixin:
                        edge_mode=self.edge_mode, growth=self.growth,
                        env_name=env_name, runtime_budget_id=data.get('runtime_budget_id'),
                        train_budget_id=data.get("train_budget_id"),
-                       rt_clock=self._restored_clock(data),
+                       rt_clock=rt_clock,
                        discovery_state=data.get("concept_discovery"))
         f = self.forest
         self._restore_development(data.get("development", {}))
