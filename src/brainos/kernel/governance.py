@@ -94,7 +94,9 @@ def governed(store, budgets, authority, principal, budget_id, *,
     permit(authority, principal, kind, target, operation, ttl=ttl)
     hold = None
     if _dominates(cap_units) > 0:
-        hold = budgets.hold(budget_id, principal, dict(cap_units))
+        # Admission is the start of the attempt (ADR 0021): a crash in do()
+        # settles this reservation as spent, never as a refund.
+        hold = budgets.hold(budget_id, principal, dict(cap_units), started=True)
 
     def settle(units):
         if hold is not None:
@@ -214,7 +216,9 @@ def governed_job(runtime, key, *, target, operation, cap, inputs, do,
         if check is not None and check() is False:
             raise Refused("trusted precondition refused admission")
         token = permit(runtime.authority, runtime.principal, "task", target, operation)
-        hold = budgets.hold(runtime.budget_id, runtime.principal, cap)
+        # The running attempt record owns this hold (reconcile_job settles it).
+        hold = budgets.hold(runtime.budget_id, runtime.principal, cap,
+                            attempt=key, started=True)
         saved = dict(id=key, identity=identity, status="running", hold=hold,
                      cap=cap, token=token, target=target, operation=operation,
                      principal=runtime.principal, budget=runtime.budget_id)

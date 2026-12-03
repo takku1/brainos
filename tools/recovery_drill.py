@@ -20,8 +20,10 @@ independently. Invariants (each trial must pass all that apply):
 
   I1 conservation: every root budget's audit is balanced after recovery
      and after every continued step
-  I2 money never moves back: each budget keeps its capacity and available
-     exactly; spent rises by exactly the reservations recovery settled
+  I2 consumed money never moves back: each budget keeps its capacity;
+     spent rises by exactly the started reservations recovery settled, and
+     available only by reservations whose work provably never began
+     (ADR 0021: phase ``reserved``, released in full)
   I3 no reservation is left HELD
   I4 pool identity: the training, measurement and runtime pools the cut
      names are resumed, never reissued (no refill)
@@ -239,15 +241,17 @@ def _check_recovery(work, config, pre, horizon, inspect):
             fails.append("holding conflicts %s" % report["holding_conflicts"])
         if not _roots_balanced(e):
             fails.append("I1 audit unbalanced after recovery")
-        settled = {}
+        settled, released = {}, {}
         for s in report["settled_holdings"]:
-            b = settled.setdefault(s["budget"], {})
-            for k, v in s["charged"].items():
-                b[k] = b.get(k, 0) + v
+            for into, amount in ((settled, s["charged"]), (released, s["released"])):
+                b = into.setdefault(s["budget"], {})
+                for k, v in amount.items():
+                    b[k] = b.get(k, 0) + v
         for bid, before in pre["budgets"].items():
             now = e.store.get("budget", bid)
-            if now["capacity"] != before["capacity"] \
-                    or now["available"] != before["available"]:
+            back = released.get(bid, {})
+            if now["capacity"] != before["capacity"] or now["available"] != {
+                    k: v + back.get(k, 0) for k, v in before["available"].items()}:
                 fails.append("I2 budget %s capacity/available moved" % bid)
             want = {k: v + settled.get(bid, {}).get(k, 0)
                     for k, v in before["spent"].items()}

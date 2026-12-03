@@ -1,8 +1,8 @@
 # ADR 0021: One execution contract, several strategies (R2/R3/R7 foundation)
 
-Status: **proposed**, 2026-12-03, at `c286cfa`. Implementation is authorized
-only after the parallel S6 session commits and the Activities interface is
-coordinated ([ARCHITECTURE](../ARCHITECTURE.md), R2/R3/R7).
+Status: **accepted; S1 implemented**, 2026-12-03 (proposed at `c286cfa`, design
+frozen at `bd785e4`, S6 checkpoint `a2d9d12`). S2 and S3 remain open
+([ARCHITECTURE](../ARCHITECTURE.md), R2/R3/R7).
 
 ## Context
 
@@ -150,6 +150,34 @@ waves as their strategy. Designed after S2 fixes the version domain.
    undo-to-cut call the same reconciler instead of separate passes. A
    settled hold is terminal, so repeated or overlapping recovery is a no-op,
    and a test runs every recovery entry point over the same liabilities.
+
+## S1 implementation record
+
+- `Store.session`: random per open, fenced by the exclusive lock. Holdings
+  record `session`, `phase` and optional `attempt`; `Budgets.start` commits
+  `started` before work; `Budgets.reconcile_abandoned` is the one settler
+  and journals `settled-abandoned` with its evidence.
+- `spending` starts the hold before its block; `governed` and `governed_job`
+  hold with `started=True` (the job's hold names its attempt).
+  `Scheduler._step` now uses `spending(..., fail_cost=cost)`.
+- Two counterexamples found in implementation, both resolved inside the
+  frozen design rather than by changing it:
+  1. Raw `hold()` callers outside the three kernel contracts (Forest
+     development, training waves, structure, intent spend, goal0 control)
+     began work without recording `started`, so a crash would have refunded
+     consumed work. Each now holds with `started=True`.
+  2. Runtime open would have settled holds that a committed undo-to-cut or
+     continuation profile owns, moving the ledger head those owners verify.
+     Runtime open now defers when such an owner exists (one settler per
+     liability); undo-to-cut settles through the same reconciler.
+- Tests that encoded the blanket rule were corrected to the four-case
+  table: `test_recovery` money tests and drill invariant I2 now allow
+  never-started reservations to return. `tests/test_hold_recovery.py`
+  covers all interruption points, idempotent reopen, the governed-job
+  owner, legacy records and the shared settler.
+- Evidence on `a2d9d12` + S1: full suite 1,082 OK (no expected failures),
+  parity `d563c22e8301725a` unchanged (4.4 s, baseline 5.0 s), recovery
+  drill 24 trials, 21 checked, 0 failed.
 
 ## Consequences
 

@@ -158,7 +158,11 @@ class Budgets:
                              amount=dict(amount))
             return dict(record["available"])
 
-    def hold(self, budget, principal, amount):
+    def hold(self, budget, principal, amount, *, attempt=None, started=False):
+        """Reserve capacity. The holding records its owning Store session and
+        phase (``reserved`` until work begins; ``started`` when the caller
+        begins work in this same transaction) plus an optional governed-job
+        ``attempt`` that owns its settlement (ADR 0021)."""
         amount = quantities(amount)
         with self.store.transaction():
             record = self.store.get("budget", budget)
@@ -169,12 +173,89 @@ class Budgets:
                     raise Refused("insufficient budget")
                 record["available"][k] -= v
             hold_id = uid()
-            self.store.put("holding", hold_id, {
-                "id": hold_id, "budget": budget, "remaining": dict(amount),
-                "state": "HELD"})
+            body = {"id": hold_id, "budget": budget, "remaining": dict(amount),
+                    "state": "HELD", "session": self.store.session,
+                    "phase": "started" if started else "reserved"}
+            if attempt is not None:
+                body["attempt"] = attempt
+            self.store.put("holding", hold_id, body)
             self.store.put("budget", budget, record)
             self.store.event("budget-held", budget=budget, hold=hold_id)
             return hold_id
+
+    def start(self, hold_id):
+        """Record durably that work against this reservation has begun.
+
+        Must commit before the work runs: recovery releases a ``reserved``
+        hold in full, so a crash after work began but before this record
+        would refund consumed resources. Idempotent.
+        """
+        with self.store.transaction():
+            holding = self.store.get("holding", hold_id)
+            if holding["state"] != "HELD":
+                raise Refused("holding not startable")
+            if holding.get("phase") != "started":
+                holding["phase"] = "started"
+                self.store.put("holding", hold_id, holding)
+
+    def reconcile_abandoned(self, holds=None, *, include_current=False):
+        """Settle reservations with no live owner, from durable evidence only.
+
+        The one settler for holdings outside a running governed-job attempt
+        (``reconcile_job`` owns those). Called on Runtime open and by
+        undo-to-cut recovery; never decides from age or restart alone:
+
+        - current session (unless ``include_current``): preserved
+        - phase ``reserved``: released in full; no work began
+        - phase ``started``: remainder charged; attempted work is expenditure
+        - no phase or session (pre-ADR-0021 record): charged; no evidence,
+          no refund
+
+        Journals ``settled-abandoned`` per hold, distinct from measured
+        consumption. Settled holdings are terminal, so repeating is a no-op.
+        Returns ``[{holding, budget, action, charged, released, evidence}]``.
+        """
+        settled = []
+        with self.store.transaction():
+            if holds is None:
+                candidates = self.store.find("holding", state="HELD")
+            else:
+                candidates = []
+                for key in holds:
+                    try:
+                        candidates.append(self.store.get("holding", key))
+                    except Refused:
+                        continue
+            for holding in sorted(candidates, key=lambda h: h["id"]):
+                if holding.get("state") != "HELD":
+                    continue
+                session = holding.get("session")
+                if session == self.store.session and not include_current:
+                    continue
+                attempt = holding.get("attempt")
+                if attempt is not None and self._attempt_running(attempt):
+                    continue
+                phase = holding.get("phase") if session is not None else None
+                remaining = {k: v for k, v in holding["remaining"].items() if v}
+                if phase == "reserved" or not remaining:
+                    self.release(holding["id"])
+                    action, charged, released = "released", {}, remaining
+                else:
+                    self.charge(holding["id"], remaining)
+                    action, charged, released = "charged", remaining, {}
+                evidence = phase or "legacy"
+                self.store.event("settled-abandoned", hold=holding["id"],
+                                 budget=holding["budget"], action=action,
+                                 charged=charged, evidence=evidence)
+                settled.append({"holding": holding["id"], "budget": holding["budget"],
+                                "action": action, "charged": charged,
+                                "released": released, "evidence": evidence})
+        return settled
+
+    def _attempt_running(self, key):
+        row = self.store.db.execute(
+            "SELECT 1 FROM records WHERE kind='governed-job' AND id=?", (key,)).fetchone()
+        return bool(row) and self.store.get("governed-job", key).get("status") == "running"
 
     def charge(self, hold_id, amount):
         amount = quantities(amount)

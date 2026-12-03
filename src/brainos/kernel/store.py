@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import sqlite3
 import threading
+import uuid
 
 from .contracts import Refused, digest, encode
 
@@ -37,6 +38,10 @@ class Store:
         except OSError as exc:
             self.lock.close()
             raise Refused("database already has an owner") from exc
+        # Execution-session identity (ADR 0021): minted per open, never an OS
+        # process id. While this Store holds the exclusive lock, a record
+        # carrying any other session has no live owner.
+        self.session = uuid.uuid4().hex
         try:
             self.db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
             # WAL + FULL: every COMMIT is still durable and atomic, with one

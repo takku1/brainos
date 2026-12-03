@@ -255,7 +255,8 @@ class ForestDevelopment:
             self.history.append(report)
             return report
         try:
-            hold = rt.budgets.hold(f.budget_id, rt.principal, {"flops": cap})
+            hold = rt.budgets.hold(f.budget_id, rt.principal, {"flops": cap},
+                                  started=True)
         except Refused as exc:
             report["refused"] = str(exc)
             self.history.append(report)
@@ -379,7 +380,8 @@ class ForestDevelopment:
         # Reserve the whole plan before any mutation. The hold survives a
         # failed promotion transaction so attempted work can still be paid.
         try:
-            plan_hold = (rt.budgets.hold(f.budget_id, rt.principal, {"flops": cost})
+            plan_hold = (rt.budgets.hold(f.budget_id, rt.principal, {"flops": cost},
+                                         started=True)
                          if cost else None)
         except Refused as exc:
             report["refused"] = "promotion refused: " + str(exc)

@@ -46,7 +46,7 @@ class IntentMixin:
         if flops <= 0:
             return
         hold = self.budgets.hold(self.budget_id, "operator",
-                                 {"flops": flops})
+                                 {"flops": flops}, started=True)
         self.budgets.charge(hold, {"flops": flops})
         self.intent["spend"][category] += flops
         self.store.event("intent-spend", what=what, flops=flops,

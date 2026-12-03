@@ -317,7 +317,8 @@ class SequentialGoal0:
             r = do()
             self.store.event("goal0-action", operation=operation, flops=0)
             return r
-        hold = self.budgets.hold(self._ep_bid, self.principal, {"flops": int(cost)})
+        hold = self.budgets.hold(self._ep_bid, self.principal, {"flops": int(cost)},
+                                 started=True)
         try:
             result = do()
         except BaseException:
@@ -387,7 +388,8 @@ class SequentialGoal0:
             try:
                 self.authority.check(ep_tok, self.principal, "effect",
                                      "goal0", "run-episode")
-                hold = self.budgets.hold(self._ep_bid, self.principal, {"flops": BASE})
+                hold = self.budgets.hold(self._ep_bid, self.principal, {"flops": BASE},
+                                         started=True)
                 self.budgets.charge(hold, {"flops": BASE})
             except Refused:
                 charged, blocked_count = False, blocked_count + 1

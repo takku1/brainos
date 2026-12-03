@@ -33,7 +33,10 @@ def spending(budgets, hold, cost, on_spent, fail_cost=None):
     permit/validation failure before computation).
     On charge refusal the remainder is released and Refused
     propagates so the caller can roll back and journal the skip.
+    The hold is marked ``started`` before the work runs (ADR 0021), so a
+    crash inside the block settles it as spent, never as a refund.
     """
+    budgets.start(hold)
     try:
         yield hold
     except BaseException:

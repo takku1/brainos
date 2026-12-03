@@ -96,7 +96,7 @@ class Arm01:
         if flops <= 0:
             return
         hold = self.budgets.hold(self.budget_id, self.principal,
-                                 {"flops": flops})
+                                 {"flops": flops}, started=True)
         self.budgets.charge(hold, {"flops": flops})
         self.ledger.add(category, flops)
         self.store.event("intent-spend", arm=self.name, what=what,

@@ -95,6 +95,8 @@ class RecoveryLogTest(unittest.TestCase):
         self.budgets.charge(h, {"flops": 10})         # spend after the cut
         self.budgets.fund(pool, "operator", {"flops": 5})   # income after it
         open_hold = self.budgets.hold(pool, "operator", {"flops": 7})
+        self.budgets.start(open_hold)                 # lost work that began
+        never_began = self.budgets.hold(pool, "operator", {"flops": 4})
         child = self.budgets.carve(pool, "operator", {"flops": 20})
         with self.store.transaction():                # an orphan sweep
             rec = self.store.get("budget", pool)
@@ -107,9 +109,12 @@ class RecoveryLogTest(unittest.TestCase):
         self.assertEqual(rec["available"], {"flops": 68})
         self.assertFalse(rec.get("retired"))          # metadata rewound
         self.assertEqual(self.store.get("holding", open_hold)["state"], "SPENT")
+        # ADR 0021: a reservation whose work never began is released, not spent.
+        self.assertEqual(self.store.get("holding", never_began)["state"], "RELEASED")
         self.assertTrue(self.store.get("budget", child)["retired"])
         self.assertEqual(report["retired_budgets"], [child])
-        self.assertEqual(report["settled_holdings"][0]["charged"], {"flops": 7})
+        self.assertEqual({s["holding"]: s["charged"] for s in report["settled_holdings"]},
+                         {open_hold: {"flops": 7}, never_began: {}})
         self.assertTrue(self.budgets.audit(pool)["balanced"])
         self.assertEqual(self.store.find("holding", state="HELD"), [])
 
@@ -149,7 +154,7 @@ class RecoveryLogTest(unittest.TestCase):
         self._put("cell", "a", {"v": 1})
         self.log.commit_cut("{}", {})
         self._put("cell", "a", {"v": 2})
-        self.budgets.hold(pool, "operator", {"flops": 7})
+        self.budgets.start(self.budgets.hold(pool, "operator", {"flops": 7}))
         with patch.object(Budgets, "charge", side_effect=Crash()):
             with self.assertRaises(Crash):
                 self.log.recover(self.budgets)
@@ -277,15 +282,20 @@ class EngineRecoveryTest(unittest.TestCase):
                         # Common cut: every non-money record is the cut's.
                         self.assertEqual(_records(e.store), cut_records)
                         e.recovery.restore_cut()
-                        settled = {}
+                        settled, released = {}, {}
                         for s in report["settled_holdings"]:
-                            for k, v in s["charged"].items():
-                                settled[(s["budget"], k)] = settled.get(
-                                    (s["budget"], k), 0) + v
+                            for into, amount in ((settled, s["charged"]),
+                                                 (released, s["released"])):
+                                for k, v in amount.items():
+                                    into[(s["budget"], k)] = into.get(
+                                        (s["budget"], k), 0) + v
                         for bid, rec in before.items():
                             now = e.store.get("budget", bid)
-                            # Spend stays spent; reserves are not refilled.
-                            self.assertEqual(now["available"], rec["available"])
+                            # Spend stays spent; only never-started reservations
+                            # return (ADR 0021).
+                            self.assertEqual(now["available"], {
+                                k: v + released.get((bid, k), 0)
+                                for k, v in rec["available"].items()})
                             self.assertEqual(now["capacity"], rec["capacity"])
                             self.assertEqual(now["spent"], {
                                 k: v + settled.get((bid, k), 0)

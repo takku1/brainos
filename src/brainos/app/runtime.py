@@ -17,6 +17,17 @@ from ..kernel.store import Store
 __all__ = ["Runtime", "Scope"]
 
 
+def _recovery_owner(store):
+    """True when a recovery owner has claimed this Store's liabilities."""
+    db = store.db
+    has_cut = db.execute("SELECT 1 FROM sqlite_master WHERE type='table'"
+                         " AND name='recovery_cut'").fetchone()
+    if has_cut and db.execute("SELECT 1 FROM recovery_cut").fetchone():
+        return True
+    return bool(db.execute("SELECT 1 FROM records WHERE kind='continuation'"
+                           " LIMIT 1").fetchone())
+
+
 class Runtime:
     def __init__(self, path, *, clock=time.time,
                  operators=frozenset({"operator"}), principal="operator",
@@ -24,6 +35,16 @@ class Runtime:
         self.store = Store(path)
         self.authority = Authority(self.store, clock)
         self.budgets = Budgets(self.store, clock, operators)
+        try:
+            # Reservations left by a dead session (ADR 0021). One settler per
+            # liability: governed-job attempts stay with reconcile_job, and a
+            # Store claimed by undo-to-cut or a continuation profile is settled
+            # by that owner's recovery, which needs the unmoved ledger.
+            if not _recovery_owner(self.store):
+                self.budgets.reconcile_abandoned()
+        except BaseException:
+            self.store.close()
+            raise
         self.principal = principal
         self.clock = clock
         if resume_budget_id is not None:

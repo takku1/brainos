@@ -1058,7 +1058,7 @@ def run_arm(arm, train_seeds=(11, 12, 13), tmpdir=None, capacity=2000000):
                 snap = net.snapshot()
                 before = net.evaluate(probe)["mse"]
                 cost = {"flops": 6 * len(train) * net.n_params()}
-                hold = bud.hold(bid, "operator", cost)
+                hold = bud.hold(bid, "operator", cost, started=True)
                 try:
                     net.train(train, 6, 0.05)
                 finally:

@@ -43,8 +43,11 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
    [140](current/140-governed-semantic-proposals.md)). A bounded executable loop
    now acquires, qualifies and transfers a retained rule ensemble, with structural
    and real local-semantic engineering pilots ([143](current/143-relational-capability-acquisition.md)).
-   Strong comparative controls, complete recovery and fresh-world qualification
-   remain open; neither pilot demonstrates a semantic advantage.
+   Strong comparative controls, driver interruption qualification and
+   fresh-world qualification remain open; neither pilot demonstrates a
+   semantic advantage. The shared hold recovery the driver builds on landed
+   as ADR 0021 S1: plain Runtime open now settles abandoned reservations from
+   durable session/phase evidence (one settler, idempotent, drills 0 failed).
 3. **H2/H4 into existing owners.** Learned consultation (transferable
    relational knowledge, interaction evidence) and calibrated contextual
    recall through Activities, Exchange and developmental memory, not fixture

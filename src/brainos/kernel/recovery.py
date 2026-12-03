@@ -232,25 +232,17 @@ class RecoveryLog:
 
     def _settle_holdings(self, budgets, before):
         """A reservation opened after the cut and still HELD belongs to
-        lost work: settle its full remainder as spent, once."""
-        settled = []
-        for (kind, key), prior in sorted(before.items()):
-            if kind != "holding" or (prior or {}).get("state") == "HELD":
-                continue
-            try:
-                holding = self.store.get("holding", key)
-            except Refused:
-                continue    # reclaimed after a terminal state: nothing held
-            if holding.get("state") != "HELD":
-                continue
-            remaining = {k: v for k, v in holding["remaining"].items() if v}
-            if remaining:
-                budgets.charge(key, remaining)
-            else:
-                budgets.release(key)
-            settled.append({"holding": key, "budget": holding["budget"],
-                            "charged": remaining})
-        return settled
+        lost work. Settled by the one kernel reconciler (ADR 0021), with the
+        current session included because the cut owner declares it lost:
+        started work is spent, never-started reservations are released,
+        each exactly once. Holds Runtime open already settled are terminal
+        and skipped."""
+        lost = [key for (kind, key), prior in sorted(before.items())
+                if kind == "holding" and (prior or {}).get("state") != "HELD"]
+        return [{"holding": s["holding"], "budget": s["budget"],
+                 "charged": s["charged"], "released": s["released"],
+                 "evidence": s["evidence"]}
+                for s in budgets.reconcile_abandoned(lost, include_current=True)]
 
     def _settle_budgets(self, budgets, before):
         """Money forward, metadata back: a budget that existed at the cut

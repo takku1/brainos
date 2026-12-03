@@ -145,14 +145,16 @@ No package adds a scheduler, controller, state registry or resource economy.
 What consolidation should reduce, reported in STATUS at each committed
 checkpoint. Lint counts and module counts are not among them.
 
-| Metric | At `122fbb9` | Source |
-| --- | --- | --- |
-| Competing execution paths | 5 | Known structural drift table |
-| Duplicate state representations (competence) | 1 (Forest weights vs companion descriptors) | R3 |
-| Temporary adapters with open retirement conditions | 5 (doc 110 adapter table, excluding legacy controls) | doc 110 |
-| Disconnected mechanisms (integration candidates) | 11 src + 7 demo | `inventory.toml` |
-| Independent developmental decision paths | 4 (Regulator, DevelopmentLoop, Proposal selector, legacy DevOps arm) | R6 |
-| Unresolved cross-owner lifecycle boundaries | A01, A02 open | doc 111 M2 |
+| Metric | At `122fbb9` | After S1 | Source |
+| --- | --- | --- | --- |
+| Competing execution paths | 5 | 5 | Known structural drift table |
+| Admission mechanisms outside the kernel contracts | 1 (`Scheduler._step` by hand) | 0 | ADR 0021 S1 |
+| Abandoned-hold recovery rules | 2 (undo-to-cut only; plain Runtime none) | 1 (`Budgets.reconcile_abandoned`) | ADR 0021 S1 |
+| Duplicate state representations (competence) | 1 (Forest weights vs companion descriptors) | 1 (Forest weights vs companion descriptors) | R3 |
+| Temporary adapters with open retirement conditions | 5 (doc 110 adapter table, excluding legacy controls) | 5 (doc 110 adapter table, excluding legacy controls) | doc 110 |
+| Disconnected mechanisms (integration candidates) | 11 src + 7 demo | 11 src + 7 demo | `inventory.toml` |
+| Independent developmental decision paths | 4 (Regulator, DevelopmentLoop, Proposal selector, legacy DevOps arm) | 4 (Regulator, DevelopmentLoop, Proposal selector, legacy DevOps arm) | R6 |
+| Unresolved cross-owner lifecycle boundaries | A01, A02 open | A01, A02 open | doc 111 M2 |
 
 ## Enforced checks
 

@@ -128,7 +128,7 @@ def _population_effect(store, budgets, authority, principal, budget_id, *,
         # The transaction rolled back its hold and settlement together.
         # Reconcile attempted cost in the unchanged original budget.
         if attempted and cap:
-            hold = budgets.hold(budget_id, principal, {"flops": cap})
+            hold = budgets.hold(budget_id, principal, {"flops": cap}, started=True)
             try:
                 budgets.charge(hold, {"flops": cap})
             finally:

@@ -14,9 +14,14 @@ import threading
 from functools import wraps
 
 from ..kernel.contracts import Refused  # noqa: F401  (re-exported for callers)
+from ..kernel.development import spending
 from .valuation import ThompsonSunlight
 
 __all__ = ["Scheduler"]
+
+
+def _unjournaled():
+    """Ticks journal ``cell-ticked`` themselves; no separate spent event."""
 
 
 def _activity_boundary(method):
@@ -229,21 +234,20 @@ class Scheduler:
                                      late=max(0.0, now - orig_due))
                     continue
             before_tick = cell.checkpoint()
-            try:
+            if hold is None:
                 emitted = cell.run(now)
-            finally:
-                if hold is not None:
-                    # Spend what running cost; holding model keeps it simple.
-                    try:
-                        self.budgets.charge(hold, cost_per_tick)
-                    except BaseException:
+            else:
+                # Kernel settlement contract (ADR 0021): started before the
+                # tick runs; a failed tick still pays its cost.
+                try:
+                    with spending(self.budgets, hold, cost_per_tick,
+                                  _unjournaled, fail_cost=cost_per_tick):
+                        emitted = cell.run(now)
+                except BaseException:
+                    # An unpaid tick (refused charge) leaves no state behind.
+                    if self.store.get("holding", hold)["state"] != "SPENT":
                         cell.restore(before_tick)
-                        raise
-                    finally:
-                        try:
-                            self.budgets.release(hold)
-                        except Refused:
-                            pass
+                    raise
             for msg in emitted:
                 self._route(msg, now)
             if self.medium is not None:

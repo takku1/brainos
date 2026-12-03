@@ -70,7 +70,8 @@ def train_wave(forest, ids, train, probe):
             before = _loss(net, probe, probe_contrib)
             cost = {"flops": f.epochs * len(train) * net.n_params()}
             try:
-                hold = f.budgets.hold(f.budget_id, f.principal, cost)
+                # Started at admission: compute is submitted before settlement.
+                hold = f.budgets.hold(f.budget_id, f.principal, cost, started=True)
             except Refused:
                 f._journal("slot-skipped-budget", net=nid)
                 continue
