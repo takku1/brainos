@@ -21,9 +21,22 @@ def uid():
     return uuid4().hex
 
 
+def finite_number(value):
+    """True for a finite real int or float; bool is never a number here.
+
+    An int too large for a float is not finite (math.isfinite would raise
+    OverflowError on it), so callers refuse it like any other bad value.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def positive_time(value):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) \
-            or not math.isfinite(value) or value <= 0:
+    if not finite_number(value) or value <= 0:
         raise Refused("time bound must be finite and positive")
     return value
 

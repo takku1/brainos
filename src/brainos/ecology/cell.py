@@ -8,9 +8,8 @@ protocol, never the internals (tiny net, controller, or algorithm).
 """
 from collections import deque
 from copy import deepcopy
-import math
 
-from ..kernel.contracts import Refused
+from ..kernel.contracts import Refused, finite_number
 
 __all__ = ["Cell"]
 
@@ -59,12 +58,7 @@ class Cell:
 
     @staticmethod
     def _validate_clock(period, inbox_max):
-        try:
-            valid = (isinstance(period, (int, float)) and not isinstance(period, bool)
-                     and math.isfinite(period) and period > 0)
-        except OverflowError:
-            valid = False
-        if not valid:
+        if not (finite_number(period) and period > 0):
             raise Refused("native period must be finite and positive")
         if type(inbox_max) is not int or inbox_max < 0:
             raise Refused("inbox capacity must be a nonnegative integer")

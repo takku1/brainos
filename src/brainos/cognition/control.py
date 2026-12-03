@@ -6,7 +6,8 @@ invalidates immediately rather than waiting for that deadline.
 """
 import copy
 import json
-import math
+
+from ..kernel.contracts import finite_number
 
 
 class CycleGate:
@@ -64,8 +65,7 @@ class EvidenceTrial:
             identity = json.dumps(evidence_id, sort_keys=True, allow_nan=False)
             for participant in self.participants:
                 value = (evidence or {}).get(participant)
-                if isinstance(value, bool) or not isinstance(value, (int, float)) \
-                        or not math.isfinite(value):
+                if not finite_number(value):
                     continue
                 if identity not in self.seen[participant] \
                         and len(self.samples[participant]) < self.required:
