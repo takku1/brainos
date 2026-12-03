@@ -167,7 +167,7 @@ Next ordered step: implement S5 per ADR 0016, using captured configuration
 versions/activation epochs and existing governed jobs/Continuation. The
 [experiment draft](138-adaptive-instrumentation.md) is intentionally unfrozen:
 resolve fixed-arm reinvestment of switching savings and consistent selector
-pricing before evaluation. S6?S9 and full Semantic Contracts production owner,
+pricing before evaluation. S6-S9 and full Semantic Contracts production owner,
 Activities, authentication and learned-codec qualification remain unfinished.
 Do not mark the overall goal complete or promote the test registry. Separate
 shared-representation experiments being written by another worker were
@@ -244,7 +244,7 @@ Then implement typed relational hypothesis/competence learning, actual evidence
 challenge, retained artifacts and recipient qualification with the same strong
 controls. Do not execute natural-language/Python/SQL rules from model replies.
 Freeze the S6 protocol before comparative data; the provider pilot is not that
-experiment. S6?S9 and whole Semantic Contracts production qualification remain
+experiment. S6-S9 and whole Semantic Contracts production qualification remain
 open. The local server is loopback-only, cloud-disabled and intentionally left
 available as requested; no running Observatory data was touched.
 
@@ -279,4 +279,4 @@ learning and the strong matched controls under the pinned local model, using
 actual SQLite evidence and independently verified retained/recipient skills.
 The pilot's false non-null hypothesis is a concrete verification counterexample;
 well-formed model text must not become authority or executable code. The full
-ordered S6?S9 and Semantic Contracts integration objective remains active.
+ordered S6-S9 and Semantic Contracts integration objective remains active.

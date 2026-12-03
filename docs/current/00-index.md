@@ -1,14 +1,14 @@
 # BrainOS Documentation Index
 
 Reconciled to main `c548931`, 2026-12-03. This index inventories each current
-Markdown file exactly once. Current state is in docs/STATUS.md (one level
-above this directory); implementation status is reconciled in document 129,
+Markdown file exactly once. The normative target is docs/ARCHITECTURE.md and
+current state is in docs/STATUS.md (one level above this directory); implementation status is reconciled in document 129,
 and the active correctness/integration task board is document 128.
 
-Start with 01 for implemented architecture, 109?114 for the accepted working
+Start with 01 for implemented architecture, 109-114 for the accepted working
 direction and gates, and 122 for proposed mathematics. Documents 123/124/126
 record work now merged into main; merged does not mean live or qualified.
-Document 127 remains the staged plan; S0?S5 have bounded engineering evidence
+Document 127 remains the staged plan; S0-S5 have bounded engineering evidence
 under 128 and S6 onward remains gated.
 
 ## Numbering and evidence rules

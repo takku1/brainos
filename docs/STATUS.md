@@ -1,18 +1,26 @@
 # BrainOS — Status
 
-Single source of truth for current project state. Start with
+Single source of truth for current project state, reported against the
+[architecture contract](ARCHITECTURE.md) (target, settled decisions, work
+packages R1-R8). Start with
 [current/00-index.md](current/00-index.md). The previous status (reconciled
 at `ed62f6d`) is in [the v2 archive](archive/2026-12-03-status-v2/STATUS.md);
 its per-document notes remain valid for their scope.
 
 ## Current Phase
 
-**Integration.** `main` at `c548931` (2026-12-03) contains the governed
-runtime, the neural ecology, the semantic/governance work (docs 128-140,
-ADRs 0013-0017) and the collective-intelligence research (docs 136-138).
-Latest working-tree regression: 1,034 tests OK; 24/24 isolated recovery drills;
+**Integration and consolidation.** `main` at `122fbb9` (2026-12-03) contains
+the governed runtime, the neural ecology, the semantic/governance work (docs
+128-140, ADRs 0013-0017), the collective-intelligence research (docs 136-138)
+and the Gate 1 opt-in concurrent profile (doc 142, ADRs 0018-0020).
+Regression recorded in doc 142: 1,034 tests OK; 24/24 isolated recovery drills;
 120-cycle parity digest `d563c22e8301725a` (scope and concurrent-session caveat
-in [142](current/142-concurrent-staged-activities.md)).
+in [142](current/142-concurrent-staged-activities.md)). BrainOS 3 is a
+consolidation milestone: work packages R1-R8 in the
+[contract](ARCHITECTURE.md) converge the implementation; no new research
+direction opens before they finish. R1 (architecture baseline and drift
+checks) is done; next is R2/R3/R7 as one engineering foundation (execution,
+competence ownership, recoverable transitions), then R4, R5, R6, R8.
 Many mechanisms exist and are tested; they do not yet run as one
 developmental loop in the live organism. The bottleneck is integration,
 causal qualification and cumulative performance, not new mechanisms.
@@ -51,7 +59,7 @@ Three separate milestones per gate; passing one never implies the next.
 
 | Gate | Mechanism implemented | Integration correct | Scientifically qualified |
 | --- | --- | --- | --- |
-| 1 Concurrency | Yes, opt-in profile (doc 142; working tree, not yet committed) | Engineering checks pass in the working tree; clean committed baseline pending | n/a (correctness gate) |
+| 1 Concurrency | Yes, opt-in profile (doc 142, committed `122fbb9`) | Engineering checks pass; not yet active on the Observatory path (`framework.py:61` opens Activities without it) | n/a (correctness gate) |
 | 2 Acquisition | Substrate, proposer, pilot | No | No |
 | 3 Organization | Yes, audited (`0f330e8`) | No: hooks wait for Gate 1 | No: needs Gate 2 competence and recall on/off at matched cost |
 | 4 Lifetime | No | No | No |
@@ -75,9 +83,12 @@ Three separate milestones per gate; passing one never implies the next.
 
 ## Load-Bearing Map
 
-Import reachability from the live entry `demo/observatory_server.py`
-(2026-12-03, `accf429`): 51 of 75 `src/brainos` modules are live. The
-24 others are not dead; each has fixture, test or runner users:
+Computed, not hand-counted: `py tools/architecture.py reach` (AST import
+reachability from `demo/observatory_server.py`). At `122fbb9`: 51 of 75
+`src/brainos` modules are live. Every module's class (active core,
+integration candidate, experimental control, rejected, ...) is in
+[inventory.toml](inventory.toml) and enforced by `tests/test_architecture.py`.
+The 24 non-live modules are not dead; each has fixture, test or runner users:
 
 - **Frozen evidence runners** (`experiments/*`, 10 modules): kept unchanged for
   reproducibility of docs 05-56.
@@ -129,6 +140,9 @@ results and integration qualify them.
 
 ## Last Updated
 
-2026-12-03 — Gate 3 pre-integration checkpoint accepted (`0f330e8`,
-`49777fb`); docs reconciled (module map complete, broken paths fixed);
-Gate 1 implemented opt-in (doc 142) and awaiting commit by the parallel session.
+2026-12-03 — Reconciled to `122fbb9` (Gate 1 committed). Added the
+[architecture contract](ARCHITECTURE.md), the module classification
+([inventory.toml](inventory.toml)), computed reachability
+(`tools/architecture.py`), architecture fitness tests and hash-frozen evidence
+code (`experiments/FROZEN.sha256`); pinned a correctness-focused ruff rule set
+in `pyproject.toml`.

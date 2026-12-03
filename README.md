@@ -24,8 +24,10 @@ architectural approach — one package (`src/brainos`) holding the
 trusted kernel and the ecology — not the definition of the whole
 research program.
 
-Start with the [current architecture](docs/current/01-architecture.md)
-and [STATUS](docs/STATUS.md). The
+Start with the [architecture contract](docs/ARCHITECTURE.md) (the BrainOS 3
+target, settled decisions and work packages) and [STATUS](docs/STATUS.md)
+(progress against it). The [current architecture](docs/current/01-architecture.md)
+describes what runs today. The
 [BrainOS 3 architectural study](docs/current/107-brainos3-architectural-audit.md)
 contains the accepted working direction, ownership map, migration plan and
 lifetime benchmark. [Incremental execution](docs/current/121-migration-phase-execution.md)
@@ -37,7 +39,7 @@ historical evidence; superseded architecture inputs are in the archive.
 ## Where the project stands
 
 The governed runtime and the neural ecology are implemented and tested
-(980 tests). Many cognitive mechanisms exist as opt-in modules or
+(current counts in STATUS). Many cognitive mechanisms exist as opt-in modules or
 research fixtures with frozen, fresh-seed results; they do not yet run as
 one developmental loop in the live organism. The current priorities are
 integration gates, in order: concurrent activity execution, the S6
@@ -49,7 +51,9 @@ Intent-0, Goal-0) are in the [results catalog](docs/current/41-results-catalog.m
 ## Layout
 
 ```text
-docs/STATUS.md              single source of truth
+docs/STATUS.md              single source of truth for progress
+docs/ARCHITECTURE.md        normative BrainOS 3 contract
+docs/inventory.toml         class of every module (enforced by tests)
 docs/current/               active docs (see 00-index.md)
 docs/adr/                   accepted architecture decisions
 docs/specs/                 owner design specifications (HTML)
@@ -62,8 +66,8 @@ src/brainos/                one package (see 40-module-map.md):
   app/                        composition root (Runtime)
   experiments/                batch evidence runners (not live paths)
 demo/                       observatory, cyber ecosystem, research fixtures (see 42, 61)
-experiments/                frozen preregistration and provider pins
-tools/                      recovery drill, parity and probe scripts
+experiments/                frozen preregistration, provider pins, FROZEN.sha256
+tools/                      recovery drill, parity, probes, architecture facts
 results/                    evidence artifacts, gitignored (see 41-results-catalog.md)
 tests/                      kernel, ecology, cognition, semantic contracts, demo checks
 ```
@@ -76,6 +80,8 @@ imported. Model payloads are external assets, never tracked.
 ```powershell
 py -m pip install -e ".[test]" --no-build-isolation
 py -m unittest discover -s tests -v
+py -m unittest tests.test_architecture   # boundaries, inventory, frozen evidence
+py tools/architecture.py reach           # live module reachability
 py demo/observatory_server.py   # live observatory (see doc 42)
 ```
 

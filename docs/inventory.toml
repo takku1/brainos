@@ -1,0 +1,189 @@
+# Mechanism classification for every source module (docs/ARCHITECTURE.md § Classification).
+#
+# Checked by tests/test_architecture.py: every brainos and demo module must
+# appear here exactly once with a known class, and no stale entry may remain.
+# Live reachability is computed, never typed: `py tools/architecture.py reach`.
+#
+# Classes
+#   active-core            required by the selected architecture
+#   optional-capability    qualified; available when useful, default off
+#   integration-candidate  implemented, awaiting integration and qualification (gates 1-4)
+#   experimental-control   frozen runner, fixture or legacy arm kept for comparison
+#   rejected               historical evidence for a closed direction; never on the active path
+#   compatibility          superseded path kept for migration or reproduction
+#   environment            demo world, independent evaluator or read-only observatory (demo only)
+
+[src]
+"brainos" = "active-core"                      # also carries flat-name aliasing (compatibility)
+"brainos.app" = "active-core"
+"brainos.app.runtime" = "active-core"
+"brainos.app.continuation" = "integration-candidate"
+"brainos.capabilities" = "active-core"
+"brainos.capabilities.primitives" = "active-core"
+"brainos.capabilities.skills" = "active-core"
+"brainos.capabilities.instruments" = "optional-capability"   # S5 positive controlled result, default off
+"brainos.capabilities.semantic" = "integration-candidate"     # S6 proposer, doc 140
+"brainos.capabilities.ollama" = "integration-candidate"       # loopback transport for semantic
+"brainos.cognition" = "active-core"
+"brainos.cognition.acquisition" = "active-core"
+"brainos.cognition.activities" = "active-core"
+"brainos.cognition.concepts" = "active-core"
+"brainos.cognition.control" = "active-core"
+"brainos.cognition.development" = "active-core"
+"brainos.cognition.devmemory" = "active-core"
+"brainos.cognition.epistemic" = "active-core"
+"brainos.cognition.regulation" = "active-core"
+"brainos.cognition.reliability" = "active-core"
+"brainos.cognition.directory" = "integration-candidate"       # Gate 3, doc 141
+"brainos.cognition.inquiry" = "integration-candidate"         # S1, doc 132
+"brainos.cognition.modelset" = "integration-candidate"        # S3, ADR 0013
+"brainos.cognition.viability" = "integration-candidate"       # S2, doc 133
+"brainos.cognition.goal0_seq" = "experimental-control"        # Goal-0 evidence; live-reachable only for readouts
+"brainos.ecology" = "active-core"
+"brainos.ecology.admission" = "active-core"
+"brainos.ecology.cell" = "active-core"
+"brainos.ecology.edges" = "active-core"
+"brainos.ecology.exchange" = "active-core"
+"brainos.ecology.forest" = "active-core"
+"brainos.ecology.forest_development" = "active-core"
+"brainos.ecology.gating" = "active-core"
+"brainos.ecology.interoception" = "active-core"
+"brainos.ecology.lifecycle" = "active-core"
+"brainos.ecology.medium" = "active-core"
+"brainos.ecology.nets" = "active-core"
+"brainos.ecology.operational" = "active-core"
+"brainos.ecology.organization" = "active-core"
+"brainos.ecology.population_state" = "active-core"
+"brainos.ecology.responsibility" = "active-core"
+"brainos.ecology.scheduler" = "active-core"
+"brainos.ecology.seasons" = "active-core"
+"brainos.ecology.structure" = "active-core"
+"brainos.ecology.topology" = "active-core"
+"brainos.ecology.training_wave" = "active-core"
+"brainos.ecology.valuation" = "active-core"
+"brainos.ecology.complement" = "experimental-control"         # 1B-R measurement apparatus
+"brainos.ecology.controls" = "experimental-control"           # 1B-C control environments
+"brainos.ecology.competence_adapter" = "integration-candidate" # R3, docs 126/131
+"brainos.ecology.latent" = "integration-candidate"            # Plato's Key; off until K2/K4 evidence
+"brainos.ecology.inheritance" = "experimental-control"        # docs 84/85 fixture helper
+"brainos.experiments" = "experimental-control"
+"brainos.experiments.exp1a" = "experimental-control"
+"brainos.experiments.exp1b" = "experimental-control"
+"brainos.experiments.exp1bc" = "experimental-control"
+"brainos.experiments.exp1br" = "experimental-control"
+"brainos.experiments.exp1e" = "experimental-control"
+"brainos.experiments.exp1f" = "experimental-control"
+"brainos.experiments.exp_goal0" = "experimental-control"
+"brainos.experiments.exp_goal0_science" = "experimental-control"
+"brainos.experiments.exp_goal0_seq" = "experimental-control"
+"brainos.experiments.goal0" = "experimental-control"
+"brainos.kernel" = "active-core"
+"brainos.kernel.authority" = "active-core"
+"brainos.kernel.contracts" = "active-core"
+"brainos.kernel.development" = "active-core"
+"brainos.kernel.evidence" = "active-core"
+"brainos.kernel.governance" = "active-core"
+"brainos.kernel.proposals" = "active-core"
+"brainos.kernel.recovery" = "active-core"
+"brainos.kernel.resources" = "active-core"
+"brainos.kernel.store" = "active-core"
+"brainos.kernel.artifacts" = "integration-candidate"          # common artifact reference (doc 109)
+"brainos.kernel.purposes" = "integration-candidate"           # ADR 0015
+
+[demo]
+# Observatory, worlds and evaluators
+"observatory_server" = "environment"
+"observatory" = "environment"
+"observatory._shared" = "environment"
+"observatory.console" = "environment"
+"observatory.contexts" = "environment"
+"observatory.development" = "environment"     # composes src ForestDevelopment (default development)
+"observatory.framework" = "environment"       # R8: extract demonstrated reusable orchestration only
+"observatory.http_api" = "environment"
+"observatory.intent" = "environment"
+"observatory.journal_tally" = "environment"
+"observatory.measurement" = "environment"
+"observatory.monitor" = "environment"
+"observatory.persistence" = "environment"     # old checkpoint format stays as an import path (R7)
+"observatory.readouts" = "environment"
+"observatory.recovery" = "environment"
+"observatory.responsibility" = "environment"
+"observatory.runtime_bridge" = "environment"  # companion-cell adapter; retire under R3
+"observatory.science_registry" = "environment"
+"observatory.self_regulation" = "environment"
+"observatory.spend" = "environment"
+"observatory.treasury" = "environment"
+"observatory.viewers" = "environment"
+"observatory.discovery" = "integration-candidate"  # Estate research sidecar (R4)
+"observatory.devops" = "experimental-control"      # legacy development arm
+"_provenance" = "environment"
+"cyber" = "environment"
+"cyber_env" = "environment"
+"cyber1_env" = "environment"
+"cyber_server" = "environment"
+"intent0_env" = "environment"
+"operational" = "environment"
+"population_cap" = "environment"
+"tasks" = "environment"
+"telemetry" = "environment"
+"visualizer" = "environment"
+"probe_budget" = "environment"
+"discovery" = "environment"
+"discovery.environment" = "environment"
+"discovery.gates" = "environment"
+"discovery.development" = "integration-candidate"
+"discovery.learner" = "integration-candidate"
+# Legacy development arm (development=legacy only)
+"creation" = "experimental-control"
+"division" = "experimental-control"
+"devops" = "experimental-control"
+# Gate 2 (S6) work in progress
+"relational_development" = "integration-candidate"
+"relational_inquiry" = "integration-candidate"
+"unfamiliar_estate" = "integration-candidate"
+"governed_ops" = "integration-candidate"
+# Frozen fixtures, pilots and runners
+"autonomous_fixture" = "experimental-control"
+"cognitive_slice" = "experimental-control"
+"communication_directory" = "experimental-control"
+"communication_slice" = "experimental-control"
+"composition_fixture" = "experimental-control"
+"coordinated_fixture" = "experimental-control"
+"coordination_ablation_fixture" = "experimental-control"
+"coordination_fixture" = "experimental-control"
+"critical_inheritance_fixture" = "experimental-control"
+"cumulative_fixture" = "experimental-control"
+"development_fixture" = "experimental-control"
+"development1_fixture" = "experimental-control"
+"development2_fixture" = "experimental-control"
+"differentiation_fixture" = "experimental-control"
+"discovery_competence" = "experimental-control"
+"economics_probe" = "experimental-control"
+"emergence_fixture" = "experimental-control"
+"epistemic_development" = "experimental-control"
+"epistemic_transfer" = "experimental-control"
+"fission_fixture" = "experimental-control"
+"instrumentation_fixture" = "experimental-control"
+"intent0" = "experimental-control"
+"intent01" = "experimental-control"
+"organizational_memory_fixture" = "experimental-control"
+"platos_key_fixture" = "experimental-control"
+"reliability_fixture" = "experimental-control"
+"research_fixture" = "experimental-control"
+"rev3_execution" = "experimental-control"
+"separability_fixture" = "experimental-control"
+# Closed directions (docs 136-138)
+"emergent_hub_fixture" = "rejected"            # consensus layer
+"harmonic_coupling_fixture" = "rejected"       # oscillation
+"temporal_coordination_fixture" = "rejected"   # H3
+"decentral_coordination_fixture" = "rejected"  # H3.1
+# Track G: isolated, not embedded (no validated benchmark)
+"spiral_bench" = "experimental-control"
+"spiral_bench.analyze" = "experimental-control"
+"spiral_bench.data" = "experimental-control"
+"spiral_bench.models" = "experimental-control"
+"spiral_bench.plans" = "experimental-control"
+"spiral_bench.probe" = "experimental-control"
+"spiral_bench.sweep" = "experimental-control"
+"spiral_bench.traces" = "experimental-control"
+"spiral_bench.train" = "experimental-control"
