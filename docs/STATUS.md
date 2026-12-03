@@ -55,6 +55,23 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
 | H1 collective computation; H2 transferable organization; H4 calibrated organizational memory | Supported in fixtures (fresh-seed confirmations) |
 | Consensus layer, phase-gated exchange, oscillatory scheduling (H3, H3.1) | Rejected; direction closed |
 
+## Load-Bearing Map
+
+Import reachability from the live entry `demo/observatory_server.py`
+(2026-12-03, `accf429`): 51 of 75 `src/brainos` modules are live. The
+24 others are not dead; each has fixture, test or runner users:
+
+- **Frozen evidence runners** (`experiments/*`, 13): kept unchanged for
+  reproducibility of docs 05-56.
+- **Opt-in mechanisms awaiting integration** (gates 1-3): `capabilities/`
+  instruments, semantic, ollama; `cognition/` inquiry, modelset, viability,
+  directory; `kernel/` purposes, artifacts; `ecology/` competence_adapter.
+- **Fixture-only ecology helpers:** `ecology/` inheritance, latent;
+  `app/continuation` (used by Organization and the opt-in paths).
+
+Integration means moving the second group onto the live path through its
+existing owner, one gate at a time; no module is deleted.
+
 ## Architecture Summary
 
 One package, `src/brainos`, holds the trusted Store, authority, conserved
