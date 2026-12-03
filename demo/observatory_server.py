@@ -98,6 +98,8 @@ from observatory.journal_tally import JournalTally  # noqa: E402
 from observatory.measurement import Measurement  # noqa: E402
 from observatory.spend import SpendMeter  # noqa: E402
 from observatory.viewers import Viewers  # noqa: E402
+from observatory.console import (CYBER_MODES, OperatorConsole,  # noqa: E402
+                                 check_workers)
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
@@ -127,6 +129,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.measurement = Measurement(self)  # held-probe readings, science
         self.spend = SpendMeter(self)       # metered burn per cycle and lifetime
         self.viewers = Viewers(self)        # live SSE viewers, cached view
+        self.console = OperatorConsole(self)  # operator commands, interventions
         self.nets_n = nets
         self.hidden = hidden
         self.capacity = capacity
@@ -140,12 +143,11 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # DevOps/Division/Creation controllers, kept as a comparison arm.
         self.development = development
         self.cyber_mode = cyber_mode or ("procedural" if development == "measured" else "fixture")
-        if self.cyber_mode not in ("procedural", "fixture"):
+        if self.cyber_mode not in CYBER_MODES:
             raise ValueError("unknown cyber mode")
         default_workers = 2 if env_name == "cyber" and development == "measured" else 1
         self.training_workers = default_workers if training_workers is None else training_workers
-        if type(self.training_workers) is not int or not 1 <= self.training_workers <= 32:
-            raise ValueError("training_workers must be an integer in 1..32")
+        check_workers(self.training_workers)
         self.env_name = env_name
         self.started_at = time.time()
         self._rt_clock = 1.0
@@ -387,7 +389,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                         except Refused as exc:
                             mv["why"] += " (refused: %s)" % exc
                 if mv:
-                    self._op("routing-" + mv["op"], regime=mv["regime"],
+                    self.console.op("routing-" + mv["op"], regime=mv["regime"],
                              to=",".join(mv["to"]), why=mv["why"][:160])
             # Development windows train mirror cells and copy accepted
             # weights back; that compute is charged as "development",
@@ -411,7 +413,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 op = self.devops.evaluate(f, comp, allow_growth=allow_growth,
                                           evidence_id=dict(f._regime_counts))
                 if op:
-                    self._op("devop-" + op["op"],
+                    self.console.op("devop-" + op["op"],
                              evidence=str(op.get("evidence"))[:200],
                              node=op.get("node", ""),
                              campaign=(op.get("proposal") or {}).get(
@@ -483,147 +485,43 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.viewers.invalidate()
         return core
 
-    def _op(self, kind, **fields):
-        with self.store.transaction():
-            self.store.event("operator-" + kind, cycle=self.forest.cycle,
-                             **fields)
-        self.manifest["interventions"].append(
-            {"cycle": self.forest.cycle, "op": kind, "fields": fields,
-             "t": time.time()})
-
     def control(self, op, args):
-        with self.lock:
-            result = None
-            if op == "pause":
-                self.running = False
-                self._op("pause")
-            elif op == "resume":
-                self.running = True
-                self._op("resume")
-            elif op == "step":
-                self._op("step")
-                return self.step_one()
-            elif op == "speed":
-                self.speed = max(0.1, min(20.0, float(args.get("v", 1))))
-                self._op("speed", v=self.speed)
-            elif op == "pin":
-                name = args.get("regime")
-                sched = self.forest.seasons.schedule()
-                if name is not None and name not in sched:
-                    raise ValueError("unknown regime for current environment")
-                self.pinned = name
-                self._op("pin", regime=name)
-            elif op == "topup":
-                flops = int(args.get("flops", 1_000_000))
-                if flops <= 0:
-                    raise ValueError("topup must be positive")
-                self.capacity += flops
-                self.reserve_cap += flops
-                avail, _ = self.treasury.fund(flops)
-                self._op("topup", flops=flops, reserve_before=avail)
-            elif op == "sunlight":
-                if "on" in args:
-                    self.sun_on = bool(args["on"])
-                if "income" in args:
-                    self.income = max(0, int(args["income"]))
-                if "cap" in args:
-                    self.reserve_cap = max(0, int(args["cap"]))
-                self._op("sunlight", on=self.sun_on, income=self.income,
-                         cap=self.reserve_cap)
-            elif op == "economics":
-                if "comm_share" in args:
-                    v = args["comm_share"]
-                    self.comm_share = (None if v is None
-                                       else min(1.0, max(0.0, float(v))))
-                    self.organ_reg.organism_comm_share = None
-                if "science_every" in args:
-                    self.measurement.science_every = max(1, int(args["science_every"]))
-                self._op("economics", comm_share=self.comm_share,
-                         science_every=self.measurement.science_every)
-            elif op == "auto_regulate":
-                self.auto_regulate = bool(args.get("on", True))
-                self.organ_reg.auto_regulate = self.auto_regulate
-                self._op("auto-regulate", on=self.auto_regulate)
-            elif op == "fresh":
-                seed = int(args.get("seed_start", self.seed_start + 1000))
-                _guard_seed(seed)
-                self.seed_start = seed
-                edge_mode = str(args.get("edge_mode", self.edge_mode))
-                if edge_mode not in EDGE_MODES:
-                    raise ValueError("unknown edge mode")
-                growth = bool(args.get("growth", self.growth))
-                env_name = str(args.get("env", self.env_name))
-                if env_name not in ENVIRONMENTS:
-                    raise ValueError("unknown environment")
-                cyber_mode = args.get("cyber_mode", (
-                    "procedural" if self.development == "measured" else "fixture"))
-                workers = args.get("training_workers", (
-                    2 if env_name == "cyber" and self.development == "measured" else 1))
-                if cyber_mode not in ("procedural", "fixture"):
-                    raise ValueError("unknown cyber mode")
-                if type(workers) is not int or not 1 <= workers <= 32:
-                    raise ValueError("training_workers must be an integer in 1..32")
-                self.cyber_mode, self.training_workers = cyber_mode, workers
-                self.edge_mode, self.growth = edge_mode, growth
-                n, h, cap = self.nets_n, self.hidden, self.capacity
-                self.store.close()
-                self._open_run(n, h, cap, seed, fresh_store=False,
-                               edge_mode=edge_mode, growth=growth,
-                               env_name=env_name)
-                if self.pinned not in self.forest.seasons.schedule():
-                    self.pinned = None
-                self.history = []
-                self.measurement.reset()
-                self.tally.reset()
-                self.spend.reset()
-                self.prev_snaps = {}
-                self.net_status = {}
-                self.fault = None
-                self.fail_streak = 0
-                self.manifest = {"init": self._init_record(),
-                                 "cycles": [], "interventions": []}
-                self._op("fresh", seed_start=seed, edge_mode=edge_mode,
-                         growth=growth, env=env_name)
-            elif op == "save":
-                name = str(args.get("name", "manual"))
-                self._save_checkpoint(name)
-                self._op("save", name=name)
-            elif op == "restore":
-                name = str(args.get("name", "manual"))
-                self._restore_checkpoint(name)
-                self._op("restore", name=name)
-            elif op == "reclaim":
-                counts = self.treasury.reclaim()
-                self._op("reclaim", **counts)
-            elif op == "replay":
-                depth = int(args.get("cycles", len(self.manifest["cycles"])))
-                self._replay(depth)
-                self._op("replay", cycles=depth)
-            elif op == "telemetry_clear":
-                self.monitor.telemetry.clear()
-                self._op("telemetry-clear")
-            elif op == "goal0_run":
-                # Governed Goal-0 sequential probe in a temp store;
-                # never touches the live DB or spent/sealed seeds.
-                # Async: results land in goal0_cache (~1 min).
-                started = self.monitor.start_goal0_probe()
-                self._op("goal0-run", started=started)
-            elif op == 'research_request':
-                ticket = self.framework.request(args.get('regime') or self._regime(), requester='operator')
-                self._op('research-request', key=ticket['key'], status=ticket['status'])
-                result = dict(status=ticket['status'], key=ticket['key'])
-            else:
-                raise ValueError("unknown op")
-            self.fail_streak = 0  # a human is driving; fault clears only
-            f = self.forest       # on a successful cycle, never by fiat
-            regime = self._regime(f)
-            snap = self._snapshot(regime, [], {})
-            snap["history"] = list(self.history)
-            snap["competence_history"] = list(self.measurement.competence_history)
-            self.viewers.broadcast({"type": "snapshot", "snapshot": snap})
-            if result is not None:
-                snap["control_result"] = result
-            return snap
+        """Apply one operator command (see OperatorConsole) and return
+        the operator snapshot after it."""
+        return self.console.control(op, args)
+
+    def operator_snapshot(self, competence_history=False):
+        """Operator view between cycles (polls, controls, a new viewer).
+        No cycle is stepped, so per-cell statuses are carried from the
+        last committed cycle."""
+        snap = self._snapshot(self._regime(self.forest), [], {})
+        snap["history"] = list(self.history)
+        if competence_history:
+            snap["competence_history"] = list(
+                self.measurement.competence_history)
+        return snap
+
+    def open_fresh_run(self, seed, env_name):
+        """Reopen the run on the same store under the current settings:
+        a new population, and every service forgets the previous run's
+        readings and records."""
+        n, h, cap = self.nets_n, self.hidden, self.capacity
+        self.store.close()
+        self._open_run(n, h, cap, seed, fresh_store=False,
+                       edge_mode=self.edge_mode, growth=self.growth,
+                       env_name=env_name)
+        if self.pinned not in self.forest.seasons.schedule():
+            self.pinned = None
+        self.history = []
+        self.measurement.reset()
+        self.tally.reset()
+        self.spend.reset()
+        self.prev_snaps = {}
+        self.net_status = {}
+        self.fault = None
+        self.fail_streak = 0
+        self.manifest = {"init": self._init_record(),
+                         "cycles": [], "interventions": []}
 
 
 ENGINE = None
@@ -852,7 +750,7 @@ def run_loop(engine, stop=None):
                         engine.control("pause", {})
                     finally:
                         try:
-                            engine._op("auto-pause",
+                            engine.console.op("auto-pause",
                                        reason=engine.fault["message"])
                         except Exception:
                             pass
