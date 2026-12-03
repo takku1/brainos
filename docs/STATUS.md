@@ -56,6 +56,7 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
 | S6 unfamiliar capability acquisition | Substrate and pilot only |
 | H1 collective computation; H2 transferable organization; H4 calibrated organizational memory | Supported in fixtures (fresh-seed confirmations) |
 | Consensus layer, phase-gated exchange, oscillatory scheduling (H3, H3.1) | Rejected; direction closed |
+| Spiral recurrent primitive (Track G, docs 88-89; `src/spiral`, torch) | Isolated, not embedded: phase-2 gate at chance for every core including Spiral; the benchmark itself is not yet validated (GRU fails fixed-hop gate) |
 
 ## Load-Bearing Map
 
@@ -101,6 +102,9 @@ results and integration qualify them.
 ## Deprecated / Legacy
 
 - Harmonic oscillation as an architectural mechanism (rejected, 136-138).
+- Embedding Spiral in `brainos`: declined 2026-12-03 for lack of any measured
+  advantage and the stdlib-only kernel rule; revisit only if a validated
+  benchmark shows a matched-parameter gain.
 - Old demo DevOps/division/creation policy: retained only as the legacy
   comparison arm.
 - Pass counts, timings and branch names in reports before `1830b9f` are
