@@ -422,7 +422,7 @@ Raw: `results/coordination-h2b/ablation-confirm.json`, `adapt-confirm.json`.
 Held-out accuracy (fixed in brackets): compose D 0.866 (0.866), xor_only D
 0.745 (0.799), null 0.889 (0.889), redundant 0.844 (0.861). Change-point
 mode raised 15 false invalidations per stable run. Not predicted: in
-xor_only the bridge also improved transfer (D - D0 held-out, see below),
+xor_only the bridge also improved transfer (D - D0 held-out +0.102 [0.039, 0.164]),
 which the engineering seeds did not resolve.
 
 **Conclusion for H2.** The advantage is transferable relational knowledge:
