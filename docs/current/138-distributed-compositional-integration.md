@@ -1,6 +1,8 @@
 # 138 Distributed compositional integration (protocol)
 
-Date: 2026-12-03. Status: **protocol, not yet run**. Follows
+Date: 2026-12-03. Status: **complete** (H1, H2, H2b, H4, H3, H3.1 run and
+confirmed on fresh seeds; oscillation direction closed). Results follow
+each protocol below; the final summary is at the end. Follows
 [136](136-emergent-shared-layer.md) and [137](137-harmonic-coupling.md)
 after an owner-supplied review of 129, 135, 136 and 137.
 
@@ -685,3 +687,8 @@ Carried to H5: routing, transfer, interaction evidence, calibrated recall;
 coordination by local deadline-aware scheduling. Open: faster regime
 detection, partial recall of similar regimes, placement in BrainOS
 developmental memory.
+
+Working name for the surviving line: **Adaptive Collective Cognitive
+Organization (ACCO)**. Harmonic research is its historical origin;
+oscillation is not an architectural dependency. Next step per STATUS:
+integrate H2/H4 into existing owners before H5.

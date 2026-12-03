@@ -17,7 +17,7 @@ from jsonschema import Draft202012Validator
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = ROOT / 'BrainOS_Semantic_Contracts_Rev9.html'
+SPEC = ROOT / 'docs' / 'specs' / 'BrainOS_Semantic_Contracts_Rev9.html'
 SAFE_INT = 9007199254740991
 
 

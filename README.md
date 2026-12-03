@@ -36,33 +36,36 @@ historical evidence; superseded architecture inputs are in the archive.
 
 ## Where the project stands
 
-Forest ecology, composition, and peer teaching are measured
-(mostly honest negatives; teaching conditionally positive).
-Intent-0/0.1 showed a simple monolith beating developmental
-machinery per flop, and all development firing alongside — not
-because of — intent. Goal-0 (endogenous goal formation, frozen
-protocol [doc 37](docs/current/37-goal-zero-protocol.md) as amended
-by docs 46/47) ran on fresh seeds: formation PASS, developmental
-success not passed ([doc 56](docs/current/56-evidence-goal0-science.md)).
-The cyber ecosystem is the first application track (docs 61–66). Details
-and verdicts: [STATUS](docs/STATUS.md) and the
-[results catalog](docs/current/41-results-catalog.md).
+The governed runtime and the neural ecology are implemented and tested
+(980 tests). Many cognitive mechanisms exist as opt-in modules or
+research fixtures with frozen, fresh-seed results; they do not yet run as
+one developmental loop in the live organism. The current priorities are
+integration gates, in order: concurrent activity execution, the S6
+competence acquisition loop, learned consultation and organizational
+memory inside existing owners, then one cumulative lifetime experiment.
+Details: [STATUS](docs/STATUS.md). Earlier findings (forest ecology,
+Intent-0, Goal-0) are in the [results catalog](docs/current/41-results-catalog.md).
 
 ## Layout
 
 ```text
 docs/STATUS.md              single source of truth
 docs/current/               active docs (see 00-index.md)
+docs/adr/                   accepted architecture decisions
+docs/specs/                 owner design specifications (HTML)
 docs/archive/               superseded docs (policy in 00-index.md)
 src/brainos/                one package (see 40-module-map.md):
-  kernel/                     trusted substrate: journal, permits, budgets
+  kernel/                     trusted substrate: journal, permits, budgets, governance
   ecology/                    cells, edges, scheduler, valuation, forest
-  cognition/                  governed Goal-0 loop (goal0_seq), research service (epistemic)
+  cognition/                  activities, inquiry, epistemic research, development
+  capabilities/               optional governed capabilities (instruments, semantic, local model)
   app/                        composition root (Runtime)
   experiments/                batch evidence runners (not live paths)
-demo/                       observatory, cyber ecosystem, fixtures (see 42, 61)
+demo/                       observatory, cyber ecosystem, research fixtures (see 42, 61)
+experiments/                frozen preregistration and provider pins
+tools/                      recovery drill, parity and probe scripts
 results/                    evidence artifacts, gitignored (see 41-results-catalog.md)
-tests/                      kernel, ecology, cognition, slices and demo checks
+tests/                      kernel, ecology, cognition, semantic contracts, demo checks
 ```
 
 `Z:\brainos-old` is the preserved 1.x reference archive and is not
@@ -76,6 +79,8 @@ py -m unittest discover -s tests -v
 py demo/observatory_server.py   # live observatory (see doc 42)
 ```
 
-Stdlib only. No torch, no network, no arbitrary-code execution in
-the kernel. Neural weight code lives behind the cell step-function
-boundary and stays optional.
+The core package is stdlib only, with no torch and no arbitrary-code
+execution in the kernel. Network access is limited to the optional local
+model capability (loopback Ollama, off by default). Research fixtures in
+`demo/` need numpy and scipy: `py -m pip install -e ".[research]"`.
+Neural weight code lives behind the cell step-function boundary.

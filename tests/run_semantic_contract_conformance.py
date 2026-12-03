@@ -25,7 +25,7 @@ def main():
         'tests.test_semantic_contract_audit', 'tests.test_purposes_evidence',
         'tests.test_modelset', 'tests.test_viability'])
     result = unittest.TextTestRunner(verbosity=1).run(suite)
-    files = ['BrainOS_Semantic_Contracts_Rev9.html', 'tests/semantic_contract_reference.py',
+    files = ['docs/specs/BrainOS_Semantic_Contracts_Rev9.html', 'tests/semantic_contract_reference.py',
              'tests/test_semantic_contracts.py', 'tests/test_modelset.py',
              'tests/test_viability.py', 'src/brainos/cognition/modelset.py',
              'src/brainos/cognition/viability.py', 'tests/run_semantic_contract_conformance.py',

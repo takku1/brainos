@@ -1,6 +1,6 @@
 # BrainOS Documentation Index
 
-Inspected main: ed62f6d, 2026-12-03. This index inventories each current
+Reconciled to main `c548931`, 2026-12-03. This index inventories each current
 Markdown file exactly once. Current state is in docs/STATUS.md (one level
 above this directory); implementation status is reconciled in document 129,
 and the active correctness/integration task board is document 128.
@@ -15,8 +15,8 @@ under 128 and S6 onward remains gated.
 
 Both 138 files, both 136 files, both 121 files and both 89 files are distinct reports with shared numerical
 prefixes. Use their full filenames/titles rather than an ambiguous number.
-No frozen evidence is renumbered. Document 125 is absent from this tree; this
-index does not invent the uncommitted scaffolding report.
+No frozen evidence is renumbered. Owner design specifications (HTML) are in
+docs/specs, listed in its README.
 
 Historical protocols, evidence, design studies, living references and archive
 navigation stubs coexist here. Their titles do not confer implementation or
@@ -153,6 +153,7 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [122-developmental-control-and-inquiry.md](122-developmental-control-and-inquiry.md) | Developmental control and inquiry: consolidated AEOD reference |
 | [123-engine-foundation-refactor.md](123-engine-foundation-refactor.md) | 123 Engine foundation refactor: state ownership, continuation and cost |
 | [124-arbitrary-interruption-recovery.md](124-arbitrary-interruption-recovery.md) | 124 Recovery from arbitrary interruption |
+| [125-scaffolding-audit.md](125-scaffolding-audit.md) | 125 Scaffolding audit (draft, merged from agent/scaffold) |
 | [126-discovery-to-competence.md](126-discovery-to-competence.md) | 126 Discovery to Forest competence: staged adapter and raw comparison |
 | [127-doc122-implementation-plan.md](127-doc122-implementation-plan.md) | 127 Implementation plan for doc 122 (developmental control and inquiry) |
 | [128-main-consolidation.md](128-main-consolidation.md) | 128 — Main consolidation and correctness (phase tracker) |
@@ -164,13 +165,11 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [134-bounded-error-model-sets.md](134-bounded-error-model-sets.md) | Exact bounded-error model tracking and S2 adapter (S3) |
 | [135-semantic-contract-conformance.md](135-semantic-contract-conformance.md) | Standalone Semantic Contracts conformance and remaining gates |
 | [136-authorized-purpose-and-evidence.md](136-authorized-purpose-and-evidence.md) | Authorized purpose versions, guarded jobs and observation timing (S4) |
-| [136-emergent-shared-layer.md](136-emergent-shared-layer.md) | Separate exploratory shared-representation hypothesis |
-| [137-harmonic-coupling.md](137-harmonic-coupling.md) | Separate exploratory harmonic-coupling hypothesis |
-| [138-distributed-compositional-integration.md](138-distributed-compositional-integration.md) | Separate distributed-composition experiment protocol |
+| [136-emergent-shared-layer.md](136-emergent-shared-layer.md) | Consensus shared layer as integrated state: rejected (harmonic line, start) |
+| [137-harmonic-coupling.md](137-harmonic-coupling.md) | Phase-gated coupling (C1-C3): only uniform exchange supported |
+| [138-distributed-compositional-integration.md](138-distributed-compositional-integration.md) | H1-H4, H3.1: collective computation, transferable organization and organizational memory supported; oscillation rejected and closed |
 | [138-adaptive-instrumentation.md](138-adaptive-instrumentation.md) | S5 governed instruments and matched-cost result, with null-case regression |
-
 | [139-unfamiliar-capability-development.md](139-unfamiliar-capability-development.md) | S6 requirements, actual SQLite substrate and resolved semantic runtime choice |
-
 | [140-governed-semantic-proposals.md](140-governed-semantic-proposals.md) | Optional governed proposal capability, verified local model pin and engineering pilot |
 
 ## Archive policy

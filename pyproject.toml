@@ -11,6 +11,8 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["hypothesis>=6.0,<7", "jsonschema>=4.23,<5", "rfc8785>=0.1.4,<1"]
+# Research fixtures in demo/ (docs 136-138).
+research = ["numpy", "scipy"]
 # Track G only (doc 88). CUDA build: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 spiral = ["torch", "torchvision", "numpy", "scipy", "sympy"]
 

@@ -1,6 +1,6 @@
 """Governed cell-to-cell exchange: the Communication Rev2 minimal slice.
 
-Root spec: BrainOS_Adaptive_Cognitive_Communication_Rev2.html (proposal,
+Spec: docs/specs/BrainOS_Adaptive_Cognitive_Communication_Rev2.html (proposal,
 not validated). Audit and design: docs/current/101; evidence: 102.
 
 Scope is the spec's Section 15 slice, gates G1-G3, on the existing
