@@ -405,3 +405,31 @@ code change after this commit. Seeds 5000-5019; 95% bootstrap over seeds.
   500 questions after a recurring assignment returns.
 Costs reported: routing operations, updates, exploration messages,
 retained state, counterfactual evaluations (0 for all H2b arms).
+
+## H2b confirmatory results (seeds 5000-5019, no changes after dd25ea3)
+
+Raw: `results/coordination-h2b/ablation-confirm.json`, `adapt-confirm.json`.
+
+| Prediction | Result | Verdict |
+| --- | --- | --- |
+| K1 transfer helps | B - A held-out compose +0.229 [0.220, 0.237], null +0.323 [0.316, 0.329] | confirmed |
+| K2 transfer explains null | D - B held-out null 0.000 [0, 0] | confirmed |
+| K3 synergy needs both | xor_only D0 - B +0.111 [0.066, 0.158]; C - A -0.002 [-0.009, 0.006] | confirmed |
+| K4 bridge buys speed | compose D - D0 regret -293 [-365, -215] at ~80x routing ops | confirmed |
+| K5 forgetting helps change | exp - none abrupt +0.029 [0.016, 0.042], drift +0.030 [0.022, 0.038]; stable -0.028 [-0.034, -0.021] | confirmed |
+| K6 no retention on recurrence | first 500 after return 0.66-0.69 for every mode vs fixed 0.87 | confirmed (predicted failure) |
+
+Held-out accuracy (fixed in brackets): compose D 0.866 (0.866), xor_only D
+0.745 (0.799), null 0.889 (0.889), redundant 0.844 (0.861). Change-point
+mode raised 15 false invalidations per stable run. Not predicted: in
+xor_only the bridge also improved transfer (D - D0 held-out, see below),
+which the engineering seeds did not resolve.
+
+**Conclusion for H2.** The advantage is transferable relational knowledge:
+what the population learns about which cell answers for which label. It
+explains the gain wherever single messages carry signal. Explicit coalition
+evidence adds independent value only under synergy, and only together with
+transfer. Discounting evidence trades about 0.03 stable accuracy for about
+0.03 faster adaptation. None of the forgetting schemes tested separates
+historical from current competence: returning to a previously learned
+assignment costs as much as a new one. That is the open H4 problem.
