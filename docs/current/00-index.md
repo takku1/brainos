@@ -63,6 +63,7 @@ findings, exact reproductions, the measured refactor and open gates.
 | [121](121-migration-phase-execution.md) | Recovery, compatibility, cognitive pilot and phase gates | Opt-in mechanics; raw superiority not demonstrated |
 | [123](123-engine-foundation-refactor.md) | Engine state ownership, continuation owners and cost | Engineering; parity-preserving |
 | [124](124-arbitrary-interruption-recovery.md) | Crash recovery: in-store cut plus undo-to-cut log | 57/57 crash drills pass; lost work bounded by cut interval |
+| [126](126-discovery-to-competence.md) | Discovery-to-competence adapter, preregistered vs raw | Beats raw on unseen keys, narrowly vs strongest; equal on known keys; off by default |
 | [127](127-doc122-implementation-plan.md) | Doc 122 implementation plan: slices S0-S9, conflicts, owner questions | Plan only; S0-S3 foundation-independent |
 
 The remaining track tables are the historical research catalog. They

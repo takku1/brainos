@@ -25,6 +25,16 @@ mentored fission) is the active framework: D0 passed, D1 partial
   restore from 33 s to 0.5 s. The parity fingerprint is unchanged.
   Crash recovery at any point now rewinds to the last in-store cut with
   spend kept ([124](current/124-arbitrary-interruption-recovery.md)).
+- **Discovery to Forest competence (on `refactor/engine`, not live).**
+  [126](current/126-discovery-to-competence.md): an opt-in staged adapter
+  (`ecology/competence_adapter.py`, off by default) feeds ConceptRefiner
+  distinctions into Forest training and routing under governance. In a
+  preregistered 10-seed comparison on unseen composite keys at matched
+  compute it beat every raw control, but only narrowly beat the strongest:
+  0.0325 vs 0.0416 MSE, d [-0.0154, -0.0029]. On known keys there was no
+  advantage, which matches doc 121. In an interaction-only world discovery
+  fails and the adapter is far worse than raw tabular learning on known
+  keys. Not wired live.
 - **Epistemic theory and AEOD mathematics consolidated.**
   [122](current/122-developmental-control-and-inquiry.md) combines causal
   identification and constrained control with instrumental and organizational
