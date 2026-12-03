@@ -157,7 +157,6 @@ class OrganismRegulator:
         act = health.get("activity") or {}
         comm = health.get("communication") or {}
         org = health.get("organization") or {}
-        churn = health.get("churn") or {}
 
         # 1. Disagreement diagnosis via core brainos.cognition.regulation
         if probe and len(f.nets) >= 2:
