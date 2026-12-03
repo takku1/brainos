@@ -124,7 +124,6 @@ class DivisionTest(unittest.TestCase):
             e.store.close()
 
     def test_no_evidence_no_division_and_checkpoint_keeps_children(self):
-        from division import DivisionController
         O = tmpwork()
         e = O.Engine(nets=1, capacity=8000000, env_name="cyber", development="legacy",
                      edge_mode="dynamic")

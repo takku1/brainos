@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from spiral.cell import SpiralCell, SpiralState, _safe_norm
+from spiral.cell import SpiralCell, _safe_norm
 
 D_IN = 32
 

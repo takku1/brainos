@@ -4,11 +4,10 @@ import unittest
 from pathlib import Path
 
 from brainos.kernel.authority import Authority
-from brainos.kernel.contracts import Refused
 from brainos.ecology.forest import Forest, run_arm
 from brainos.ecology.nets import TinyNet
 from brainos.kernel.resources import Budgets
-from brainos.ecology.seasons import Seasons, QUAL_SEEDS, MEASURE_SEEDS
+from brainos.ecology.seasons import Seasons, QUAL_SEEDS
 from brainos.kernel.store import Store
 
 

@@ -6,7 +6,7 @@ drawn samples, not from trained nets, so these are fast and exact.
 import math
 import unittest
 
-from brainos.ecology.controls import ENVS, Irrelevant, Product, mask_data
+from brainos.ecology.controls import ENVS, Irrelevant, Product
 from brainos.ecology.seasons import QUAL_SEEDS
 
 
@@ -114,7 +114,6 @@ class HarnessTest(unittest.TestCase):
         return f, store
 
     def test_injectable_seasons(self):
-        from brainos.ecology.seasons import Seasons
         f, store = self._forest()
         self.assertEqual(f.seasons.name, "product")
         f.run_cycle("main", 21)

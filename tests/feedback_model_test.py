@@ -1,7 +1,6 @@
 """Standalone test of the original and 'refined' recursive-adaptation models."""
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import brentq
 
 rng = np.random.default_rng(0)
 ok = lambda c: "PASS" if c else "FAIL"

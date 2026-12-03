@@ -193,7 +193,8 @@ def final():
 
 
 def _per_example(path):
-    import csv, gzip
+    import csv
+    import gzip
     with gzip.open(Path(path) / "per_example.csv.gz", "rt") as fh:
         return list(csv.DictReader(fh))
 

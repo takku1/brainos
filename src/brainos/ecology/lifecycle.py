@@ -109,7 +109,7 @@ class Lifecycle:
             try:
                 archived = self.store.get("archive", cell_id)
             except Exception:
-                raise Refused("no such archived cell")
+                raise Refused("no such archived cell") from None
         try:
             state = self.store.get("cell", cell_id).get("state")
         except Exception:
@@ -179,11 +179,11 @@ class Lifecycle:
             try:
                 self.store.get("archive", cell_id)
             except Exception:
-                raise Refused("retire only after dormancy")
+                raise Refused("retire only after dormancy") from None
             try:
                 rec = self.store.get("cell", cell_id)
             except Exception:
-                raise Refused("retire only after dormancy")
+                raise Refused("retire only after dormancy") from None
             if rec.get("state") != "dormant":
                 raise Refused("retire only a dormant cell")
             rec["state"] = "retired"

@@ -6,7 +6,6 @@ and after that change: uncaught inner failures roll everything
 back, budget conservation holds, the journal stays verifiable,
 effects never partially escape, and crash recovery works.
 """
-import os
 import subprocess
 import sys
 import tempfile

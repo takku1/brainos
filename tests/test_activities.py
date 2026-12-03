@@ -1,5 +1,4 @@
 """Rev3 Phase 0 independent state, governance, progress and replay contracts."""
-import json
 from pathlib import Path
 import tempfile
 import unittest

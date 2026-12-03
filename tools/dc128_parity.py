@@ -1,5 +1,9 @@
 """Run N cycles of a fresh isolated Observatory engine; emit a behaviour fingerprint."""
-import sys, json, hashlib, tempfile, time
+import sys
+import json
+import hashlib
+import tempfile
+import time
 from pathlib import Path
 root=Path(sys.argv[1]); n=int(sys.argv[2]); out=Path(sys.argv[3])
 sys.path[:0]=[str(root/'demo'), str(root/'src')]
@@ -8,7 +12,7 @@ w=Path(tempfile.mkdtemp(prefix='bos-par-'))
 OS.WORK=w; OS.DB_PATH=w/'live.db'; OS.CKPT_DIR=w/'ck'
 e=OS.Engine(nets=1, env_name='cyber', edge_mode='dynamic'); e.running=True
 per=[]; t0=time.perf_counter()
-for i in range(n):
+for _ in range(n):
     s=e.step_one()
     f=e.forest
     per.append({"cycle":f.cycle,"regime":s["regime"],

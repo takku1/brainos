@@ -202,7 +202,7 @@ class Exchange:
             try:
                 o = self.store.get("comm-observation", oid)
             except Refused:
-                raise Refused("unknown observation: %s" % oid)
+                raise Refused("unknown observation: %s" % oid) from None
             if o["observer"] != sender:
                 raise Refused("a cell may cite only its own observations;"
                               " forward the message that carried it")
@@ -211,7 +211,7 @@ class Exchange:
             try:
                 p = self.store.get("comm-message", pid)
             except Refused:
-                raise Refused("unknown parent message: %s" % pid)
+                raise Refused("unknown parent message: %s" % pid) from None
             sent = p["sender"] == sender
             got = (p["recipient"] == sender
                    and p["status"] in ("delivered", "responded"))

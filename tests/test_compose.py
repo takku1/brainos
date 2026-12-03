@@ -5,7 +5,6 @@ but the receiver-side combination is a learned J(x, m) instead of
 w*m. These tests validate the mechanism, not its scientific value:
 that belongs to the separately preregistered E3 experiment.
 """
-import math
 import unittest
 
 

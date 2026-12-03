@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from brainos.kernel.authority import Authority
-from brainos.cognition.goal0_seq import (CEILING, Accumulator, Env,
+from brainos.cognition.goal0_seq import (Accumulator, Env,
                                SequentialGoal0, fit_calibration,
                                load_calibration, write_calibration)
 from brainos.kernel.resources import Budgets

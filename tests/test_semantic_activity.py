@@ -12,7 +12,6 @@ from brainos.app.runtime import Runtime
 from brainos.capabilities.instruments import Instruments
 from brainos.capabilities.semantic import SemanticProposer
 from brainos.ecology.cell import Cell
-from brainos.kernel.contracts import Refused
 from demo.unfamiliar_estate import SQLiteEstate
 from tests.test_semantic_proposer import PIN,reply
 

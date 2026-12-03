@@ -2,7 +2,6 @@
 so the stdlib-only BrainOS suite is unaffected. Run: .venv/Scripts/python -m unittest tests.test_spiral_cell
 """
 import importlib.util
-import os
 import subprocess
 import sys
 import unittest

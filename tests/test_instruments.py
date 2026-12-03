@@ -1,5 +1,4 @@
 """S5 funding, captured configuration, concurrency and durable continuation."""
-from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess

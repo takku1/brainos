@@ -28,7 +28,7 @@ from brainos.kernel.resources import Budgets
 from brainos.kernel.store import Store
 
 import division as DIV
-from cyber_env import CyberSeasons, REGIMES
+from cyber_env import CyberSeasons
 
 SEEDS = tuple(range(500, 508))
 CYCLES = 40

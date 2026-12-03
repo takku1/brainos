@@ -1,7 +1,6 @@
 """S4 operator contracts, guarded jobs, evidence identity and continuation."""
 from copy import deepcopy
 import ast
-import json
 from pathlib import Path
 import sys
 import tempfile
@@ -16,7 +15,7 @@ from brainos.kernel.contracts import Refused
 from brainos.kernel.purposes import Purposes
 from brainos.kernel.proposals import Proposal, validate_proposal_v2
 from brainos.kernel.governance import governed_job
-from brainos.kernel.evidence import observation_metadata, normalize_observation, join_events
+from brainos.kernel.evidence import normalize_observation, join_events
 from brainos.ecology.exchange import Exchange
 from brainos.cognition.epistemic import KnowledgeBase
 

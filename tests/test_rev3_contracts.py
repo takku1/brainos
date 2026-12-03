@@ -15,7 +15,7 @@ from brainos.ecology.interoception import (band_error, filter_pressure,  # noqa:
 from brainos.kernel.authority import Authority  # noqa: E402
 from brainos.kernel.contracts import Refused  # noqa: E402
 from brainos.kernel.governance import governed  # noqa: E402
-from brainos.kernel.proposals import (Lifecycle, Proposal,  # noqa: E402
+from brainos.kernel.proposals import (Proposal,  # noqa: E402
                                       knapsack_reference)
 from brainos.kernel.resources import Budgets  # noqa: E402
 from brainos.kernel.store import Store  # noqa: E402

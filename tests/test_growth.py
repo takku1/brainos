@@ -13,7 +13,6 @@ from brainos.kernel.resources import Budgets
 from brainos.ecology.seasons import Seasons
 from brainos.kernel.store import Store
 
-from tests.test_1bc import mean
 
 
 def rig(**kw):

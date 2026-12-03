@@ -17,7 +17,7 @@ from brainos.capabilities.instruments import Instruments
 from brainos.capabilities.ollama import OllamaLocal
 from brainos.capabilities.semantic import (PROPOSAL_SCHEMA,RecordedSemanticProvider,
     SemanticProposer,strict_json,validate_proposals)
-from brainos.kernel.contracts import Refused,digest
+from brainos.kernel.contracts import Refused
 from brainos.kernel.governance import governed_job
 from brainos.kernel.purposes import Purposes
 from demo.unfamiliar_estate import SQLiteEstate

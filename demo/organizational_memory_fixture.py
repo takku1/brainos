@@ -46,7 +46,6 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coordination_ablation_fixture as ab  # noqa: E402
-import coordination_fixture as h2  # noqa: E402
 
 N = ab.N
 STORES = ("base", "pair", "rel", "lab", "relq", "labq", "cell", "gen")
