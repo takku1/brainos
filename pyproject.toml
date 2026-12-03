@@ -25,3 +25,23 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+# Frozen evidence code is never reformatted (experiments/FROZEN.sha256).
+extend-exclude = ["results", "src/brainos/experiments", "experiments"]
+
+[tool.ruff.lint]
+# Correctness-focused: pyflakes, syntax/runtime errors, bugbear.
+select = ["E4", "E7", "E9", "F", "B", "PLE"]
+# B905 zip(strict=) would change behaviour; B023 hits were reviewed as
+# immediately-invoked closures; one-line compound statements are house style.
+ignore = ["B905", "B008", "B023", "B028", "E701", "E702", "E731", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# Scripts put src/ and demo/ on sys.path before importing (demo/_provenance.py).
+"demo/**" = ["E402"]
+"tests/**" = ["E402"]
+"tools/**" = ["E402"]
+# Observatory Engine mixins share one namespace through observatory/_shared.py.
+"demo/observatory/**" = ["E402", "F403", "F405"]
+"demo/observatory/_shared.py" = ["F401"]  # re-export hub for the mixins
+# Goal-0 evidence code stays byte-stable.
+"src/brainos/cognition/goal0_seq.py" = ["B007", "F841"]
