@@ -1,0 +1,3 @@
+{"arm": "semantic", "family": "h-interacting", "seed": 3015721459, "representation": "G1", "status": "no-positive-value", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 18376081}
+{"arm": "semantic", "family": "h-interacting", "seed": 2430995224, "representation": "G1", "status": "no-positive-value", "probes": 13, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 24416093}
+{"arm": "semantic", "family": "h-interacting", "seed": 3251273255, "representation": "G1", "status": "no-positive-value", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 18376081}

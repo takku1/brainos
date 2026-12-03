@@ -1,0 +1,99 @@
+{"arm": "reader", "family": "h-conditional", "seed": 1823035970, "representation": "E", "decided": 96, "correct": 79, "errors": 17, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-conditional", "seed": 1823035970, "representation": "E", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 73, "errors": 23, "rules": 1, "flops": 27436099}
+{"arm": "adaptive", "family": "h-conditional", "seed": 1823035970, "representation": "E", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 73, "errors": 23, "rules": 1, "flops": 27436099}
+{"arm": "semantic", "family": "h-conditional", "seed": 1823035970, "representation": "E", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 73, "errors": 23, "rules": 1, "flops": 27436099}
+{"arm": "llm", "family": "h-conditional", "seed": 1823035970, "representation": "E", "decided": 96, "correct": 72, "errors": 24, "rules": 0, "flops": 96020, "tokens": 2111}
+{"arm": "cache", "family": "h-conditional", "seed": 1823035970, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 24, "flops": 96104}
+{"arm": "oracle", "family": "h-conditional", "seed": 1823035970, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-conditional", "seed": 2348304682, "representation": "E", "decided": 96, "correct": 70, "errors": 26, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-conditional", "seed": 2348304682, "representation": "E", "status": "unsupported-representation", "probes": 12, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24396087}
+{"arm": "retained", "family": "h-conditional", "seed": 2348304682, "representation": "E", "status": "unsupported-representation", "probes": 13, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27416093}
+{"arm": "adaptive", "family": "h-conditional", "seed": 2348304682, "representation": "E", "status": "unsupported-representation", "probes": 12, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24396087}
+{"arm": "semantic", "family": "h-conditional", "seed": 2348304682, "representation": "E", "status": "unsupported-representation", "probes": 12, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24457087, "tokens": 1135}
+{"arm": "llm", "family": "h-conditional", "seed": 2348304682, "representation": "E", "decided": 72, "correct": 53, "errors": 19, "rules": 0, "flops": 96020, "tokens": 3724}
+{"arm": "cache", "family": "h-conditional", "seed": 2348304682, "representation": "E", "decided": 4, "correct": 4, "errors": 0, "rules": 22, "flops": 96092}
+{"arm": "oracle", "family": "h-conditional", "seed": 2348304682, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-conditional", "seed": 3289479796, "representation": "E", "decided": 96, "correct": 79, "errors": 17, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-conditional", "seed": 3289479796, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24336069}
+{"arm": "adaptive", "family": "h-conditional", "seed": 3289479796, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24336069}
+{"arm": "semantic", "family": "h-conditional", "seed": 3289479796, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24397069, "tokens": 1295}
+{"arm": "llm", "family": "h-conditional", "seed": 3289479796, "representation": "E", "decided": 48, "correct": 42, "errors": 6, "rules": 0, "flops": 96020, "tokens": 4602}
+{"arm": "cache", "family": "h-conditional", "seed": 3289479796, "representation": "E", "decided": 5, "correct": 5, "errors": 0, "rules": 19, "flops": 96074}
+{"arm": "oracle", "family": "h-conditional", "seed": 3289479796, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "status": "no-positive-value", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 4, "flops": 15356075}
+{"arm": "adaptive", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "status": "no-positive-value", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 15356075}
+{"arm": "semantic", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "status": "no-positive-value", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 15356075}
+{"arm": "llm", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "decided": 91, "correct": 80, "errors": 11, "rules": 0, "flops": 96020, "tokens": 2820}
+{"arm": "cache", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "decided": 5, "correct": 5, "errors": 0, "rules": 20, "flops": 96080}
+{"arm": "oracle", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 21396087}
+{"arm": "retained", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "status": "no-positive-value", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 18376081}
+{"arm": "adaptive", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "status": "no-positive-value", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 3, "flops": 18376081}
+{"arm": "semantic", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "status": "no-positive-value", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 3, "flops": 18376081}
+{"arm": "llm", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "decided": 96, "correct": 89, "errors": 7, "rules": 0, "flops": 96020, "tokens": 2561}
+{"arm": "cache", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 22, "flops": 96092}
+{"arm": "oracle", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "status": "no-positive-value", "probes": 11, "decided": 95, "correct": 95, "errors": 0, "rules": 2, "flops": 18376081}
+{"arm": "retained", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 95, "correct": 95, "errors": 0, "rules": 3, "flops": 21396087}
+{"arm": "adaptive", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 95, "correct": 95, "errors": 0, "rules": 3, "flops": 21396087}
+{"arm": "semantic", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 95, "correct": 95, "errors": 0, "rules": 3, "flops": 21396087}
+{"arm": "llm", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "decided": 72, "correct": 49, "errors": 23, "rules": 0, "flops": 96020, "tokens": 2569}
+{"arm": "cache", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "decided": 1, "correct": 1, "errors": 0, "rules": 21, "flops": 96086}
+{"arm": "oracle", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "adaptive", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "semantic", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "llm", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "decided": 96, "correct": 86, "errors": 10, "rules": 0, "flops": 96020, "tokens": 2200}
+{"arm": "cache", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "decided": 4, "correct": 4, "errors": 0, "rules": 22, "flops": 96092}
+{"arm": "oracle", "family": "h-quota-undocumented", "seed": 3555587794, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "decided": 96, "correct": 86, "errors": 10, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 88, "correct": 79, "errors": 9, "rules": 4, "flops": 21396087}
+{"arm": "retained", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 88, "correct": 79, "errors": 9, "rules": 4, "flops": 21396087}
+{"arm": "adaptive", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 88, "correct": 79, "errors": 9, "rules": 4, "flops": 21396087}
+{"arm": "semantic", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 88, "correct": 79, "errors": 9, "rules": 4, "flops": 21396087}
+{"arm": "llm", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "decided": 96, "correct": 70, "errors": 26, "rules": 0, "flops": 96020, "tokens": 2158}
+{"arm": "cache", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "decided": 2, "correct": 2, "errors": 0, "rules": 22, "flops": 96092}
+{"arm": "oracle", "family": "h-quota-undocumented", "seed": 1904004451, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "retained", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "adaptive", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "semantic", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 21396087}
+{"arm": "llm", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "decided": 70, "correct": 55, "errors": 15, "rules": 0, "flops": 96020, "tokens": 3042}
+{"arm": "cache", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 22, "flops": 96092}
+{"arm": "oracle", "family": "h-quota-undocumented", "seed": 2496611705, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-registry", "seed": 2638993971, "representation": "E", "decided": 96, "correct": 40, "errors": 56, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-registry", "seed": 2638993971, "representation": "E", "status": "unsupported-representation", "probes": 10, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27356075}
+{"arm": "adaptive", "family": "h-registry", "seed": 2638993971, "representation": "E", "status": "unsupported-representation", "probes": 10, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27356075}
+Traceback (most recent call last):
+  File "Z:\brainos\tools\s6_qualification.py", line 347, in <module>
+    out = run(a.split, a.arms.split(","), a.seeds, a.families and a.families.split(","))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 304, in run
+    rec = run_one(arm, spec, seed, local, workdir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 214, in run_one
+    predictor, meta = ARM_FUNCS[arm](c, ctx)
+                      ^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 140, in arm_semantic
+    return _acquired(c, ctx, semantic=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 109, in _acquired
+    out = D.acquire(c, **kw)
+          ^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 299, in acquire
+    status, rounds, index = _inquire(c, trace, rounds, index, max_probes, cost, semantic, prefix,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 343, in _inquire
+    if not _reformulate(c, trace, '%ssemantic:%d' % (prefix, rounds)):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 377, in _reformulate
+    value = stage(c, 'reformulate', dict(semantic=attempt), key=key + ':reformulate')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 265, in stage
+    raise Refused('stage %s did not complete: %s' % (operation, job.get('reason')))
+brainos.kernel.contracts.Refused: stage reformulate did not complete: bounded explicit finite model setup required

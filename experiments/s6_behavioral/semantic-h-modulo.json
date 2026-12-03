@@ -1,0 +1,116 @@
+[
+ {
+  "arm": "semantic",
+  "family": "h-modulo",
+  "seed": 2146563142,
+  "representation": "E",
+  "status": "unsupported-representation",
+  "probes": 8,
+  "semantic_rounds": 1,
+  "hypotheses": 92,
+  "informed": 0,
+  "rules": 0,
+  "storage_bytes": 0,
+  "origins": {},
+  "cases": 96,
+  "decided": 0,
+  "correct": 0,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 18377063,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 8
+   },
+   "probes": 8,
+   "semantic": {
+    "calls": 1,
+    "prompt": 377,
+    "output": 252,
+    "duration_ns": 2968303100
+   },
+   "wall_s": 6.674,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "semantic",
+  "family": "h-modulo",
+  "seed": 2839075899,
+  "representation": "E",
+  "status": "unsupported-representation",
+  "probes": 7,
+  "semantic_rounds": 1,
+  "hypotheses": 92,
+  "informed": 0,
+  "rules": 0,
+  "storage_bytes": 0,
+  "origins": {},
+  "cases": 96,
+  "decided": 0,
+  "correct": 0,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 24357057,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 7
+   },
+   "probes": 7,
+   "semantic": {
+    "calls": 1,
+    "prompt": 371,
+    "output": 310,
+    "duration_ns": 3301347600
+   },
+   "wall_s": 8.155,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "semantic",
+  "family": "h-modulo",
+  "seed": 1132088685,
+  "representation": "E",
+  "status": "unsupported-representation",
+  "probes": 8,
+  "semantic_rounds": 1,
+  "hypotheses": 92,
+  "informed": 0,
+  "rules": 0,
+  "storage_bytes": 0,
+  "origins": {},
+  "cases": 96,
+  "decided": 0,
+  "correct": 0,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 27377063,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 8
+   },
+   "probes": 8,
+   "semantic": {
+    "calls": 1,
+    "prompt": 361,
+    "output": 661,
+    "duration_ns": 5341894500
+   },
+   "wall_s": 9.391,
+   "interrupted_attempts": 0
+  }
+ }
+]

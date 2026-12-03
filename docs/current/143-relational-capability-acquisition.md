@@ -208,3 +208,94 @@ been performed or justified by this prototype.
 Moving the maps into configuration is insufficient: qualification must show an
 unfamiliar observed entity or capability generating inquiry and retained useful
 behavior without a required match against the old attack-category strings.
+
+## Behavioural qualification (held-out, frozen protocol 144, 2026-12-03)
+
+Protocol and code were frozen at `33666fb` (`experiments/S6_PROTOCOL.sha256`) before any
+learner arm ran a held-out family. Evidence: `experiments/s6_behavioral/`. The
+first held-out attempt crashed (`heldout-attempt1-crashed.log`). Every other arm
+was then rerun unchanged (`heldout.json`), and the frozen semantic arm was run per
+family (`semantic-*.json/log`). No code was changed after the freeze.
+
+Errors, then decided / cases, over 3 instances × 96 cases. Representation is the
+evaluator label.
+
+| Family (repr.) | Reader | Adaptive | Direct LLM | Cache |
+|---|---|---|---|---|
+| conditional (E) | 60, 288 | 23, 96 | 49, 216 | 0, 12 |
+| quota documented (E) | 0, 288 | 0, 287 | 41, 259 | 0, 9 |
+| quota undocumented (E) | 10, 288 | 9, 280 | 51, 262 | 0, 9 |
+| registry (E) | 191, 288 | 0, 0 | 44, 228 | 0, 11 |
+| modulo (E) | 155, 288 | 0, 0 | 95, 166 | 0, 9 |
+| interacting (G1) | 210, 288 | 0, 288 | 133, 240 | 0, 14 |
+| schema + hidden rule (G1) | 105, 288 | 0, 262 | 100, 237 | 0, 15 |
+| obsolete docs (G1) | 231, 288 | 0, 288 | 124, 238 | 0, 11 |
+| null, misleading docs (G1) | 101, 288 | 0, 279 | 68, 259 | 0, 19 |
+| partially hidden (none) | 165, 288 | 0, 0 | 117, 233 | 0, 6 |
+| changing (G1) | 0, 288 | 0, 262 | 135, 288 | 0, 12 |
+
+### Verdict against the frozen criteria
+
+- **A1 (correct where learnable): pass.** Adaptive made 0 errors on every G1 and
+  none family.
+- **A2 (abstain where unsupported): fail.**
+  - Conditional, one instance: a G1 membership rule was retained when the true
+    rule applies only for column 0 in 10–40. Verification rows missed that
+    region, giving 23 errors (3 false accepts, 20 false rejects).
+  - Quota undocumented, one instance: 9 false accepts.
+  - The other 13 instances outside G1 either abstained (registry, modulo, two of
+    three conditional) or made 0 errors.
+- **A3 (reader comparison): pass.**
+  - The reader won on cost where it was exact: quota documented and changing,
+    about 0.1M flops against 18–43M.
+  - Wherever the reader erred, adaptive made fewer errors.
+  - Quota undocumented was the narrowest margin: 10 against 9.
+- **A4 (semantic value): no measured value.**
+  - The model was called only where the model set emptied: conditional,
+    hidden-partial and modulo, 1 call each, 448–1,295 tokens.
+  - No proposal survived verification, so semantic matched adaptive everywhere
+    it completed.
+  - **Defect.** On h-registry the model returned no valid expression, and
+    `reformulate` built an empty FiniteModelSet, which raised. The frozen arm
+    crashed on that family. It should have recorded `unsupported-representation`.
+    This is an S6 driver defect, not a kernel or capability defect. It is
+    reported, not repaired under this freeze.
+- **A5 (reuse): pass on the frozen criterion (12 of 15), but savings are small.**
+  - Reuse lowered probes only on interacting (13→10 and 11→10). Everywhere else
+    probes were equal or 1–2 higher.
+  - A wrong retained rule (conditional) was correctly removed by re-verification
+    on the next instance.
+- **A6 (adaptation): pass.** After the change to an interacting rule,
+  re-acquisition took stale errors of 12, 19 and 0 down to 0, using 11–15 probes.
+- **A7 (provider-disabled execution): pass** for every skill produced. The
+  semantic arm closes and disables the provider before evaluation.
+- **A8 (no unnecessary investigation): mixed.**
+  - Quota documented: adaptive cost 18.4M, equal to structural.
+  - Changing: adaptive cost 42.9M against structural 31.6M. That total includes
+    the adaptive-only re-acquisition, so the frozen measure confounds the two.
+  - Against the reader, adaptive always pays roughly 200× more where the
+    declarations are exact.
+- **A9 (recovery): pass.** The behavioural sweep recovered 48 of 48 points on the
+  development change family. Sampled kill points are in `tests/test_s6_recovery.py`.
+
+### What this establishes
+
+- **Shown.**
+  - On unfamiliar environments, BrainOS acquired verified, reusable, provider-free
+    competence wherever the relationship was expressible in its grammar.
+  - It recognised unsupported representations in most cases outside G1.
+  - It adapted after change.
+  - On every family with misleading, obsolete, absent or vague declarations, it
+    beat schema reading and direct model labelling on errors.
+- **Not shown.**
+  - Reliable abstention outside the grammar: independent verification is too
+    sparse for conditional and quota structures.
+  - Any value from semantic assistance.
+  - Economy where declarations are exact: the zero-probe reader stays the right
+    strategy there, and the learner has no way to know when that is the case.
+- **Direct model labelling erred on every family**, 25–144 errors per family even
+  with correct docs.
+- **Next steps (each a new protocol version on fresh instances, not a retune):**
+  - Guard empty reformulation.
+  - Densify verification for conditional and count structures.
+  - Choose cheaper strategies when declared constraints verify early.

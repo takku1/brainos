@@ -1,0 +1,122 @@
+[
+ {
+  "arm": "semantic",
+  "family": "h-quota-undocumented",
+  "seed": 3555587794,
+  "representation": "E",
+  "status": "no-positive-value",
+  "probes": 12,
+  "semantic_rounds": 0,
+  "hypotheses": 92,
+  "informed": 0,
+  "rules": 2,
+  "storage_bytes": 327,
+  "origins": {
+   "g1": 2
+  },
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 21396087,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 12
+   },
+   "probes": 12,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 3.358,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "semantic",
+  "family": "h-quota-undocumented",
+  "seed": 1904004451,
+  "representation": "E",
+  "status": "no-positive-value",
+  "probes": 12,
+  "semantic_rounds": 0,
+  "hypotheses": 92,
+  "informed": 0,
+  "rules": 4,
+  "storage_bytes": 681,
+  "origins": {
+   "g1": 4
+  },
+  "cases": 96,
+  "decided": 88,
+  "correct": 79,
+  "errors": 9,
+  "false_accept": 9,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 21396087,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 12
+   },
+   "probes": 12,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 3.817,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "semantic",
+  "family": "h-quota-undocumented",
+  "seed": 2496611705,
+  "representation": "E",
+  "status": "no-positive-value",
+  "probes": 12,
+  "semantic_rounds": 0,
+  "hypotheses": 92,
+  "informed": 0,
+  "rules": 2,
+  "storage_bytes": 327,
+  "origins": {
+   "g1": 2
+  },
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 21396087,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 12
+   },
+   "probes": 12,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 3.258,
+   "interrupted_attempts": 0
+  }
+ }
+]

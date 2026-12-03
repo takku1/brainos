@@ -1,0 +1,3 @@
+{"arm": "semantic", "family": "h-obsolete-docs", "seed": 403999443, "representation": "G1", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 27436099}
+{"arm": "semantic", "family": "h-obsolete-docs", "seed": 3778830319, "representation": "G1", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 27436099}
+{"arm": "semantic", "family": "h-obsolete-docs", "seed": 3109109073, "representation": "G1", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 27436099}

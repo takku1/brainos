@@ -1,0 +1,3 @@
+{"arm": "semantic", "family": "h-modulo", "seed": 2146563142, "representation": "E", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18377063, "tokens": 629}
+{"arm": "semantic", "family": "h-modulo", "seed": 2839075899, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24357057, "tokens": 681}
+{"arm": "semantic", "family": "h-modulo", "seed": 1132088685, "representation": "E", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27377063, "tokens": 1022}

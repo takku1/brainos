@@ -1,0 +1,3 @@
+{"arm": "semantic", "family": "h-quota-documented", "seed": 4227061950, "representation": "E", "status": "no-positive-value", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 15356075}
+{"arm": "semantic", "family": "h-quota-documented", "seed": 1514534519, "representation": "E", "status": "no-positive-value", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 3, "flops": 18376081}
+{"arm": "semantic", "family": "h-quota-documented", "seed": 2114351659, "representation": "E", "status": "no-positive-value", "probes": 12, "decided": 95, "correct": 95, "errors": 0, "rules": 3, "flops": 21396087}

@@ -43,9 +43,13 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
    [140](current/140-governed-semantic-proposals.md)). A bounded executable loop
    now acquires, qualifies and transfers a retained rule ensemble, with structural
    and real local-semantic engineering pilots ([143](current/143-relational-capability-acquisition.md)).
-   Strong comparative controls, driver interruption qualification and
-   fresh-world qualification remain open; neither pilot demonstrates a
-   semantic advantage. The shared hold recovery the driver builds on landed
+   Driver interruption qualification passed (423 runs, f314531). Behavioural
+   fresh-world qualification ran under a frozen protocol
+   ([144](current/144-s6-behavioral-qualification-protocol.md), manifest
+   33666fb). Held-out verdict: A1, A3, A5, A6, A7 and A9 pass; A2 fails (2 of 15
+   instances outside G1 retained a wrong in-grammar rule, 23 and 9 errors); A4
+   shows no measured semantic value; the frozen semantic arm crashed on
+   h-registry (empty reformulation); A8 is mixed. Details in doc 143. The shared hold recovery the driver builds on landed
    as ADR 0021 S1: plain Runtime open now settles abandoned reservations from
    durable session/phase evidence (one settler, idempotent, drills 0 failed).
 3. **H2/H4 into existing owners.** Learned consultation (transferable

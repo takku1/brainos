@@ -1,0 +1,3 @@
+{"arm": "semantic", "family": "h-conditional", "seed": 1823035970, "representation": "E", "status": "no-positive-value", "probes": 14, "decided": 96, "correct": 73, "errors": 23, "rules": 1, "flops": 27436099}
+{"arm": "semantic", "family": "h-conditional", "seed": 2348304682, "representation": "E", "status": "unsupported-representation", "probes": 12, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24457087, "tokens": 1135}
+{"arm": "semantic", "family": "h-conditional", "seed": 3289479796, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24397069, "tokens": 1295}

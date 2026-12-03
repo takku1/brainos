@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "Z:\brainos\tools\s6_qualification.py", line 347, in <module>
+    out = run(a.split, a.arms.split(","), a.seeds, a.families and a.families.split(","))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 304, in run
+    rec = run_one(arm, spec, seed, local, workdir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 214, in run_one
+    predictor, meta = ARM_FUNCS[arm](c, ctx)
+                      ^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 140, in arm_semantic
+    return _acquired(c, ctx, semantic=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\tools\s6_qualification.py", line 109, in _acquired
+    out = D.acquire(c, **kw)
+          ^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 299, in acquire
+    status, rounds, index = _inquire(c, trace, rounds, index, max_probes, cost, semantic, prefix,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 343, in _inquire
+    if not _reformulate(c, trace, '%ssemantic:%d' % (prefix, rounds)):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 377, in _reformulate
+    value = stage(c, 'reformulate', dict(semantic=attempt), key=key + ':reformulate')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\brainos\demo\behavioral_development.py", line 265, in stage
+    raise Refused('stage %s did not complete: %s' % (operation, job.get('reason')))
+brainos.kernel.contracts.Refused: stage reformulate did not complete: bounded explicit finite model setup required

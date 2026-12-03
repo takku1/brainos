@@ -1,0 +1,122 @@
+[
+ {
+  "arm": "semantic",
+  "family": "h-obsolete-docs",
+  "seed": 403999443,
+  "representation": "G1",
+  "status": "no-positive-value",
+  "probes": 14,
+  "semantic_rounds": 0,
+  "hypotheses": 93,
+  "informed": 1,
+  "rules": 5,
+  "storage_bytes": 1189,
+  "origins": {
+   "g1": 5
+  },
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 27436099,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 14
+   },
+   "probes": 14,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 7.203,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "semantic",
+  "family": "h-obsolete-docs",
+  "seed": 3778830319,
+  "representation": "G1",
+  "status": "no-positive-value",
+  "probes": 14,
+  "semantic_rounds": 0,
+  "hypotheses": 93,
+  "informed": 1,
+  "rules": 5,
+  "storage_bytes": 1189,
+  "origins": {
+   "g1": 5
+  },
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 27436099,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 14
+   },
+   "probes": 14,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 7.364,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "semantic",
+  "family": "h-obsolete-docs",
+  "seed": 3109109073,
+  "representation": "G1",
+  "status": "no-positive-value",
+  "probes": 14,
+  "semantic_rounds": 0,
+  "hypotheses": 93,
+  "informed": 1,
+  "rules": 5,
+  "storage_bytes": 1189,
+  "origins": {
+   "g1": 5
+  },
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 27436099,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "probe": 14
+   },
+   "probes": 14,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 7.221,
+   "interrupted_attempts": 0
+  }
+ }
+]

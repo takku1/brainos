@@ -1,0 +1,3 @@
+{"arm": "semantic", "family": "h-hidden-partial", "seed": 1590162807, "representation": "none", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18377063, "tokens": 918}
+{"arm": "semantic", "family": "h-hidden-partial", "seed": 218904000, "representation": "none", "status": "unverified", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 21357057, "tokens": 1001}
+{"arm": "semantic", "family": "h-hidden-partial", "seed": 832548888, "representation": "none", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24357057, "tokens": 448}
