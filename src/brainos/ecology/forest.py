@@ -233,6 +233,11 @@ class Forest:
         for eid in [e.id for e in self.edges.values()
                     if e.source == net_id or e.target == net_id]:
             del self.edges[eid]
+        # Stale-probe buffers belong to the deleted edges; kept, they grew
+        # without bound (4,726 of 4,752 live entries named removed cells).
+        for eid in [eid for eid in self._stale
+                    if net_id in eid[1:].split("->")]:
+            del self._stale[eid]
         self._edge_dirty = True
         self._journal("cell-removed", net=net_id)
         return net

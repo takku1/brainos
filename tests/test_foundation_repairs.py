@@ -251,6 +251,25 @@ class ObservatoryContinuityTest(unittest.TestCase):
         self.assertEqual(restored({"cycle": 10, "rt_clock": 3.0}), 11.0)
 
 
+class StaleBufferTest(unittest.TestCase):
+    def test_remove_net_drops_its_edges_stale_buffers(self):
+        import observatory_server as O
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.multiple(O, WORK=root, DB_PATH=root / "live.db",
+                                CKPT_DIR=root / "ck"):
+                e = O.Engine(nets=3, env_name="seasons", edge_mode="dynamic")
+            try:
+                f = e.forest
+                a, b, c = (n.id for n in f.nets[:3])
+                f._stale = {"e%s->%s" % (a, b): [[0.1]], "e%s->%s" % (b, a): [[0.2]],
+                            "e%s->%s" % (a, c): [[0.3]]}
+                f.remove_net(b)
+                self.assertEqual(list(f._stale), ["e%s->%s" % (a, c)])
+            finally:
+                e.store.close()
+
+
 class RegulatorStateTest(unittest.TestCase):
     def test_streak_survives_restore_and_history_is_bounded(self):
         from brainos.cognition.regulation import Regulator

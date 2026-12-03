@@ -232,7 +232,11 @@ class PersistenceMixin:
             for k, v in data.get("regime_probe", {}).items()}
         f._regime_counts = {k: _int(v)
                             for k, v in data.get("regime_counts", {}).items()}
-        f._stale = data.get("stale", {}) or {}
+        # Only buffers of edges between saved cells: older checkpoints carry
+        # thousands left behind by removed cells (see Forest.remove_net).
+        saved = set(data.get("nets") or {})
+        f._stale = {eid: v for eid, v in (data.get("stale") or {}).items()
+                    if set(eid[1:].split("->")) <= saved}
         g = data.get("gains", {}) or {}
         f.gains.total_gain = {k: _num(v)
                               for k, v in g.get("total_gain", {}).items()}
