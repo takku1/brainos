@@ -76,21 +76,6 @@ class Runtime:
             Scope(kind=kind, target=target, principal=self.principal,
                   operation=operation), ttl)
 
-    def recover(self, apply):
-        """Redeliver journaled-but-unacknowledged effects.
-
-        Crash between `journal_effect` and `acknowledge_effect`
-        leaves a PENDING effect; recovery replays `apply(op, body)`
-        for each, then marks it ACKED. This is at-least-once
-        redelivery for bookkeeping: `apply` MUST be idempotent,
-        because an effect whose external action completed before
-        the crash will run again. Exactly-once external execution
-        is NOT established here; non-idempotent external actions
-        are an unsupported recovery case (documented, not solved).
-        Returns the redelivered operation ids.
-        """
-        return self.store.reconcile_effects(apply)
-
     def open_forest(self, n_nets=8, hidden=6, arm="F0", edge_mode="none",
                     growth=False, capacity=None, seed=11,
                     epochs_per_slot=6, lr=0.05, seasons=None,

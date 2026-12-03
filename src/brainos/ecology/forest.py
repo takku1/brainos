@@ -246,7 +246,7 @@ class Forest:
         self._edge_dirty = False
 
     def _active_in(self, net_id, stripped=frozenset()):
-        if getattr(self, "_edge_dirty", True):
+        if self._edge_dirty:
             self._index_edges()
         return [e for e in self._in_index.get(net_id, ())
                 if e.state == "active" and e.id not in stripped]
@@ -671,7 +671,6 @@ class Forest:
     def _pick(self):
         ids = [n.id for n in self.nets]
         slots_n = max(1, len(ids) // 2)
-        rho_arms = ("F0", "F-E", "F-R", "F-P")
         if self.arm in ("C", "C-E"):
             k = (self.cycle * slots_n) % len(ids)
             return [ids[(k + j) % len(ids)] for j in range(slots_n)]

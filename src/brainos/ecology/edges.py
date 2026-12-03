@@ -26,8 +26,6 @@ def FIXED_GRAPH(n):
 
 
 class EdgeAdapter:
-    FLOP_PER_SAMPLE_EPOCH = 6
-
     def __init__(self, edge_id, source, target, seed=None, fixed=False,
                  born_cycle=0, joint=False, n_in=4):
         self.id = edge_id

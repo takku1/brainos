@@ -31,7 +31,7 @@ journaled explicitly, never dropped silently.
 import time
 
 from ..kernel.contracts import Refused
-from .valuation import lifecycle_costs, marginal_gain
+from .valuation import marginal_gain
 
 __all__ = ["Lifecycle"]
 
@@ -74,11 +74,6 @@ class Lifecycle:
             self.store.put("cell", cell_id, rec)
             self.store.event("cell-assessed", cell=cell_id, net=net)
         return net
-
-    def dormancy_decision(self, maintain, dormant_maintain, rebuild,
-                          prob_reuse, gamma=0.95):
-        return lifecycle_costs(maintain, dormant_maintain, rebuild,
-                               prob_reuse, gamma)
 
     def dorm(self, cell_id, token):
         """Archive a cell, then unschedule it. Permit op: dorm-cell."""

@@ -6,17 +6,7 @@ system. Lessons baked in: rank by marginal contribution (uniform error
 does not bound regret), price teaching net of transfer, and never use
 greedy allocation over idle arms (it deadlocks; Thompson explores).
 """
-import math
 import random
-
-
-CATEGORIES = ("initialization", "inference", "transport",
-              "memory", "accelerator", "overhead")
-
-
-def scalar_cost(rates, cost):
-    """K(e) = r . k(e) under a declared conversion schedule."""
-    return sum(r * cost.get(k, 0.0) for r, k in zip(rates, CATEGORIES))
 
 
 def marginal_gain(value_with, value_without):
