@@ -23,7 +23,8 @@ mentored fission) is the active framework: D0 passed, D1 partial
   restore. Clean-cut continuation now matches an uninterrupted run cycle for
   cycle. On a copy of the live store a cycle went from 1.7 s to 75 ms and a
   restore from 33 s to 0.5 s. The parity fingerprint is unchanged.
-  Arbitrary-interruption recovery remains open.
+  Crash recovery at any point now rewinds to the last in-store cut with
+  spend kept ([124](current/124-arbitrary-interruption-recovery.md)).
 - **Epistemic theory and AEOD mathematics consolidated.**
   [122](current/122-developmental-control-and-inquiry.md) combines causal
   identification and constrained control with instrumental and organizational
