@@ -159,9 +159,108 @@ show autonomous discovery of schema, live-organism benefit or D3
 qualification. A loss or tie is a valid result and will be reported as
 such.
 
-## Results
+## Results (evaluation seeds 12600-12609)
 
-Pending: added in the commit after the evaluation run.
+Ran once at the frozen configuration (each report's `config_digest` is
+`14db1ef14cf7c0d6`). No code or configuration changed between the protocol
+commit `e147ab6` and the run. Reports: `results/dc126/evaluation-*.json`.
+Intervals are paired over 10 seeds: t (df 9) and 10,000-resample bootstrap.
+Negative d means the adapter has lower error.
+
+### H1, structured world, unseen composite keys (primary)
+
+| Arm | Mean MSE | adapt - arm, d [t95] | Relative [t95] | Adapter better |
+| --- | --- | --- | --- | --- |
+| `adapt` | **0.0325** | | | |
+| `raw-model-sgd` | 0.0416 | -0.0092 [-0.0154, -0.0029] | -20.3% [-31.5%, -9.0%] | 9/10 |
+| `raw-factored` | 0.2384 | -0.2059 [-0.2427, -0.1691] | -85.9% [-88.5%, -83.3%] | 10/10 |
+| `raw-forest` | 0.3467 | -0.3142 [-0.3521, -0.2763] | -90.4% [-92.4%, -88.5%] | 10/10 |
+| `raw-key` | 0.4392 | -0.4067 [-0.5288, -0.2847] | -91.6% [-94.1%, -89.2%] | 10/10 |
+| `raw-model` (full batch) | 0.3238 | -0.2913 [-0.3473, -0.2353] | -89.5% | 10/10 |
+| `adapt-route` | 0.3389 | -0.3064 [-0.3642, -0.2486] | -89.9% | 10/10 |
+
+Bootstrap intervals agree in sign for every contrast (against
+`raw-model-sgd`: d [-0.0149, -0.0046]).
+
+**Verdict under the preregistered rule: the adapter beats raw.** Every
+primary contrast's t interval lies below zero, and every mean relative
+reduction is at least 10%. Against the strongest control, the
+minibatch shared model, the margin is small in absolute terms: 0.009 MSE,
+about four times the noise floor of 0.0025. The interval's upper end
+(-9.0% relative) reaches inside the 10% practical margin, so the
+practical size of that one contrast is not established beyond the mean.
+The deployed cell's error (0.0325) is within 0.0003 of the best cell in
+hindsight (oracle 0.0322): on unseen keys, routing is nearly perfect and
+what remains is the cells' own competence.
+
+### Secondary
+
+- **S1, known keys (structured / seen).** adapt 0.0323, `raw-key` 0.0349,
+  `raw-model-sgd` 0.0342. Relative adapt - `raw-key`: -3.7% [-25.9%, +18.5%],
+  5/10 seeds. No difference was detected, but equivalence within ±10% is
+  not established either. The doc 121 result stands: on known keys,
+  discovered distinctions give no measurable advantage over raw tabular
+  learning. The gain is confined to keys the learner never saw.
+- **S2, null world.** adapt - `raw-forest` relative on unseen:
+  -2.1% [-10.2%, +6.1%]; the upper bound is under +10%, so the no-harm
+  criterion holds. In 0 of 10 seeds did any scope become informative
+  (no false distinction).
+- **S3, conjunctive boundary.** As predicted, no gain: adapt - `raw-forest`
+  d +0.0114 [-0.0059, +0.0288] on unseen. In 10 of 10 seeds no scope became
+  informative. **Not preregistered but material:** on *known* keys in this
+  world the adapter is far worse than raw tabular learning (0.298 vs 0.031,
+  10/10 seeds). When marginal discovery finds nothing, concept keying
+  collapses every context onto one owner cell, while exact-signature keying
+  still specializes. Discovery failure has a real cost, and a deployment
+  should keep a raw-key path for known signatures.
+- **S4, discovery accuracy.** Sensor concepts match the hidden families
+  exactly (ARI 1.0) in 10 of 10 structured seeds. A distractor scope also
+  became informative in 4 of 10 (site 3, vendor 1). That split the key
+  space further but did not measurably hurt deployment (oracle gap 0.0003).
+- **S5, routing alone.** `adapt-route` 0.339 vs `raw-forest` 0.347 on
+  unseen: routing over generalist cells barely helps. The effect comes
+  from the curriculum stage: training routed by discovered concepts
+  specializes Forest cells, and routing then finds them.
+- **Compute.** Every arm stayed within its budget and every audit balanced.
+  Forest continuation spend was 9.92-9.996 M of 10 M flops; the shared models
+  spent 13.31 M (warm-up plus continuation). Equal compute bought different
+  amounts of data: adapt 182 cycles (222 contexts including warm-up),
+  `raw-key` 186, `raw-forest` 120, `raw-model-sgd` 420 contexts with 43%
+  more labels each. Data exposure does not explain the H1 result: the
+  closest control, `raw-model-sgd`, saw the most data.
+
+### Interpretation limits
+
+- One synthetic stream, three families, a three-attribute given schema,
+  four cells of 41 parameters with full-batch descent. The shared-model
+  control is limited by its learner at this budget (hidden 6 won
+  calibration; wider nets were worse). A better optimizer, a larger
+  budget or a different architecture could close a 0.009 gap; none was
+  tested.
+- Per-attribute scopes are an engineered prior. The factored and
+  shared-model controls receive the same factorization, but the boundary
+  world shows the adapter cannot find distinctions that live only in
+  interactions.
+- What is supported here: discovered groupings, fed into Forest training
+  (curriculum) and deployment (routing), make Forest competence carry over
+  to unseen composite observation keys at matched compute, beyond
+  exact-key, factored-evidence, native and shared-model raw learning.
+  Not supported: autonomous discovery of the schema, benefit on known
+  keys, benefit in the live organism, D3 qualification, or any
+  organizational claim.
+
+## Integration
+
+The adapter is new code and is not wired into the Observatory. With it
+absent or `stage="off"`, the 120-cycle parity fingerprint is unchanged
+(`d563c22e8301725a`). Live use needs the cyber stream's contexts to expose
+an observable signature, which the current procedural stream does not.
+After that, a small opt-in hook in the Engine's forest step would call
+`observe`, `trainees` and `deploy_choice` and checkpoint
+`CompetenceAdapter.snapshot()` as a continuation owner. Given the S3
+finding, keep exact-key routing for signatures with evidence when concept
+keying has no informative scope. That hook is left for the owners of
+`observatory_server.py` and `observatory/persistence.py`.
 
 ## Reproduce
 
