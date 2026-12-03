@@ -40,7 +40,11 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
    proposal, independent verification, executable competence, retained
    improvement with the model disconnected. Substrate and governed local
    proposer exist ([139](current/139-unfamiliar-capability-development.md),
-   [140](current/140-governed-semantic-proposals.md)); the loop is not demonstrated.
+   [140](current/140-governed-semantic-proposals.md)). A bounded executable loop
+   now acquires, qualifies and transfers a retained rule ensemble, with structural
+   and real local-semantic engineering pilots ([143](current/143-relational-capability-acquisition.md)).
+   Strong comparative controls, complete recovery and fresh-world qualification
+   remain open; neither pilot demonstrates a semantic advantage.
 3. **H2/H4 into existing owners.** Learned consultation (transferable
    relational knowledge, interaction evidence) and calibrated contextual
    recall through Activities, Exchange and developmental memory, not fixture
@@ -76,7 +80,7 @@ Three separate milestones per gate; passing one never implies the next.
 | Plato's Key translation | Experimental, not live communication |
 | Semantic Contracts | Standalone conformance (117 focused tests), not integrated into owners |
 | S5 adaptive instrumentation | Positive controlled result, opt-in, default off |
-| S6 unfamiliar capability acquisition | Substrate and pilot only |
+| S6 unfamiliar capability acquisition | Bounded acquisition/retention loop and local semantic pilot; full comparative qualification open (143) |
 | H1 collective computation; H2 transferable organization; H4 calibrated organizational memory | Supported in fixtures (fresh-seed confirmations) |
 | Consensus layer, phase-gated exchange, oscillatory scheduling (H3, H3.1) | Rejected; direction closed |
 | Spiral recurrent primitive (Track G, docs 88-89; `src/spiral`, torch) | Isolated, not embedded: phase-2 gate at chance for every core including Spiral; the benchmark itself is not yet validated (GRU fails fixed-hop gate) |

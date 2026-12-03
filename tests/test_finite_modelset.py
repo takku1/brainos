@@ -100,5 +100,17 @@ class FiniteModelSetTest(unittest.TestCase):
         copy['members'].clear()
         self.assertEqual(models.predictions({'value': 3}, config=CONFIG), {'low': False, 'high': True})
 
+    def test_maximum_admitted_query_depth_remains_replayable(self):
+        query=0
+        for _ in range(16): query={'x':query}
+        def create():
+            return FiniteModelSet(CANDIDATES,predict=lambda c,q:True,configurations=[CONFIG])
+        models=create()
+        models.update(query,True,config=CONFIG,evidence='deep')
+        models.update(query,True,config=CONFIG,evidence='deep')
+        restored=create()
+        restored.restore_state(models.snapshot_state())
+        self.assertEqual(restored.snapshot_state(),models.snapshot_state())
+
 
 if __name__ == '__main__': unittest.main()

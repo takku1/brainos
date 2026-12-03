@@ -1,7 +1,8 @@
 # 139 Unfamiliar-capability development (S6 preparation)
 
-Status: requirements and experimental design work; **not implemented or
-qualified S6**. The owner prioritizes this over further harmonic work while
+Status: requirements and experimental design, now with an executable bounded
+engineering loop in [143](143-relational-capability-acquisition.md); **S6
+comparative qualification remains incomplete**. The owner prioritizes this over further harmonic work while
 allowing isolated collective-computation experiments to continue. Complete
 [S5](138-adaptive-instrumentation.md) qualification first. Do not infer S6
 success from its positive instrumentation result.
@@ -122,6 +123,7 @@ Nine substrate tests plus thirteen S5 source tests passed (22 total). They
 exercise pair interactions and SQLite null behavior, unchanged state after
 probes, atomic writes/replay, paid failures, concurrent admission, rejected
 connection-configuration changes and a 180-case actual-SQL oracle grid.
-This is an execution substrate, not a learner, a frozen S6 experiment, a qualified
-concept or proof of new competence. The complete S6 loop, S2 model binding,
-retained/recipient learning and all comparative arms remain to be implemented.
+This original checkpoint qualified the execution substrate. Doc 143 subsequently
+connects finite learning, S2 admission, qualification and retained recipient
+competence in a bounded engineering composition. The frozen comparative study,
+strong controls, documentary evidence and whole-loop recovery remain open.

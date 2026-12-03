@@ -33,7 +33,7 @@ class SQLiteEstate:
     The finite mechanism family is a test fixture, not an engine taxonomy or
     acquired knowledge. Raw catalog/schema access must be equal across arms.
     """
-    MECHANISMS=frozenset({'none','single-reference','pair-reference','unique-pair','ordered-pair'})
+    MECHANISMS=frozenset({'none','single-reference','pair-reference','unique-pair','ordered-pair','even-sum'})
 
     def __init__(self,runtime,seed,*,mechanism='pair-reference',foreign_keys=True):
         if type(seed) is not int or mechanism not in self.MECHANISMS or type(foreign_keys) is not bool:
@@ -56,7 +56,8 @@ class SQLiteEstate:
             'single-reference':f', FOREIGN KEY({_quote(self.left)}) REFERENCES {_quote(self.reference)}({_quote(self.first)})',
             'pair-reference':f', FOREIGN KEY({_quote(self.left)}, {_quote(self.right)}) REFERENCES {_quote(self.reference)}({_quote(self.first)}, {_quote(self.second)})',
             'unique-pair':f', UNIQUE({_quote(self.left)}, {_quote(self.right)})',
-            'ordered-pair':f', CHECK({_quote(self.left)} <= {_quote(self.right)})'}
+            'ordered-pair':f', CHECK({_quote(self.left)} <= {_quote(self.right)})',
+            'even-sum':f', CHECK((({_quote(self.left)} + {_quote(self.right)}) % 2) = 0)'}
         target_sql=(f'CREATE TABLE {_quote(self.target)} ({_quote(self.left)} INTEGER, '
                     f'{_quote(self.right)} INTEGER{constraints[mechanism]})')
         definition=dict(id=self.id,seed=seed,principal=runtime.principal,budget=runtime.budget_id,

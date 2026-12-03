@@ -1,7 +1,11 @@
 """DevelopmentLoop (doc 80): measured pressures lead to the right
 catalogue operations on tiny worlds with known structure."""
 import random
+import hashlib
+import json
+import os
 import statistics
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -17,7 +21,10 @@ F = {"up": lambda x: x[0], "down": lambda x: -x[0],
 
 
 def data(key, tag, n):
-    rng = random.Random(hash((key, tag, n)) % (2 ** 31))
+    # Python's string hash is salted per process; it was silently selecting
+    # different training/probe worlds in each nominally identical test run.
+    identity=json.dumps([key,tag,n],separators=(',',':')).encode('utf-8')
+    rng = random.Random(int.from_bytes(hashlib.sha256(identity).digest()[:8],'big'))
     out = []
     for _ in range(n):
         x = [rng.uniform(-1, 1) for _ in range(2)]
@@ -46,6 +53,17 @@ def make(keys_per_cell, hidden=6):
 
 
 class LoopTest(unittest.TestCase):
+    def test_fixture_data_is_process_independent(self):
+        script=('from tests.test_development_loop import data; import hashlib; '
+                'print(hashlib.sha256(repr(data("up","train",5)).encode()).hexdigest())')
+        outputs=[]
+        for seed in ('0','1'):
+            result=subprocess.run([sys.executable,'-c',script],capture_output=True,text=True,
+                check=True,env=dict(os.environ,PYTHONHASHSEED=seed),
+                cwd=Path(__file__).resolve().parents[1])
+            outputs.append(result.stdout.strip())
+        self.assertEqual(outputs[0],outputs[1])
+
     def test_pressures_map_to_catalogue_operations(self):
         for p, ops in PRESSURES.items():
             for op in ops:

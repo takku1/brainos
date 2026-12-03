@@ -33,7 +33,7 @@ class RelationalInquiryTest(unittest.TestCase):
     def test_matching_relation_generalizes_to_unseen_values_against_real_sql(self):
         # Test-only identification of a true family member; the learner never
         # receives this selection. All expected labels come from SQLite.
-        for mechanism in sorted(SQLiteEstate.MECHANISMS):
+        for mechanism in ('none','single-reference','pair-reference','unique-pair','ordered-pair'):
             with self.subTest(mechanism=mechanism), tempfile.TemporaryDirectory() as directory:
                 rt = Runtime(Path(directory)/'runtime.db', capacity={'flops':1000})
                 try:
@@ -47,6 +47,24 @@ class RelationalInquiryTest(unittest.TestCase):
                                       for r,label in zip(rows,labels))]
                     self.assertTrue(fitting, mechanism)
                 finally: rt.close()
+
+    def test_actual_unmodeled_sql_mechanism_empties_the_family(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rt=Runtime(Path(directory)/'runtime.db',capacity={'flops':1000})
+            try:
+                estate=SQLiteEstate(rt,23,mechanism='even-sum')
+                catalog=estate.catalog()
+                models=new_models(catalog)
+                for index,values in enumerate(query_rows(catalog)):
+                    observed=estate.read({'parameters':{'view':'probe'}},{},{'row':values})
+                    models.update(dict(catalog=catalog,row=values),observed['accepted'],
+                                  config=CONFIG,evidence=str(index))
+                    if not models.members: break
+                self.assertEqual(models.members,[])
+                self.assertIsNone(consensus(models,catalog,[2,20]))
+                result=choose_probe(models,catalog,[[2,20]],decisions=[[2,20]],cost=0.01)
+                self.assertEqual(result['status'],'inconsistent-model-set')
+            finally: rt.close()
 
     def test_questions_resolve_a_real_interaction_without_labels_from_the_oracle(self):
         models = new_models(self.catalog)

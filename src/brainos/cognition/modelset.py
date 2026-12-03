@@ -229,6 +229,10 @@ class ModelSet:
         self.regime, self._events, self._reachable = trial.regime, trial._events, trial._reachable
 
 
+def _json_identity(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
+
+
 def _finite_json(value):
     """Bounded data only; callbacks and finite-work pricing remain caller-owned."""
     pending, visited = [(value, 0)], 0
@@ -253,7 +257,10 @@ def _finite_json(value):
                 raise ValueError('finite safe numeric model data required')
         elif item is not None and type(item) is not bool:
             raise ValueError('finite model data must be JSON')
-    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    encoded = _json_identity(value)
+    if len(encoded.encode('utf-8')) > 65536:
+        raise ValueError('finite model data byte bound exceeded')
+    return encoded
 
 
 class FiniteModelSet:
@@ -319,7 +326,9 @@ class FiniteModelSet:
                      config=deepcopy(config), evidence=evidence)
         for previous in self._events:
             if previous['evidence'] == evidence:
-                if _finite_json(previous) != _finite_json(event):
+                # Query bounds were checked before wrapping it in metadata.
+                # Reapplying them to the wrapper rejects valid deepest queries.
+                if _json_identity(previous) != _json_identity(event):
                     raise ValueError('evidence identity cannot change')
                 return dict(members=self.members, removed=[], empty=not self._members)
         if len(self._events) >= self._limit:
@@ -362,6 +371,6 @@ class FiniteModelSet:
         # Check event lists individually: snapshots can contain more than the
         # per-query data bound, but no event or derived membership is trusted.
         if (state['members'] != trial.members or len(state['events']) != len(trial._events)
-                or any(_finite_json(a) != _finite_json(b) for a, b in zip(state['events'], trial._events))):
+                or any(_json_identity(a) != _json_identity(b) for a, b in zip(state['events'], trial._events))):
             raise ValueError('finite model snapshot differs from evidence replay')
         self._members, self._events = trial._members, trial._events

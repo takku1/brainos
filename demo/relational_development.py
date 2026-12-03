@@ -4,7 +4,7 @@ The driver below is a bounded experiment. Privileged qualification is separate
 from learner handlers; no oracle or arbitrary SQL operation is registered.
 """
 from copy import deepcopy
-from itertools import product
+from pathlib import Path
 import time
 
 from brainos.app.runtime import Runtime
@@ -50,11 +50,14 @@ def skill_prediction(skill,catalog,values):
             or type(skill['revision']) is not int or skill['revision']!=catalog['revision']
             or not isinstance(skill['rules'],list) or not 1<=len(skill['rules'])<=128):
         raise Refused('qualified skill applicability differs')
-    labels = set()
+    labels, identities = set(), set()
     for candidate in skill['rules']:
         if (not isinstance(candidate,dict) or set(candidate)!={'id','version','payload'}
                 or candidate['version']!=VERSION or candidate['id']!=digest(candidate['payload'])):
             raise Refused('typed retained rule identity differs')
+        if candidate['id'] in identities:
+            raise Refused('duplicate retained rule identity')
+        identities.add(candidate['id'])
         validate_rule(candidate['payload'],catalog)
         labels.add(predict(candidate,dict(catalog=catalog,row=row(values))))
     return next(iter(labels)) if len(labels)==1 else None
@@ -118,8 +121,31 @@ class RelationalOperation:
             all_rows=query_rows(catalog)
             seen={tuple(e['query']['row']) for e in params['models']['events']}
             possible=[r for r in all_rows if tuple(r) not in seen]
+            source=None
+            if args.get('semantic_receipt') is not None:
+                key=args['semantic_receipt']
+                receipt=self.runtime.store.get('governed-job',key)
+                owned=self.runtime.store.get('semantic-proposal',key)
+                if (receipt['status']!='completed' or receipt['operation']!='semantic.propose'
+                        or receipt['principal']!=self.runtime.principal or receipt['budget']!=self.runtime.budget_id
+                        or receipt['target']!='s6-semantic' or owned['status']!='unverified'
+                        or receipt['result']!={k:v for k,v in owned.items() if k!='id'}):
+                    raise Refused('completed untrusted semantic proposal receipt required')
+                suggestions=[]
+                for proposal in owned['proposals']:
+                    if proposal['kind']=='question' and set(proposal['payload'])=={'row'}:
+                        try: values=row(proposal['payload']['row'])
+                        except Refused: continue
+                        if tuple(values) not in seen and values not in suggestions:
+                            suggestions.append(values)
+                if suggestions:
+                    proposed=choose_probe(models,catalog,suggestions,decisions=all_rows,cost=0.01)
+                    if proposed['selected'] is not None:
+                        possible=suggestions
+                        source=key
             value=(choose_probe(models,catalog,possible,decisions=all_rows,cost=0.01) if possible
                    else dict(status='no-unobserved-probes',selected=None,alternatives=[]))
+            value['semantic_proposal_source']=source
         elif self.operation=='propose':
             models=restore_models(params['models'])
             if not models.members:
@@ -152,8 +178,20 @@ class RelationalOperation:
             raise Refused('unregistered learning operation')
         return dict(value=value,params=params)
 
+    def commit(self,context,result):
+        phase=self.guard()
+        if self.operation in {'encounter','learn','question','propose'} and phase!='acquiring':
+            raise Refused('acquisition phase changed before promotion')
+        if self.operation in {'adopt','infer'} and phase!='evaluating':
+            raise Refused('independent evaluation phase changed before promotion')
+        catalog=result['params'].get('catalog')
+        if catalog is not None:
+            self.estate._check(catalog['revision'])
+
 
 def open_slice(path,seed=0,*,mechanism='pair-reference',resume=None,transport=None,pin=None):
+    if resume is None and Path(path).is_file() and Path(path).stat().st_size:
+        raise Refused('existing slice requires its retained budget identity')
     rt=Runtime(path,**({'resume_budget_id':resume} if resume else
         {'capacity':dict(flops=100000000,semantic_calls=2,prompt_tokens=16384,output_tokens=1024)}))
     try:
@@ -163,22 +201,29 @@ def open_slice(path,seed=0,*,mechanism='pair-reference',resume=None,transport=No
             rt.purposes.authorize(PROFILE,utility_unit='correct-future-decisions',horizon=2,
                 viability='authorized-accepted-write',constraints=['no-unverified-mutation'],issued_by='operator')
             with rt.store.transaction():
-                rt.store.put('s6-phase',PROFILE,dict(id=PROFILE,phase='acquiring',semantic=pin is not None))
+                rt.store.put('s6-phase',PROFILE,dict(id=PROFILE,phase='acquiring',semantic=pin is not None,
+                                                   provider_identity=deepcopy(pin)))
         else:
             rt.purposes=Purposes(rt.store)
         phase=rt.store.get('s6-phase',PROFILE)
-        if phase['semantic']!=(pin is not None):
+        if phase['semantic']!=(pin is not None) or encode(phase['provider_identity'])!=encode(pin):
             raise Refused('semantic composition differs from durable profile')
-        instrument=Instruments(rt,estate.observation_definitions(),target=estate.id,cycle=lambda:0)
+        def purpose_guard():
+            rt.purposes.readonly().resolve(PROFILE,1)
+        instrument=Instruments(rt,estate.observation_definitions(),target=estate.id,cycle=lambda:0,
+                               check=purpose_guard)
         for name in ('learner','recipient'):
             rt.scheduler.add_cell(Cell(name,1))
         handlers={name:RelationalOperation(rt,estate,name) for name in COSTS}
         semantic=None
         if pin is not None:
             # A closed profile never dispatches transport, including on restart.
+            def semantic_access():
+                purpose_guard()
+                return rt.store.get('s6-phase',PROFILE)['phase']=='acquiring'
             semantic=SemanticProposer(rt,transport or (lambda request: (_ for _ in ()).throw(
                 Refused('no fresh semantic transport configured'))),pin,target='s6-semantic',
-                access=lambda: rt.store.get('s6-phase',PROFILE)['phase']=='acquiring')
+                access=semantic_access)
             if phase['phase']!='acquiring': semantic.disable()
             handlers['semantic']=semantic.activity_handler()
         activities=rt.open_activities(handlers,concurrent=True,workers=2,
@@ -203,7 +248,11 @@ def open_slice(path,seed=0,*,mechanism='pair-reference',resume=None,transport=No
 
 def run_stage(composition,operation,args=None,*,cell='learner',key):
     activities=composition['activities']
-    activities.submit(key,cell,operation,args=args or {},cost={'flops':COSTS[operation]})
+    activity='stage:'+key
+    binding='binding:'+key
+    activities.activity(activity,'inquiry')
+    activities.bind(binding,activity,cell)
+    activities.submit(key,binding,operation,args=args or {},cost={'flops':COSTS[operation]})
     result=activities.execute(key)
     if result['status']!='completed':
         raise Refused('stage '+operation+' did not complete: '+str(result['reason']))
@@ -303,21 +352,41 @@ def safe_apply(composition,reference,values,*,key,continuation=True):
     return dict(applied=True,certificate=proof,outcome=outcome)
 
 
-def acquire(composition,*,max_probes=12):
+def acquire(composition,*,max_probes=12,semantic=False):
     """Bounded driver of existing activities; no oracle calls or truth labels."""
     if type(max_probes) is not int or not 1<=max_probes<=24:
         raise Refused('bounded acquisition horizon required')
     initial=observe(composition,'catalog','encounter')
     run_stage(composition,'encounter',dict(receipt=initial),key='encounter')
+    semantic_receipt=None
+    if semantic:
+        if composition['semantic'] is None:
+            raise Refused('semantic arm requires a pinned proposal capability')
+        activities=composition['activities']
+        activities.activity('semantic-investigation','inquiry')
+        activities.bind('semantic-investigation','semantic-investigation','learner')
+        prompt=encode(composition['runtime'].scheduler.cells['learner'].params['catalog'])
+        activities.submit('semantic-investigation','semantic-investigation','semantic',cost={'flops':1000},
+            args=dict(system='You propose bounded investigations, never facts or executable code. '
+                'There is a read-only rollback tool accepting a row of two integer or null values. '
+                'The observation returns whether the write would be accepted. From this raw catalog, '
+                'propose at most two informative test rows. Use kind question, a short statement, '
+                'and payload exactly {"row":[value,value]}. Do not claim an acceptance answer.',user=prompt))
+        outcome=activities.execute('semantic-investigation')
+        if outcome['status']=='completed':
+            semantic_receipt=outcome['result']['value']['provenance']['attempt']
+        # A paid malformed/failed proposal cannot block the structural control.
     trace=[]
     for index in range(max_probes):
-        question=run_stage(composition,'question',key='question:'+str(index))
+        args={'semantic_receipt':semantic_receipt} if semantic_receipt is not None else {}
+        question=run_stage(composition,'question',args,key='question:'+str(index))
         if question['selected'] is None: break
         values=question['selected']['row']
         receipt=observe(composition,'probe','probe:'+str(index),dict(row=values))
         learned=run_stage(composition,'learn',dict(receipt=receipt),key='learn:'+str(index))
         trace.append(dict(row=values,receipt=receipt,members=len(learned['members']),
-                          value=question['selected']['value']))
+                          value=question['selected']['value'],
+                          semantic_proposal_source=question['semantic_proposal_source']))
         if learned['empty']: break
     proposed=run_stage(composition,'propose',key='proposed-skill')
-    return dict(skill=proposed['skill'],trace=trace)
+    return dict(skill=proposed['skill'],trace=trace,semantic_receipt=semantic_receipt)

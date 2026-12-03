@@ -173,6 +173,7 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [140-governed-semantic-proposals.md](140-governed-semantic-proposals.md) | Optional governed proposal capability, verified local model pin and engineering pilot |
 | [141-organizational-knowledge-integration.md](141-organizational-knowledge-integration.md) | Gate 3 preparation: consultation, coalition, recall and signals in Directory/DevelopmentalMemory (opt-in, not qualified) |
 | [142-concurrent-staged-activities.md](142-concurrent-staged-activities.md) | Opt-in concurrent staged execution, cell capacity and nested semantic recovery |
+| [143-relational-capability-acquisition.md](143-relational-capability-acquisition.md) | Bounded S6 acquisition, independent SQLite qualification, retained recipient skill and local semantic pilot |
 
 ## Archive policy
 

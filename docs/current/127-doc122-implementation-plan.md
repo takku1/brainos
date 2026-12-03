@@ -426,6 +426,13 @@ test suite decides it; "research-gated" means a predeclared experiment does.
 
 ### S6 — Integrated unfamiliar-capability experiment (research-gated)
 
+Engineering checkpoint: [143](143-relational-capability-acquisition.md) now runs
+bounded finite relational acquisition, S2 admission, qualification, artifact
+delivery and model-free recipient execution. A real local proposal pilot and its
+recorded replay pass the same finite cases, without a demonstrated advantage
+over the structural arm. This does not close the comparative/evidence/recovery
+requirements below.
+
 - **Prerequisites.** S1-S5; 123 and 124 merged (restart arm); service
   extraction landed before any live wiring. Abstraction claims additionally
   need doc 126's many-encodings world.
