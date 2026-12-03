@@ -13,7 +13,8 @@ Lifecycle of a unit:
   evicted            removed when its expected value is negative or
                      capacity binds (value-ranked eviction)
 
-Three kinds of trace:
+Three kinds of trace (plus "organization", doc 141: a regime's
+Directory evidence for calibrated recall, see cognition.directory):
   unit     an archived cell: compressed weights + the keys it served +
            its error profile + why it left (reuse: restore instead of
            relearning; Ryan et al. 2015 silent engrams; progressive /
@@ -237,6 +238,36 @@ class DevelopmentalMemory:
         self.stats["avoid_saved"] += saved
         return saved
 
+    def archive_organization(self, regime, state, keys, cycle, ref,
+                             epoch=None):
+        """Organizational knowledge for one regime (doc 141): a Directory
+        evidence state plus its reference error. One trace per (regime,
+        epoch): a newer snapshot of the same regime replaces the payload
+        in place, keeping the trace's identity, uses and credited
+        savings. Subject to the same retention value and eviction as
+        every other trace; never executed."""
+        for t in self.organization_traces(epoch):
+            if t["regime"] == regime:
+                t.update(payload=state, keys=sorted(keys), ref=float(ref),
+                         cycle=cycle)
+                t["size"] = _size(t)
+                return t
+        return self._add("organization", keys, cycle, regime=regime,
+                         payload=state, ref=float(ref), epoch=epoch)
+
+    def organization_traces(self, epoch=None):
+        """Organization traces of this epoch (or with no epoch)."""
+        return [t for (kind, _, ep), bucket in self._index.items()
+                if kind == "organization" and (epoch is None or ep in (None, epoch))
+                for t in bucket.values()]
+
+    def mark_used(self, trace_id, cycle):
+        t = self.traces.get(trace_id)
+        if t is not None:
+            t["uses"] += 1
+            t["last_used"] = cycle
+            self.stats["recall_hits"] += 1
+
     @staticmethod
     def _errors(profile, keys):
         return {k: profile[k] for k in keys if k in profile
@@ -290,7 +321,7 @@ class DevelopmentalMemory:
         """Caller credits the reacquisition cost a recall saved."""
         saved = self._saving(saved)
         t = self.traces.get(trace_id)
-        if t is None or t["kind"] != "unit":
+        if t is None or t["kind"] not in ("unit", "organization"):
             return 0.0
         t["saved"] += saved
         self.stats["reuse_saved"] += saved

@@ -32,7 +32,9 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
 3. **H2/H4 into existing owners.** Learned consultation (transferable
    relational knowledge, interaction evidence) and calibrated contextual
    recall through Activities, Exchange and developmental memory, not fixture
-   snapshots ([138](current/138-distributed-compositional-integration.md)).
+   snapshots ([138](current/138-distributed-compositional-integration.md))). Mechanisms are now implemented opt-in in Directory and
+   DevelopmentalMemory ([141](current/141-organizational-knowledge-integration.md));
+   wiring and qualification wait for gates 1 and 2.
 4. **One cumulative lifetime experiment** (doc 113 / M7): one persistent
    population, several problems, acquired and reused competence, against a
    strong ordinary learner, a cached-answer system and independent cells at

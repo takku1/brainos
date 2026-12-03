@@ -171,6 +171,7 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [138-adaptive-instrumentation.md](138-adaptive-instrumentation.md) | S5 governed instruments and matched-cost result, with null-case regression |
 | [139-unfamiliar-capability-development.md](139-unfamiliar-capability-development.md) | S6 requirements, actual SQLite substrate and resolved semantic runtime choice |
 | [140-governed-semantic-proposals.md](140-governed-semantic-proposals.md) | Optional governed proposal capability, verified local model pin and engineering pilot |
+| [141-organizational-knowledge-integration.md](141-organizational-knowledge-integration.md) | Gate 3 preparation: consultation, coalition, recall and signals in Directory/DevelopmentalMemory (opt-in, not qualified) |
 
 ## Archive policy
 
