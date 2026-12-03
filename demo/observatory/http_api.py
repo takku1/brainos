@@ -85,13 +85,13 @@ class ObservatoryHandler(BaseHTTPRequestHandler):
             elif path.startswith("/static/"):
                 self._static(path[len("/static/"):])
             elif path.startswith("/api/net/"):
-                self._json(self.engine.net_detail(
+                self._json(self.engine.readouts.net_detail(
                     path.rsplit("/", 1)[-1]))
             elif path.startswith("/api/history/"):
                 self._json(self.engine.entity_history(path.rsplit("/", 1)[-1]))
             elif path.startswith("/api/cycle/"):
                 cyc = int(path.rsplit("/", 1)[-1])
-                self._json(_clean(self.engine.cycle_history(cyc)))
+                self._json(_clean(self.engine.readouts.cycle_history(cyc)))
             else:
                 self._json({"error": "not found"}, 404)
         except Exception as exc:  # noqa: BLE001 — demo surface, report it

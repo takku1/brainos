@@ -28,7 +28,7 @@ class Viewers:
         cached = self._last
         if cached is not None and cached[0] is core:
             return cached[1]
-        snap = self.e._present(core)
+        snap = self.e.readouts.present(core)
         self._last = (core, snap)
         return snap
 

@@ -56,7 +56,7 @@ class OpenCyberTest(unittest.TestCase):
             self.assertEqual(snap['regime'], 'context-1')
             self.assertIn('procedural', snap['cyber']['scenario'])
             before = e.forest.seasons.cycle
-            e._snapshot(e._regime(), [], {})
+            e.readouts.snapshot(e._regime(), [], {})
             self.assertEqual(e.forest.seasons.cycle, before)
             e._save_checkpoint('open')
             e._restore_checkpoint('open')

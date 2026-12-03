@@ -67,7 +67,7 @@ from observatory.development import MeasuredDevelopmentMixin  # noqa: E402
 from observatory.discovery import DiscoveryMixin  # noqa: E402
 from observatory.intent import IntentMixin  # noqa: E402
 from observatory.persistence import PersistenceMixin  # noqa: E402
-from observatory.readouts import ReadoutsMixin  # noqa: E402
+from observatory.readouts import Readouts  # noqa: E402
 from observatory.runtime_bridge import (  # noqa: E402
     sync_runtime, tick_runtime)
 from observatory.self_regulation import OrganismRegulator  # noqa: E402
@@ -86,7 +86,7 @@ from observatory.console import (CYBER_MODES, OperatorConsole,  # noqa: E402
 
 
 class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
-             ReadoutsMixin, PersistenceMixin):
+             PersistenceMixin):
     """Owns one Forest and steps it forever. All mutation under self.lock."""
 
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
@@ -113,6 +113,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         self.spend = SpendMeter(self)       # metered burn per cycle and lifetime
         self.viewers = Viewers(self)        # live SSE viewers, cached view
         self.console = OperatorConsole(self)  # operator commands, interventions
+        self.readouts = Readouts(self)      # cycle record and operator views
         self.nets_n = nets
         self.hidden = hidden
         self.capacity = capacity
@@ -442,7 +443,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         Shared by the forest and intent steps."""
         f = self.forest
         self.tally.last_events = self.tally.tail()
-        core = self._cycle_core(regime, trained, deliveries, burn,
+        core = self.readouts.cycle_core(regime, trained, deliveries, burn,
                                 committed=True)
         self.net_status = {n["id"]: n["status"] for n in core["nets"]}
         if getattr(self, "organ_reg", None) is not None:
@@ -477,7 +478,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         """Operator view between cycles (polls, controls, a new viewer).
         No cycle is stepped, so per-cell statuses are carried from the
         last committed cycle."""
-        snap = self._snapshot(self._regime(self.forest), [], {})
+        snap = self.readouts.snapshot(self._regime(self.forest), [], {})
         snap["history"] = list(self.history)
         if competence_history:
             snap["competence_history"] = list(

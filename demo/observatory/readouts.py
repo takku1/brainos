@@ -1,7 +1,13 @@
-"""Read-only views of engine state: science panel, journal tail, the per-cycle snapshot broadcast to the browser, and per-cell detail.
+"""Readouts: the Observatory's read model.
 
-Mixin of observatory_server.Engine (split from the 2.2k-line
-monolith; behaviour unchanged). Uses engine state through self.
+The cycle record (cycle_core) holds the measured facts the engine
+decides from; the presentation (present) builds operator views over it;
+health, findings, per-cell detail, the intent and capability views and
+the cycle history are readouts over committed state. The service owns no
+state: every value is read from the engine's owners (forest, treasury,
+measurement, tally, spend, monitor, controllers). Nothing here feeds a
+decision except the cycle record itself (doc 110: committed read models
+only; polling cannot change decisions).
 """
 from ._shared import *  # noqa: F401,F403
 from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
@@ -10,14 +16,17 @@ from .runtime_bridge import runtime_summary
 from .science_registry import hypothesis_registry
 
 
-class ReadoutsMixin:
+class Readouts:
+    def __init__(self, engine):
+        self.e = engine
+
     # ---------------- snapshot ----------------
-    def _snapshot(self, regime, trained, deliveries, burn=None, *, committed=False):
+    def snapshot(self, regime, trained, deliveries, burn=None, *, committed=False):
         """Full operator view: the cycle record plus presentation."""
-        return self._present(self._cycle_core(
+        return self.present(self.cycle_core(
             regime, trained, deliveries, burn, committed=committed))
 
-    def _cycle_core(self, regime, trained, deliveries, burn=None, *, committed=False):
+    def cycle_core(self, regime, trained, deliveries, burn=None, *, committed=False):
         """The cycle record: measured facts the engine decides from.
 
         Statuses, health (the regulator's input), the population-cap
@@ -27,13 +36,13 @@ class ReadoutsMixin:
         committed read models only; polling cannot change decisions).
         Keys match the snapshot's, so the snapshot is a superset.
         """
-        f = self.forest
-        if not committed and self.history:
-            regime = self.history[-1]["regime"]
+        f = self.e.forest
+        if not committed and self.e.history:
+            regime = self.e.history[-1]["regime"]
         maxflops = max((n.flops for n in f.nets), default=1) or 1
         total = sum(n.flops for n in f.nets) + sum(
             e.flops for e in f.edges.values())
-        events = list(self.tally.last_events)
+        events = list(self.e.tally.last_events)
         skipped_now = {r.get("net") for r in events
                        if r.get("kind") == "slot-skipped-budget"}
         in_delta, out_delta = {}, {}
@@ -43,13 +52,13 @@ class ReadoutsMixin:
             in_delta[e.target] = in_delta.get(e.target, 0) + d
         disc = {"queue": len(getattr(f, "_discovery", [])),
                 "retired": len(getattr(f, "_retired", set()))}
-        intent = self.intent
+        intent = self.e.intent
         ticks = intent["ticks"] if intent else 0
         lin_by_child = {
             r.get("child"): r
-            for r in (list(self.division.lineage) if self.division else [])
+            for r in (list(self.e.division.lineage) if self.e.division else [])
         }
-        eu_map = (self.measurement.science or {}).get("edge_utility") or {}
+        eu_map = (self.e.measurement.science or {}).get("edge_utility") or {}
         unavailable_list = [
             "held-probe & inference ground-truth labels",
             "other cells' internal weights & activations",
@@ -70,7 +79,7 @@ class ReadoutsMixin:
             else:
                 st = "idle"
             if not committed:
-                st = self.net_status.get(n.id, st)
+                st = self.e.net_status.get(n.id, st)
             lrec = lin_by_child.get(n.id)
             nets.append({
                 "id": n.id, "params": n.n_params(), "flops": n.flops,
@@ -84,10 +93,10 @@ class ReadoutsMixin:
                 "flops_share": n.flops / max(1, total),
                 "size_norm": (n.flops / maxflops) ** 0.5,
                 "status": st,
-                "skips": self.tally.skip_tally.get(n.id, 0),
+                "skips": self.e.tally.skip_tally.get(n.id, 0),
                 "in_msgs": in_delta.get(n.id, 0),
                 "out_msgs": out_delta.get(n.id, 0),
-                "lift": self.measurement.lift.get(n.id, 0.0),
+                "lift": self.e.measurement.lift.get(n.id, 0.0),
                 "parent": getattr(n, "parent", None),
                 "born": getattr(n, "born_cycle", None),
                 "lineage_reason": lrec.get("reason") if lrec else None,
@@ -112,13 +121,13 @@ class ReadoutsMixin:
                 "state": e.state, "w": e.w, "a": e.a, "b": e.b,
                 "sends": e.sends, "delta": deliveries.get(e.id, 0),
                 "flops": e.flops, "evidence": e.evidence,
-                "contrib": self.measurement.edge_contrib(e),
+                "contrib": self.e.measurement.edge_contrib(e),
                 "removal_delta": delta_v,
                 "delta_per_mflop": _finite_or_none(dpm),
-                "divs": self.tally.div_tally.get(e.id, 0),
+                "divs": self.e.tally.div_tally.get(e.id, 0),
                 "streak": getattr(e, "dormant_streak", 0),
                 "born": getattr(e, "born_cycle", 0),
-                "verdict": self.tally.verdicts.get(e.id),
+                "verdict": self.e.tally.verdicts.get(e.id),
                 "joint": bool(getattr(e, "joint", False)),
                 "jv_len": len(getattr(e, "jv", None) or []),
             })
@@ -129,15 +138,15 @@ class ReadoutsMixin:
         gains_all = [g for n in nets for g in n["gains"]]
         mean_g = sum(gains_all) / max(1, len(gains_all))
         diversity = sum((g - mean_g) ** 2 for g in gains_all) / max(1, len(gains_all))
-        recent = self.spend.recent_shares()
+        recent = self.e.spend.recent_shares()
         shares = (list(recent.values()) if recent is not None
                   else [n["flops_share"] for n in nets])
         concentration = sum(s * s for s in shares)
-        spent = self.spent_base + total
+        spent = self.e.spent_base + total
         try:
-            train_rec = self.budgets.store.get("budget", self.budget_id)
+            train_rec = self.e.budgets.store.get("budget", self.e.budget_id)
             budget_train = train_rec.get("spent", {}).get("flops", 0)
-            meas_rec = self.budgets.store.get("budget", f.measure_bid)
+            meas_rec = self.e.budgets.store.get("budget", f.measure_bid)
             budget_measure = meas_rec.get("spent", {}).get("flops", 0)
         except Exception:
             budget_train, budget_measure = 0, 0
@@ -147,43 +156,43 @@ class ReadoutsMixin:
             "active_edges": sum(1 for e in edges if e["state"] == "active"),
             "deliveries": sum(deliveries.values()),
             "promoted": promoted, "rejected": rejected,
-            "spent": spent, "capacity": self.capacity,
+            "spent": spent, "capacity": self.e.capacity,
             "budget_spent_train": budget_train,
             "budget_spent_measure": budget_measure,
-            "compute_pct": 100.0 * spent / self.capacity,
+            "compute_pct": 100.0 * spent / self.e.capacity,
             "diversity": diversity, "concentration": concentration,
             "total_params": sum(n["params"] for n in nets),
             "measured_flops": f.measure_flops,
         }
-        owners = (getattr(self, "router", None).owners.get(regime, [])
-                  if getattr(self, "router", None) is not None else [])
+        owners = (getattr(self.e, "router", None).owners.get(regime, [])
+                  if getattr(self.e, "router", None) is not None else [])
         owner_errors = [n["mse"] for n in nets if n["id"] in owners
                         and n["mse"] is not None]
         metrics["best_owner_mse"] = min(owner_errors) if owner_errors else None
         burn = burn or dict.fromkeys(BURN_KEYS, 0)
         try:
-            charged_train, train_caps = self.store.db.execute(
+            charged_train, train_caps = self.e.store.db.execute(
                 "SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.spent.flops'),0)),0),"
                 " COALESCE(SUM(COALESCE(json_extract(body,'$.capacity.flops'),0)),0)"
                 " FROM records WHERE kind='budget' AND id IS NOT ?",
                 (f.measure_bid,)).fetchone()
         except Exception:
-            charged_train, train_caps = budget_train, self.capacity
+            charged_train, train_caps = budget_train, self.e.capacity
         resources = {
-            "spend_truth": self.treasury.charged_vs_metered(),
-            "income": self.income if self.sun_on else 0,
-            "sun_on": self.sun_on,
-            "reserve_cap": self.reserve_cap,
-            "reserves": self.treasury.reserves(),
+            "spend_truth": self.e.treasury.charged_vs_metered(),
+            "income": self.e.income if self.e.sun_on else 0,
+            "sun_on": self.e.sun_on,
+            "reserve_cap": self.e.reserve_cap,
+            "reserves": self.e.treasury.reserves(),
             "burn": burn,
-            "lifetime_metered": dict(self.spend.life),
+            "lifetime_metered": dict(self.e.spend.life),
             "lifetime_charged_train": charged_train,
             "lifetime_capacity_issued": train_caps,
             "reservations": held_n,
-            "audit": self.treasury.audit(),
-            "store_records": self.monitor.store_counts(),
+            "audit": self.e.treasury.audit(),
+            "store_records": self.e.monitor.store_counts(),
         }
-        intent_block = self._intent_block(regime)
+        intent_block = self.e._intent_block(regime)
         strip = {"cycle": f.cycle, "regime": regime,
                  "avg_mse": metrics["avg_mse"],
                  "active": metrics["active_edges"],
@@ -197,7 +206,7 @@ class ReadoutsMixin:
                                   if intent_block else None),
                  "blocked": (intent_block["blocked"]
                              if intent_block else 0)}
-        window = ([s for s in self.history[-10:]] + [strip])
+        window = ([s for s in self.e.history[-10:]] + [strip])
         learned = [s.get("trained_n", 0) for s in window]
         talked = [s.get("deliveries", 0) for s in window]
         since_learning = 0
@@ -209,50 +218,50 @@ class ReadoutsMixin:
                              and len(window) >= 5),
                   "cycles_since_learning": since_learning,
                   "window": len(window)}
-        health_block = _clean(self._health(nets, resources))
+        health_block = _clean(self.health(nets, resources))
         return {
-            "cycle": f.cycle, "regime": regime, "running": self.running,
-            "fault": self.fault, "fail_streak": self.fail_streak,
-            "env": self.env_name, "discovery": disc,
+            "cycle": f.cycle, "regime": regime, "running": self.e.running,
+            "fault": self.e.fault, "fail_streak": self.e.fail_streak,
+            "env": self.e.env_name, "discovery": disc,
             "nets": nets, "edges": edges, "metrics": metrics,
             "resources": resources, "freeze": freeze, "intent": intent_block,
             "stability": {
-                "div_by_edge": dict(self.tally.div_tally),
-                "div_by_regime": dict(self.tally.div_by_regime),
-                "div_waste_flops": self.tally.div_waste,
-                "quarantines": self.tally.gov_counts.get(
+                "div_by_edge": dict(self.e.tally.div_tally),
+                "div_by_regime": dict(self.e.tally.div_by_regime),
+                "div_waste_flops": self.e.tally.div_waste,
+                "quarantines": self.e.tally.gov_counts.get(
                     "operator-restore-quarantine", 0),
-                "legacy_regime_counters_discarded": self.tally.legacy_regime_counters_discarded,
+                "legacy_regime_counters_discarded": self.e.tally.legacy_regime_counters_discarded,
             },
             "events": events, "trained": trained, "strip": strip,
-            "history": list(self.history),
-            "science": _clean(self.measurement.science),
-            "science_cycle": self.measurement.science_cycle,
+            "history": list(self.e.history),
+            "science": _clean(self.e.measurement.science),
+            "science_cycle": self.e.measurement.science_cycle,
             "health": health_block}
 
-    def _present(self, core):
+    def present(self, core):
         """Presentation over a cycle record: operator views, readouts and
         explanations. Read-only; nothing here feeds a decision."""
-        f = self.forest
+        f = self.e.forest
         regime, trained, nets = core["regime"], core["trained"], core["nets"]
         intent_block, health_block = core["intent"], core["health"]
-        rt = (runtime_summary(self.runtime)
-              if getattr(self, "runtime", None) is not None else None)
+        rt = (runtime_summary(self.e.runtime)
+              if getattr(self.e, "runtime", None) is not None else None)
         rt_cells = (rt or {}).get("cells") or {}
         for n in nets:
             n["cell_runtime"] = rt_cells.get(n["id"])
         # Per-cell operational record (doc 72): purpose, objective,
         # current action and measured contribution, for every env.
-        OPV.attach(nets, self.env_name, regime,
-                   competence=(self.measurement.science or {}).get("competence"),
-                   tactics=({r: self._scenario_intel(r)["tactic"]
+        OPV.attach(nets, self.e.env_name, regime,
+                   competence=(self.e.measurement.science or {}).get("competence"),
+                   tactics=({r: self.e._scenario_intel(r)["tactic"]
                              for r in f.seasons.schedule()}
-                            if self.env_name == "cyber" else None),
+                            if self.e.env_name == "cyber" else None),
                    operator_intent=(intent_block or {}).get("objective"))
-        tasks_block = _clean(self.task_learner.block()
-                             if self.task_learner else None)
-        tel_summary = _clean(self.monitor.telemetry.summary())
-        intent_view = _clean(self._intent_view(
+        tasks_block = _clean(self.e.task_learner.block()
+                             if self.e.task_learner else None)
+        tel_summary = _clean(self.e.monitor.telemetry.summary())
+        intent_view = _clean(self.intent_view(
             regime, nets, intent_block, health_block, tasks_block))
         metrics, resources = core["metrics"], core["resources"]
         edges = core["edges"]
@@ -266,95 +275,95 @@ class ReadoutsMixin:
                 "cycle": core["cycle"], "regime": regime,
                 "running": core["running"],
                 "elapsed_s": round(
-                    time.time() - getattr(self, "started_at", time.time()), 1),
-                "speed": self.speed, "pinned": self.pinned,
+                    time.time() - getattr(self.e, "started_at", time.time()), 1),
+                "speed": self.e.speed, "pinned": self.e.pinned,
                 "fault": core["fault"], "fail_streak": core["fail_streak"],
-                "arm": f.arm, "seed_start": self.seed_start,
-                "env": self.env_name, "schedule": f.seasons.schedule(),
-                "config": {"env": self.env_name,
-                           "cyber_mode": self.cyber_mode,
+                "arm": f.arm, "seed_start": self.e.seed_start,
+                "env": self.e.env_name, "schedule": f.seasons.schedule(),
+                "config": {"env": self.e.env_name,
+                           "cyber_mode": self.e.cyber_mode,
                            "training_workers": f.training_workers,
-                           "edge_mode": self.edge_mode,
-                           "growth": self.growth,
-                           "nets": self.nets_n, "hidden": self.hidden},
+                           "edge_mode": self.e.edge_mode,
+                           "growth": self.e.growth,
+                           "nets": self.e.nets_n, "hidden": self.e.hidden},
                 "discovery": core["discovery"],
                 "runtime": _clean(rt),
                 "nets": nets, "edges": edges, "metrics": metrics,
                 "resources": resources, "freeze": core["freeze"],
                 "intent": intent_block,
                 "intent_view": intent_view,
-                "sun": {"on": self.sun_on, "income": self.income,
-                        "cap": self.reserve_cap},
+                "sun": {"on": self.e.sun_on, "income": self.e.income,
+                        "cap": self.e.reserve_cap},
                 "stability": core["stability"],
                 "events": core["events"], "trained": trained,
                 "strip": core["strip"],
                 "history": core["history"],
                 "science": core["science"],
                 "science_cycle": core["science_cycle"],
-                "science_defs": self.measurement.DEFS,
+                "science_defs": self.e.measurement.DEFS,
                 "science_registry": hypothesis_registry(),
-                "goal0_status": self.monitor.goal0_status,
+                "goal0_status": self.e.monitor.goal0_status,
                 "goal0_summary": (
-                    _clean({k: v for k, v in self.monitor.goal0_cache.items()
+                    _clean({k: v for k, v in self.e.monitor.goal0_cache.items()
                             if k != "rows"})
-                    if self.monitor.goal0_cache else None),
-                "competence_history": list(self.measurement.competence_history),
-                "lineage": _clean(list(self.division.lineage)
-                                  if self.division else
-                                  sorted(self._lineage_records(),
+                    if self.e.monitor.goal0_cache else None),
+                "competence_history": list(self.e.measurement.competence_history),
+                "lineage": _clean(list(self.e.division.lineage)
+                                  if self.e.division else
+                                  sorted(self.e._lineage_records(),
                                          key=lambda r: (r.get("born", 0),
                                                         str(r.get("child"))))[-40:]),
-                "development": _clean(self._development_readout()),
-                "concept_discovery": _clean(self._discovery_readout()),
-                "development_mode": getattr(self, "development", "measured"),
+                "development": _clean(self.e._development_readout()),
+                "concept_discovery": _clean(self.e._discovery_readout()),
+                "development_mode": getattr(self.e, "development", "measured"),
                 "creations": _clean(
-                    {"proposals": list(self.creation.proposals[-12:]),
-                     "creations": list(self.creation.creations)}
-                    if self.creation else None),
+                    {"proposals": list(self.e.creation.proposals[-12:]),
+                     "creations": list(self.e.creation.creations)}
+                    if self.e.creation else None),
                 "population_cap": _clean(
-                    self.pop_cap.block() if self.pop_cap else None),
+                    self.e.pop_cap.block() if self.e.pop_cap else None),
                 "devops": _clean(
                     {"catalogue": DEVOP_CATALOGUE,
-                     "ops": list(self.devops.ops[-16:]),
-                     "trial": ({"a": self.devops.trial["a"],
-                                "b": self.devops.trial["b"],
-                                "campaign": self.devops.trial["campaign"]}
-                               if self.devops.trial else None),
+                     "ops": list(self.e.devops.ops[-16:]),
+                     "trial": ({"a": self.e.devops.trial["a"],
+                                "b": self.e.devops.trial["b"],
+                                "campaign": self.e.devops.trial["campaign"]}
+                               if self.e.devops.trial else None),
                      "archived_pruned": [a["id"] for a in
-                                         self.devops.archive],
+                                         self.e.devops.archive],
                      "suspended": [r["id"] for r in
-                                   self.devops.suspended],
-                     "retired": list(self.devops.retired)}
-                    if self.devops else None),
+                                   self.e.devops.suspended],
+                     "retired": list(self.e.devops.retired)}
+                    if self.e.devops else None),
                 "tasks": tasks_block,
-                "framework": _clean(self.framework.block()),
-                "capabilities": _clean(self._capabilities_view(
+                "framework": _clean(self.e.framework.block()),
+                "capabilities": _clean(self.capabilities_view(
                     nets, rt, tasks_block)),
                 "telemetry": tel_summary,
                 "cyber": CY.soc_block({
-                    "env": self.env_name, "regime": regime,
-                    "scenario_intel": self._scenario_intel(regime),
+                    "env": self.e.env_name, "regime": regime,
+                    "scenario_intel": self.e._scenario_intel(regime),
                     "schedule": f.seasons.schedule(),
                     "procedural": hasattr(f.seasons, "regime_at"),
                     "metrics": metrics, "nets": nets, "edges": edges,
-                    "resources": resources, "science": _clean(self.measurement.science),
+                    "resources": resources, "science": _clean(self.e.measurement.science),
                     "telemetry": tel_summary, "tasks": tasks_block}),
                 "health": health_block,
-                "routing": _clean(self.router.block(self.forest)
-                                  if getattr(self, "router", None) is not None
+                "routing": _clean(self.e.router.block(self.e.forest)
+                                  if getattr(self.e, "router", None) is not None
                                   else None),
-                "coverage": self.monitor.coverage(),
+                "coverage": self.e.monitor.coverage(),
                 "not_implemented": (
                     ["structural development: legacy demo DevOps/Division/"
                      "Creation arm is running (src ForestDevelopment is off)"]
-                    if getattr(self, "develop", None) is None else []) + (
+                    if getattr(self.e, "develop", None) is None else []) + (
                     ["concept discovery (cognition.concepts / acquisition) "
                      "runs only in cyber runs"]
-                    if getattr(self, "discovery", None) is None else []) + [
+                    if getattr(self.e, "discovery", None) is None else []) + [
                     "research value calibration, full learning-artifact "
                     "versioning, and collective reliability routing remain open"]}
 
-    def _health(self, nets, resources=None, window=120):
+    def health(self, nets, resources=None, window=120):
         """What the run is telling us, from committed measurements only.
 
         Read-only diagnosis over the telemetry ring (last `window`
@@ -364,8 +373,8 @@ class ReadoutsMixin:
         and how much structure churns. Findings are ranked; each names
         its evidence and a suggested lever. Unknown stays unknown.
         """
-        recs = self.monitor.telemetry.history(limit=window)
-        f = self.forest
+        recs = self.e.monitor.telemetry.history(limit=window)
+        f = self.e.forest
         out = {"window": len(recs),
                "cycles": ([recs[0]["cycle"], recs[-1]["cycle"]]
                           if recs else None)}
@@ -377,7 +386,7 @@ class ReadoutsMixin:
         total = sum(burn.values())
         n = max(1, len(recs))
         per = {k: v / n for k, v in burn.items()}
-        income = self.income if self.sun_on else 0
+        income = self.e.income if self.e.sun_on else 0
         out["spend"] = {
             "per_cycle": per,
             "share": ({k: v / total for k, v in burn.items()}
@@ -385,17 +394,17 @@ class ReadoutsMixin:
             "income": income,
             "training_budget_per_cycle": per["cell_train"]
             + per["edge_total"],
-            "comm_cap": f.comm_cap, "comm_share": self.comm_share,
+            "comm_cap": f.comm_cap, "comm_share": self.e.comm_share,
             "comm_skipped": f.comm_skipped,
             "evidence_cap": getattr(f, "evidence_cap", None),
-            "evidence_share": getattr(self, "evidence_share", None),
+            "evidence_share": getattr(self.e, "evidence_share", None),
             "evidence_deferred": getattr(f, "evidence_deferred", 0),
-            "science_every": self.measurement.science_every}
-        res = self.treasury.reserves()
+            "science_every": self.e.measurement.science_every}
+        res = self.e.treasury.reserves()
         deficit = out["spend"]["training_budget_per_cycle"] - income
-        out["budget"] = {"reserves": res, "cap": self.reserve_cap,
-                         "fraction": (res / self.reserve_cap
-                                      if self.reserve_cap else None),
+        out["budget"] = {"reserves": res, "cap": self.e.reserve_cap,
+                         "fraction": (res / self.e.reserve_cap
+                                      if self.e.reserve_cap else None),
                          "deficit_per_cycle": deficit,
                          "runway_cycles": (res / deficit
                                            if deficit > 0 else None)}
@@ -408,7 +417,7 @@ class ReadoutsMixin:
         out["activity"] = {"counts": status,
                            "learning_fraction": (status.get("learning", 0)
                                                  / cs if cs else None)}
-        rt = getattr(self, "router", None)
+        rt = getattr(self.e, "router", None)
         if rt is not None and rt.enabled and rt.owner_cycles:
             # Routing mode (doc 90): a non-owner idling on another
             # campaign's cycle is by design, not starvation. Learning is
@@ -443,13 +452,13 @@ class ReadoutsMixin:
         out["learning"] = learning
         out["learning_basis"] = "best-owner diagnostic; best-available fallback, not deployment utility"
         out["population_learning"] = trends(population)
-        sc = self.measurement.science or {}
+        sc = self.e.measurement.science or {}
         diff = sc.get("differentiation") or {}
         out["organization"] = {
             "cells": len(f.nets),
             "diversity": recs[-1].get("diversity") if recs else None,
             "differentiation_mean_D": diff.get("mean_D"),
-            "science_cycle": self.measurement.science_cycle}
+            "science_cycle": self.e.measurement.science_cycle}
         edges = []
         for eid, v in (sc.get("edge_utility") or {}).items():
             fl = v.get("flops")
@@ -465,12 +474,12 @@ class ReadoutsMixin:
             "edges": edges, "valued": len(edges),
             "no_value": len(useless),
             "no_value_flops": sum(e["flops"] or 0 for e in useless)}
-        ek = (self.monitor.telemetry.summary() or {}).get("event_kind_totals") or {}
+        ek = (self.e.monitor.telemetry.summary() or {}).get("event_kind_totals") or {}
         out["churn"] = {k: ek.get(k, 0) for k in (
             "cell-added", "cell-removed", "operator-devop-compete-start",
             "operator-devop-compete-kept-both", "operator-devop-prune",
             "structure-refused")}
-        trial = self.devops.trial if self.devops is not None else None
+        trial = self.e.devops.trial if self.e.devops is not None else None
         unavailable = ([p for p in (trial["a"], trial["b"]) if p not in f.by_id]
                        if trial else [])
         starved = [n["id"] for n in nets if (n.get("idle_cycles") or 0) >= 12]
@@ -480,7 +489,7 @@ class ReadoutsMixin:
             "unavailable_trial_participants": unavailable,
             "starved_cells": starved,
             "trial_pending": trial is not None}
-        out["findings"] = self._findings(out)
+        out["findings"] = self.findings(out)
         # --- Metabolism: separate charged ledger vs metered work ---
         truth = (resources or {}).get("spend_truth") or {}
         out["metabolism"] = {
@@ -533,8 +542,8 @@ class ReadoutsMixin:
                 "starving_cells": starving_n,
             },
             "stability": {
-                "divergences": sum((self.tally.div_tally or {}).values()),
-                "div_waste_flops": self.tally.div_waste,
+                "divergences": sum((self.e.tally.div_tally or {}).values()),
+                "div_waste_flops": self.e.tally.div_waste,
             },
         }
         # --- Functional health matrix (10 spec conditions) ---
@@ -591,9 +600,9 @@ class ReadoutsMixin:
              "status": ("warn" if unmeasured_cells > 0 or "science_stale" in last_diag_codes else "ok"),
              "evidence": "%d unmeasured cell(s) · science %s cycle(s) old (cadence %d)%s" % (
                  unmeasured_cells,
-                 (self.forest.cycle - self.measurement.science_cycle)
-                 if self.measurement.science_cycle is not None else "–",
-                 self.measurement.science_every,
+                 (self.e.forest.cycle - self.e.measurement.science_cycle)
+                 if self.e.measurement.science_cycle is not None else "–",
+                 self.e.measurement.science_every,
                  " · BEHIND CADENCE" if "science_stale" in last_diag_codes else "")},
         ]
         # --- Compact metabolism & reserve history for HEALTH chart ---
@@ -610,12 +619,12 @@ class ReadoutsMixin:
             }
             for r in recs[-60:]
         ]
-        if getattr(self, "organ_reg", None) is not None:
-            out["regulation"] = self.organ_reg.block(self)
+        if getattr(self.e, "organ_reg", None) is not None:
+            out["regulation"] = self.e.organ_reg.block(self.e)
         return out
 
     @staticmethod
-    def _findings(h):
+    def findings(h):
         F = []
 
         def add(sev, title, evidence, lever):
@@ -700,11 +709,11 @@ class ReadoutsMixin:
 
     # ---------------- operator controls ----------------
     def net_detail(self, net_id):
-        with self.lock:
-            f = self.forest
+        with self.e.lock:
+            f = self.e.forest
             net = f.by_id[net_id]
             samples = []
-            for x in self.cell_samples:
+            for x in self.e.cell_samples:
                 y, h, _ = net._forward(x)
                 samples.append({"x": list(x), "h": list(h), "y": y})
             # Incoming learned messages, evaluated on the same label-blind
@@ -730,7 +739,7 @@ class ReadoutsMixin:
                                     "per_sample": per})
             # Recent parameter change vs the previous cycle's snapshot.
             delta = None
-            prev = self.prev_snaps.get(net_id)
+            prev = self.e.prev_snaps.get(net_id)
             cur = net.snapshot()
             if prev:
                 def _l2(a, b):
@@ -747,7 +756,7 @@ class ReadoutsMixin:
                          "experience": (cur["experience"]
                                         - prev["experience"])}
             mse_series = [h["mse"].get(net_id)
-                          for h in self.history[-HISTORY_CAP:]]
+                          for h in self.e.history[-HISTORY_CAP:]]
             return {"id": net.id, "params": net.n_params(),
                     "cycle": f.cycle,
                     "flops": net.flops, "experience": net.experience,
@@ -758,8 +767,8 @@ class ReadoutsMixin:
                     "rho": _finite_or_none(f.rho[net.id]),
                     "samples": samples,
                     "in_messages": in_messages, "param_delta": delta,
-                    "status": self.net_status.get(net_id, "unknown"),
-                    "skips": self.tally.skip_tally.get(net_id, 0),
+                    "status": self.e.net_status.get(net_id, "unknown"),
+                    "skips": self.e.tally.skip_tally.get(net_id, 0),
                     "idle_cycles": f.cycle - f.last_trained[net_id],
                     "slots": f.slot_counts[net_id],
                     "regime_history": {
@@ -770,11 +779,11 @@ class ReadoutsMixin:
                     "mse_points": [
                         {"cycle": h["cycle"], "regime": h.get("regime"),
                          "mse": _finite_or_none((h.get("mse") or {}).get(net_id))}
-                        for h in self.history[-60:]
+                        for h in self.e.history[-60:]
                     ],
                     "cell_runtime": (
-                        runtime_summary(self.runtime).get("cells", {}).get(net_id)
-                        if getattr(self, "runtime", None) is not None else None),
+                        runtime_summary(self.e.runtime).get("cells", {}).get(net_id)
+                        if getattr(self.e, "runtime", None) is not None else None),
                     "unavailable": [
                         "held-probe & inference ground-truth labels",
                         "other cells' internal weights & activations",
@@ -782,13 +791,13 @@ class ReadoutsMixin:
                         "QUAL-sealed evaluation seeds",
                     ]}
 
-    def _intent_view(self, regime, nets, intent_block, health_block,
+    def intent_view(self, regime, nets, intent_block, health_block,
                      tasks_block):
         """Unified motivational & actionable view across all environments."""
         ops = [n.get("operational") for n in nets if n.get("operational")]
         purpose = (ops[0]["purpose"] if ops
                    else ("protect the simulated estate"
-                         if self.env_name == "cyber"
+                         if self.e.env_name == "cyber"
                          else "predict seasonal stream within budget"))
         self_intent_count = sum(1 for o in ops if o.get("intent"))
         proposals = []
@@ -825,8 +834,8 @@ class ReadoutsMixin:
                 })
 
         # 2. CreationController proposals (need -> vote -> spawn/reject)
-        if getattr(self, "creation", None) is not None:
-            for p in reversed(self.creation.proposals[-6:]):
+        if getattr(self.e, "creation", None) is not None:
+            for p in reversed(self.e.creation.proposals[-6:]):
                 need = p.get("need") or {}
                 spawned = p.get("spawned")
                 refused = p.get("refused")
@@ -862,9 +871,9 @@ class ReadoutsMixin:
                 })
 
         # 3. DevOps proposals/trials/operations
-        if getattr(self, "devops", None) is not None:
-            if self.devops.trial:
-                t = self.devops.trial
+        if getattr(self.e, "devops", None) is not None:
+            if self.e.devops.trial:
+                t = self.e.devops.trial
                 proposals.append({
                     "id": "trial:%s:%s" % (t.get("a"), t.get("b")),
                     "originator": "DevOps (head-to-head trial)",
@@ -878,7 +887,7 @@ class ReadoutsMixin:
                     "status": "executing",
                     "reason": "collecting trial window samples",
                 })
-            for op in reversed(self.devops.ops[-6:]):
+            for op in reversed(self.e.devops.ops[-6:]):
                 kind = op.get("op")
                 st = ("waiting-resources" if op.get("outcome") == "deferred"
                       else ("abandoned" if "rejected" in str(kind)
@@ -960,7 +969,7 @@ class ReadoutsMixin:
             {"level": "objective",
              "title": (intent_block["objective"] if intent_block
                        else ("contain %s campaign risk" % regime
-                             if self.env_name == "cyber"
+                             if self.e.env_name == "cyber"
                              else "minimize held-probe error on %s" % regime)),
              "status": "active",
              "source": ("operator objective" if intent_block
@@ -973,15 +982,15 @@ class ReadoutsMixin:
         ]
         recruitment = {
             "cells_active": len(nets),
-            "cells_dormant": len(self.devops.suspended) if self.devops else 0,
-            "cells_retired": len(self.devops.retired) if self.devops else 0,
+            "cells_dormant": len(self.e.devops.suspended) if self.e.devops else 0,
+            "cells_retired": len(self.e.devops.retired) if self.e.devops else 0,
             "connectors": (
-                [self.task_connector.name + " (" + self.task_connector.kind + ")"]
-                if getattr(self, "task_connector", None) else []),
+                [self.e.task_connector.name + " (" + self.e.task_connector.kind + ")"]
+                if getattr(self.e, "task_connector", None) else []),
             "workflows": (list(DEVOP_CATALOGUE.keys())
-                          if self.devops else []),
+                          if self.e.devops else []),
             "models": ["TinyNet 4-h-1 (%d cells)" % len(nets)],
-            "budget_id": self.budget_id,
+            "budget_id": self.e.budget_id,
         }
         return {
             "purpose": purpose,
@@ -992,7 +1001,7 @@ class ReadoutsMixin:
             "recruitment": recruitment,
         }
 
-    def _capabilities_view(self, nets, rt, tasks_block):
+    def capabilities_view(self, nets, rt, tasks_block):
         """Cross-cutting capability inventory (spec section 11)."""
         from tasks import TASKS as CYBER_TASKS
         caps = []
@@ -1024,7 +1033,7 @@ class ReadoutsMixin:
             "utilization": (rt or {}).get("scheduler_ticks_total", 0),
             "reliability": None,
         })
-        framework = self.framework.block()
+        framework = self.e.framework.block()
         for name, source, use, cost in (
             ('ResearchService', 'cognition/epistemic.py', framework['research']['completed'], 'declared validation FLOPs'),
             ('Evidence analysis activities', 'cognition/activities.py', len(framework['activities']['recent']), '1 tick/job'),
@@ -1037,14 +1046,14 @@ class ReadoutsMixin:
 
     def cycle_history(self, cycle_num):
         """Historical state snapshot for a specific past cycle."""
-        with self.lock:
-            recs = self.monitor.telemetry.history(limit=HISTORY_CAP)
+        with self.e.lock:
+            recs = self.e.monitor.telemetry.history(limit=HISTORY_CAP)
             rec = next((r for r in recs if r.get("cycle") == cycle_num), None)
-            strip = next((h for h in self.history if h.get("cycle") == cycle_num), None)
-            comp = next((c for c in self.measurement.competence_history
+            strip = next((h for h in self.e.history if h.get("cycle") == cycle_num), None)
+            comp = next((c for c in self.e.measurement.competence_history
                          if c.get("cycle") == cycle_num), None)
             try:
-                rows = self.store.db.execute(
+                rows = self.e.store.db.execute(
                     "SELECT seq, body FROM events ORDER BY seq DESC LIMIT 250"
                 ).fetchall()
                 ev_at = []

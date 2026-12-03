@@ -75,10 +75,10 @@ class ObserverIndependenceTest(unittest.TestCase):
                     quiet.step_one()
                     observed.step_one()
                     for _ in range(frequency):
-                        observed._snapshot(observed._regime(), [], {})
-                        observed.net_detail('n0')
+                        observed.readouts.snapshot(observed._regime(), [], {})
+                        observed.readouts.net_detail('n0')
                         observed.entity_history('n0')
-                        observed.cycle_history(observed.forest.cycle)
+                        observed.readouts.cycle_history(observed.forest.cycle)
                         observed.monitor.telemetry.export_jsonl()
                         observed.devmem.summary(observed.forest.cycle)
                 self.assertEqual(semantic_state(quiet), semantic_state(observed))

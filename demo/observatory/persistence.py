@@ -525,7 +525,7 @@ class PersistenceMixin:
                 f.regime_probe.setdefault(regime, {})[net.id] = f.probe[net.id]
             self.manifest["cycles"].append(c)
             self.history.append(
-                self._cycle_core(regime, [], {})["strip"])
+                self.readouts.cycle_core(regime, [], {})["strip"])
             del self.history[:-HISTORY_CAP]
 
     # ---------------- cell inspector (label-blind) ----------------

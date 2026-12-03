@@ -77,8 +77,8 @@ class StagnationRegressionTest(unittest.TestCase):
                     e.forest.last_trained['n0'] = -50
                     before = copy.deepcopy(e.organ_reg.snapshot_state())
                     seq = e.store.db.execute('SELECT MAX(seq) FROM events').fetchone()[0]
-                    e._snapshot(e._regime(), [], {})
-                    e._snapshot(e._regime(), [], {})
+                    e.readouts.snapshot(e._regime(), [], {})
+                    e.readouts.snapshot(e._regime(), [], {})
                     self.assertEqual(e.organ_reg.snapshot_state(), before)
                     self.assertEqual(e.store.db.execute(
                         'SELECT MAX(seq) FROM events').fetchone()[0], seq)

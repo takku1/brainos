@@ -28,7 +28,7 @@ class ObservationalContractTest(unittest.TestCase):
         self.e.store.event('audit-pending-event', cycle=0)
         self.e.net_status['n0'] = 'learning'
         before = copy.deepcopy((self.e.tally.gov_counts, self.e.net_status, self.e.tally.last_seq))
-        self.e._snapshot(self.e._regime(), [], {})
+        self.e.readouts.snapshot(self.e._regime(), [], {})
         self.assertEqual((self.e.tally.gov_counts, self.e.net_status, self.e.tally.last_seq), before)
 
     def test_ingestion_processes_all_events_but_bounds_display(self):
@@ -45,7 +45,7 @@ class ObservationalContractTest(unittest.TestCase):
 
     def test_history_does_not_substitute_a_different_cycle(self):
         self.e.step_one()
-        result = self.e.cycle_history(999999)
+        result = self.e.readouts.cycle_history(999999)
         self.assertIsNone(result['record'])
         self.assertEqual(result['requested_cycle'], 999999)
 
@@ -63,12 +63,12 @@ class ObservationalContractTest(unittest.TestCase):
         regime = e._regime()
         e.forest.probe = {'n0': 0.01, 'n1': 0.99}
         e.router.owners = {regime: ['n0']}
-        sample = e._snapshot(regime, [], {})
+        sample = e.readouts.snapshot(regime, [], {})
         for cycle in range(10):
             row = copy.deepcopy(sample)
             row['cycle'] = cycle
             e.monitor.telemetry.record_snapshot(row, {})
-        health = e._health(sample['nets'])
+        health = e.readouts.health(sample['nets'])
         self.assertAlmostEqual(health['population_learning'][0]['late'], 0.5)
         self.assertAlmostEqual(health['learning'][0]['late'], 0.01)
         self.assertNotIn('Campaigns not improving', [x['title'] for x in health['findings']])

@@ -82,7 +82,7 @@ class ObservatorySpecTest(unittest.TestCase):
             self.assertTrue(snap["capabilities"])
             self.assertIn("estate", snap["cyber"])
             self.assertIn("task_economics", snap["cyber"])
-            hist = e.cycle_history(2)
+            hist = e.readouts.cycle_history(2)
             self.assertEqual(hist["requested_cycle"], 2)
             self.assertIsNotNone(hist["record"])
             json.dumps(hist)
