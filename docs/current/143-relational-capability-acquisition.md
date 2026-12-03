@@ -168,6 +168,26 @@ passed 17 tests and a subsequent broad run passed **1,070 tests in 287.847s**.
 That broad result precedes the final replay-depth/direct-route hardening above;
 final integrated evidence is recorded separately, not inferred from this run.
 
+## Raw/schema control: the environment declares its relationship (negative finding)
+
+`tools/s6_schema_control.py` reads only the governed `schema` and `catalog`
+observations available to every arm, replays the declared DDL and visible rows
+in an in-memory SQLite and answers each case by attempting the insert. No
+probes, model or grammar. Result, seeds 5 and 11, all six fixture mechanisms
+including `even-sum` (outside the learner grammar): **0 errors on 81 cases,
+7 declared flops**. The structural arm needed 8 probes and about 28.8M declared
+flops (fixture prices, not measured work) to reach a 5-rule family.
+
+Consequence: in this environment the relationship to be "discovered" is
+written in observable configuration. Neither the structural loop nor semantic
+assistance can show acquisition advantage over reading it, which also explains
+the null semantic result. Comparative S6 qualification on the current
+fixtures would measure documentation reading, not development. The
+engineering results above (loop, qualification, delivery, recovery) are
+unaffected. Before the protocol is frozen, the environment must hide the
+relationship from configuration (behavioural enforcement the learner cannot
+read) or S6 must be reported as not demonstrated on these fixtures.
+
 ## Remaining S6 gates and subsequent live cleanup
 
 Before completing S6: freeze the protocol; implement strong raw/schema,
