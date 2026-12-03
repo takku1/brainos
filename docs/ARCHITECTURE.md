@@ -112,7 +112,8 @@ They are not new research directions.
 | R8 Application and Observatory | High | `demo/observatory/framework.py`, `demo/observatory_server.py` | Reusable orchestration moved to source owners; the Observatory is a read-only projection of committed state | M8 |
 
 Sequence: R1, then R2, R3 and R7 as one shared engineering foundation,
-then R4, R5, R6, R8. R7 is exercised throughout R2 and R3 (every new
+then R4, R5, R6, R8. The joint R2/R3/R7 design and its first slices are in
+[ADR 0021](adr/0021-execution-competence-recovery-foundation.md). R7 is exercised throughout R2 and R3 (every new
 execution or competence transition gets its crash and settlement tests in
 the same change), not deferred until they finish. Integrating cognition
 into an execution architecture that cannot yet preserve state, ownership and
