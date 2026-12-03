@@ -113,13 +113,44 @@ continuous development slice. Key checks cover:
 - Unsafe predictions, absent continuations and stale artifact epochs prevent
   application; an admitted valid write actually advances SQLite state.
 
-These are not arbitrary-interruption qualification of the complete new loop.
-The new driver still needs durable stage-resume/recovery testing, including cuts
-between direct instrumentation and learner jobs. The earlier physical Activity
-and Semantic Contracts crash evidence does not automatically cover this driver.
-The parallel architecture proposal in ADR 0021 covers plain Runtime holding
-recovery; integrate that shared foundation before qualifying this driver's
-interruption behavior rather than introducing an S6-specific ledger/reconciler.
+## Interruption qualification (engineering, 2026-12-03)
+
+`tools/s6_crash_sweep.py` kills a child process immediately before each
+journal event of one execution (the enclosing transaction rolls back), resumes
+through plain `open_slice(resume=...)` and finishes. It judges an equivalent
+cognitive outcome, not an identical history: interrupted attempts legitimately
+add cost and journal events.
+
+| Pass | Pipeline | Kill points | Failed | Unresolved |
+| --- | --- | --- | --- | --- |
+| 1 | open, acquire, close, qualify | 335 of 335 events | 0 | 0 |
+| 2 | + delivery, adoption, recipient inference, one certified estate write | 88 (events 330-417) | 0 | 3 |
+
+Checked at every point: same retained skill (digest) and acquisition trace;
+qualified with zero errors; recipient predictions unchanged; no HELD holding;
+no running governed attempt; balanced audit; spend at least the reference (no
+refunds); estate writes at most the reference (no duplicate external effect).
+Extra expenditure: 121 of 335 points (pass 1) and 25 of 88 (pass 2) re-paid an
+interrupted attempt, from 1 unit to one 3,000,000-unit question stage.
+
+The three unresolved points are kills inside the estate write's own
+transaction. The write is atomic with its receipt, so it provably did not
+happen, but the attempt stays `unknown` and is never repeated: safe, not yet
+live. Resolving such uncertainty by investigation is future inquiry work, not
+added here.
+
+Defects the sweep found, by owner, each repaired at its owner:
+
+| Owner | Defect | Repair |
+| --- | --- | --- |
+| Kernel (Runtime/governance) | Standalone `governed_job` attempts (instrument jobs, qualification, admission, estate writes) left `running` by a crash were never settled: held budget and a key refused forever | `Runtime` resume invokes `reconcile_job` for orphaned attempts on its budget (charge cap, `unknown`, never re-run) |
+| Capability (Instruments) | Interrupted maintenance keyed only by (cycle, epoch) blocked every later observation of the epoch | Maintenance, which has no external effect, repeats under a derived key and is paid again |
+| S6 orchestration | `acquire` re-ran from the start and refused existing stage ids; setup and an open interrupted before funding were not resumable | Create-if-absent setup; completed stages return durable results; interrupted repeatable stages (observations, learner jobs, qualification, admission certificate) retry under a derived key; semantic calls and estate writes are never retried |
+
+Scope: interruption at every recorded journal event of this one structural
+execution (seed 5). It is not proof under every interleaving, concurrent
+crash, storage fault, external failure or the semantic arm, which was not
+swept. `tests/test_s6_recovery.py` replays five sampled failing nodes.
 
 Later boundary checks reproduced and repaired a deepest-admitted-query replay
 failure in FiniteModelSet and missing purpose-version guards on direct fixture

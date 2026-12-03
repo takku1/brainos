@@ -128,10 +128,23 @@ class Instruments:
     def _maintenance_key(self, capture):
         return digest([capture['cycle'], capture['epoch']])
 
+    def _maintenance_job(self, capture):
+        """Maintenance key for this capture. An attempt interrupted by a crash
+        (``unknown``, already charged by reconcile_job) would otherwise block
+        every observation of the epoch; maintenance is bookkeeping with no
+        external effect, so it is repeated under a derived key and paid again."""
+        base = self._maintenance_key(capture)
+        for n in range(4):
+            key = base if n == 0 else base + '#retry' + str(n)
+            rows = self.store.find('governed-job', id=self._key('maintain', key))
+            if not rows or rows[0]['status'] != 'unknown':
+                return key
+        raise Refused('maintenance exhausted its interrupted-attempt retries')
+
     def maintain(self):
         with self.store.mutex:
             capture = self._capture()
-        key = self._maintenance_key(capture)
+            key = self._maintenance_job(capture)
         inputs = dict(capture=capture)
         definition = self.definition['configurations'][capture['config']['id']]
         def check():
@@ -170,7 +183,7 @@ class Instruments:
                 if self._capture() != capture:
                     raise Refused('observation configuration/cycle changed before admission')
                 first_check = False
-            paid = self._completed(self._key('maintain', self._maintenance_key(capture)),
+            paid = self._completed(self._key('maintain', self._maintenance_job(capture)),
                                    dict(capture=capture))
             if paid != capture:
                 raise Refused('observation lacks paid maintenance')

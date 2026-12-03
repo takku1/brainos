@@ -128,14 +128,21 @@ class AbandonedHoldTest(unittest.TestCase):
         self.assertEqual(self.figures(rt, budget), (7, 3, 0))
         self.assertEqual(self.settled_events(rt), [])
 
-    def test_running_governed_job_is_left_to_reconcile_job(self):
+    def test_orphaned_governed_job_is_settled_once_by_reconcile_job(self):
         budget = crash(self.db, "job")
         rt = self.reopen(budget)
-        # Runtime open must not settle a hold its attempt record owns.
-        self.assertEqual(self.figures(rt, budget), (7, 0, 1))
-        reconcile_job(rt, "job-1")
+        # Runtime open invokes the attempt's own settler, reconcile_job:
+        # cap charged, outcome unknown, effect never re-run.
         self.assertEqual(self.figures(rt, budget), (7, 3, 0))
+        self.assertEqual(rt.store.get("governed-job", "job-1")["status"], "unknown")
         self.assertEqual(self.settled_events(rt), [])
+        reconcile_job(rt, "job-1")                     # repeat is a no-op
+        rt.close()
+        rt = self.reopen(budget)
+        self.assertEqual(self.figures(rt, budget), (7, 3, 0))
+        import json
+        kinds = [json.loads(b[0])["kind"] for b in rt.store.db.execute("SELECT body FROM events")]
+        self.assertEqual(kinds.count("job-unknown"), 1)
 
     def test_crashed_scheduler_tick_is_paid(self):
         budget = crash(self.db, "tick")

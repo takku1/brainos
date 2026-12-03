@@ -179,6 +179,15 @@ waves as their strategy. Designed after S2 fixes the version domain.
   parity `d563c22e8301725a` unchanged (4.4 s, baseline 5.0 s), recovery
   drill 24 trials, 21 checked, 0 failed.
 
+## S6 interruption sweep (after S1)
+
+The S6 driver sweep (doc 143) found one kernel gap in S1's single-settler
+rule: standalone `governed_job` attempts had an owner (`reconcile_job`) that
+nothing invoked. Runtime resume now invokes it for orphaned attempts on the
+resumed budget, deferring to undo-to-cut and continuation owners as before.
+Instruments maintenance and S6 orchestration repairs stay with their owners.
+Sweep: 335/335 and 88/88 interruption points recovered, 0 duplicate effects.
+
 ## Consequences
 
 - S1 touches `Scheduler`, `kernel/recovery.py` and Runtime resume; S2 and

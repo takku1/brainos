@@ -17,6 +17,24 @@ from ..kernel.store import Store
 __all__ = ["Runtime", "Scope"]
 
 
+def _settle_dead_attempts(runtime):
+    """Governed-job attempts left ``running`` by a dead process (ADR 0021).
+
+    No attempt of this session exists yet, so every running attempt on the
+    resumed budget is orphaned. Its settlement belongs to ``reconcile_job``
+    (charge the cap, record ``unknown``, never re-run the effect); this only
+    makes sure the owner is invoked for standalone attempts that no adapter
+    reconciles. Recovery owners (undo-to-cut, continuation) keep theirs.
+    """
+    if _recovery_owner(runtime.store):
+        return
+    from ..kernel.governance import reconcile_job
+    for job in runtime.store.find("governed-job", status="running",
+                                  budget=runtime.budget_id):
+        if job.get("principal") == runtime.principal:
+            reconcile_job(runtime, job["id"])
+
+
 def _recovery_owner(store):
     """True when a recovery owner has claimed this Store's liabilities."""
     db = store.db
@@ -58,6 +76,11 @@ class Runtime:
                 self.store.close()
                 raise
             self.budget_id = resume_budget_id
+            try:
+                _settle_dead_attempts(self)
+            except BaseException:
+                self.store.close()
+                raise
         else:
             self.budget_id = self.budgets.create(
                 principal, dict(capacity or {"ticks": 10000}),

@@ -28,6 +28,36 @@ COSTS = {'encounter': 20000, 'question': 3000000, 'learn': 20000,
          'propose': 20000, 'adopt': 20000, 'infer': 20000}
 
 
+def _has_budget(path):
+    """An open interrupted before any budget existed spent nothing: start fresh."""
+    if not (Path(path).is_file() and Path(path).stat().st_size):
+        return False
+    import sqlite3
+    con=sqlite3.connect('file:'+Path(path).as_posix()+'?mode=ro',uri=True)
+    try:
+        return bool(con.execute("SELECT 1 FROM records WHERE kind='budget' LIMIT 1").fetchone())
+    except sqlite3.Error:
+        return True
+    finally:
+        con.close()
+
+
+def _exists(store,kind,key):
+    return bool(store.db.execute('SELECT 1 FROM records WHERE kind=? AND id=?',(kind,key)).fetchone())
+
+
+def _attempt(store,kind,key,limit=4):
+    """The stage's live attempt key: the original key unless an interrupted
+    attempt (``unknown``, already paid by reconcile_job) holds it; then a
+    derived retry key. Only for repeatable work: read-only observations,
+    learner computation and privileged evaluation, never estate writes."""
+    for n in range(limit):
+        attempt=key if n==0 else key+'#retry'+str(n)
+        if not _exists(store,kind,attempt) or store.get(kind,attempt)['status']!='unknown':
+            return attempt
+    raise Refused('stage exhausted its interrupted-attempt retries: '+key)
+
+
 def thaw(value):
     if hasattr(value,'items'): return {k:thaw(v) for k,v in value.items()}
     if isinstance(value,(list,tuple)): return [thaw(v) for v in value]
@@ -190,21 +220,21 @@ class RelationalOperation:
 
 
 def open_slice(path,seed=0,*,mechanism='pair-reference',resume=None,transport=None,pin=None):
-    if resume is None and Path(path).is_file() and Path(path).stat().st_size:
+    if resume is None and _has_budget(path):
         raise Refused('existing slice requires its retained budget identity')
     rt=Runtime(path,**({'resume_budget_id':resume} if resume else
         {'capacity':dict(flops=100000000,semantic_calls=2,prompt_tokens=16384,output_tokens=1024)}))
     try:
         estate=SQLiteEstate(rt,seed,mechanism=mechanism)
+        rt.purposes=Purposes(rt.store)
+        # Setup is create-if-absent so an interrupted open resumes it.
         if not rt.store.find('purpose-head',id=PROFILE):
-            rt.purposes=Purposes(rt.store)
             rt.purposes.authorize(PROFILE,utility_unit='correct-future-decisions',horizon=2,
                 viability='authorized-accepted-write',constraints=['no-unverified-mutation'],issued_by='operator')
+        if not _exists(rt.store,'s6-phase',PROFILE):
             with rt.store.transaction():
                 rt.store.put('s6-phase',PROFILE,dict(id=PROFILE,phase='acquiring',semantic=pin is not None,
                                                    provider_identity=deepcopy(pin)))
-        else:
-            rt.purposes=Purposes(rt.store)
         phase=rt.store.get('s6-phase',PROFILE)
         if phase['semantic']!=(pin is not None) or encode(phase['provider_identity'])!=encode(pin):
             raise Refused('semantic composition differs from durable profile')
@@ -230,13 +260,16 @@ def open_slice(path,seed=0,*,mechanism='pair-reference',resume=None,transport=No
                                       read_only=('semantic','infer'))
         activities.reconcile()
         if phase['phase']!='acquiring': activities.handlers.pop('semantic',None)
-        if resume is None:
+        store=rt.store
+        if not _exists(store,'activity-intention','inquiry'):
             activities.intention('inquiry',purpose=PROFILE,resolution='independently qualified retained competence')
-            for cell in ('learner','recipient'):
+        for cell in ('learner','recipient'):
+            if _exists(store,'activity-competence',cell):
+                activities.attach(cell)      # committed competence after restart
+            if not _exists(store,'activity-activity',cell):
                 activities.activity(cell,'inquiry')
+            if not _exists(store,'activity-binding',cell):
                 activities.bind(cell,cell,cell)
-        else:
-            for cell in ('learner','recipient'): activities.attach(cell)
         exchange=Exchange(rt,base_cost=8,byte_cost=1,namespace='s6')
         endpoints={cell:exchange.attach(cell) for cell in ('learner','recipient')}
         return dict(runtime=rt,estate=estate,instrument=instrument,activities=activities,
@@ -246,14 +279,26 @@ def open_slice(path,seed=0,*,mechanism='pair-reference',resume=None,transport=No
         raise
 
 
-def run_stage(composition,operation,args=None,*,cell='learner',key):
+def _stage_job(composition,operation,args,cell,key,cost,*,retry=True):
+    """Submit-or-resume one activity job. A completed job returns its durable
+    result without re-running; an interrupted one is retried under a new key
+    when ``retry`` (its paid unknown attempt stays on record)."""
     activities=composition['activities']
-    activity='stage:'+key
-    binding='binding:'+key
-    activities.activity(activity,'inquiry')
-    activities.bind(binding,activity,cell)
-    activities.submit(key,binding,operation,args=args or {},cost={'flops':COSTS[operation]})
-    result=activities.execute(key)
+    store=composition['runtime'].store
+    if retry:
+        key=_attempt(store,'activity-job',key)
+    activity,binding='stage:'+key,'binding:'+key
+    if not _exists(store,'activity-activity',activity):
+        activities.activity(activity,'inquiry')
+    if not _exists(store,'activity-binding',binding):
+        activities.bind(binding,activity,cell)
+    if not _exists(store,'activity-job',key):
+        activities.submit(key,binding,operation,args=args,cost=cost)
+    return activities.execute(key)
+
+
+def run_stage(composition,operation,args=None,*,cell='learner',key):
+    result=_stage_job(composition,operation,args or {},cell,key,{'flops':COSTS[operation]})
     if result['status']!='completed':
         raise Refused('stage '+operation+' did not complete: '+str(result['reason']))
     return result['result']['value']
@@ -261,6 +306,17 @@ def run_stage(composition,operation,args=None,*,cell='learner',key):
 
 def observe(composition,view,key,inputs=None):
     instrument=composition['instrument']
+    store=composition['runtime'].store
+    # Observations are read-only rollback probes: an interrupted one is retried.
+    for n in range(4):
+        attempt=key if n==0 else key+'#retry'+str(n)
+        jobs=(instrument._key('configure','configure:'+attempt),instrument._key('observe',attempt))
+        if not any(_exists(store,'governed-job',j) and store.get('governed-job',j)['status']=='unknown'
+                   for j in jobs):
+            key=attempt
+            break
+    else:
+        raise Refused('observation exhausted its interrupted-attempt retries')
     instrument.configure(view,key='configure:'+key)
     value=instrument.observe(key,inputs or {},composition['estate'].read)
     # Read the exact authoritative receipt ID, never accept a caller label.
@@ -294,6 +350,7 @@ def qualify(composition,skill,rows,*,key,minimum_coverage=1.0):
     rows=[row(values) for values in rows]
     skill=deepcopy(skill)
     catalog=estate.catalog()
+    key=_attempt(rt.store,'governed-job',key)   # read-only: safe to retry
     def guard():
         rt.purposes.readonly().resolve(PROFILE,1)
         if rt.store.get('s6-phase',PROFILE)['phase']!='evaluating' or estate.catalog()!=catalog:
@@ -343,7 +400,8 @@ def safe_apply(composition,reference,values,*,key,continuation=True):
             continuations=([dict(id='apply-then-stop',version='1',policy=lambda history:'apply' if not history else 'stop')]
                            if continuation else []),horizon=2,viable=lambda state:state!='unsafe',
             epsilon=0,include_now=True,budget=10000)
-    proof=governed_job(rt,key+':admit',target=estate.id,operation='s6.admit',
+    # The certificate is read-only (retryable); the estate write below is not.
+    proof=governed_job(rt,_attempt(rt.store,'governed-job',key+':admit'),target=estate.id,operation='s6.admit',
         cap={'flops':10000},inputs=dict(reference=reference,row=values,continuation=continuation),
         do=certificate,commit=lambda result:None,check=guard)
     if not proof['admitted']:
@@ -363,15 +421,21 @@ def acquire(composition,*,max_probes=12,semantic=False):
         if composition['semantic'] is None:
             raise Refused('semantic arm requires a pinned proposal capability')
         activities=composition['activities']
-        activities.activity('semantic-investigation','inquiry')
-        activities.bind('semantic-investigation','semantic-investigation','learner')
+        store=composition['runtime'].store
+        if not _exists(store,'activity-activity','semantic-investigation'):
+            activities.activity('semantic-investigation','inquiry')
+        if not _exists(store,'activity-binding','semantic-investigation'):
+            activities.bind('semantic-investigation','semantic-investigation','learner')
         prompt=encode(composition['runtime'].scheduler.cells['learner'].params['catalog'])
-        activities.submit('semantic-investigation','semantic-investigation','semantic',cost={'flops':1000},
-            args=dict(system='You propose bounded investigations, never facts or executable code. '
-                'There is a read-only rollback tool accepting a row of two integer or null values. '
-                'The observation returns whether the write would be accepted. From this raw catalog, '
-                'propose at most two informative test rows. Use kind question, a short statement, '
-                'and payload exactly {"row":[value,value]}. Do not claim an acceptance answer.',user=prompt))
+        # Never re-asked after an interruption: an unknown call stays a paid,
+        # unused proposal and the structural route continues (no fresh inference).
+        if not _exists(store,'activity-job','semantic-investigation'):
+            activities.submit('semantic-investigation','semantic-investigation','semantic',cost={'flops':1000},
+                args=dict(system='You propose bounded investigations, never facts or executable code. '
+                    'There is a read-only rollback tool accepting a row of two integer or null values. '
+                    'The observation returns whether the write would be accepted. From this raw catalog, '
+                    'propose at most two informative test rows. Use kind question, a short statement, '
+                    'and payload exactly {"row":[value,value]}. Do not claim an acceptance answer.',user=prompt))
         outcome=activities.execute('semantic-investigation')
         if outcome['status']=='completed':
             semantic_receipt=outcome['result']['value']['provenance']['attempt']
