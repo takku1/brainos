@@ -61,7 +61,7 @@ Import reachability from the live entry `demo/observatory_server.py`
 (2026-12-03, `accf429`): 51 of 75 `src/brainos` modules are live. The
 24 others are not dead; each has fixture, test or runner users:
 
-- **Frozen evidence runners** (`experiments/*`, 13): kept unchanged for
+- **Frozen evidence runners** (`experiments/*`, 10 modules): kept unchanged for
   reproducibility of docs 05-56.
 - **Opt-in mechanisms awaiting integration** (gates 1-3): `capabilities/`
   instruments, semantic, ollama; `cognition/` inquiry, modelset, viability,
