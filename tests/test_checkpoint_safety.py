@@ -52,7 +52,7 @@ class CheckpointSafetyTest(unittest.TestCase):
 
     def test_checkpoint_preserves_live_controls(self):
         self.e.comm_share = 0.17
-        self.e.science_every = 13
+        self.e.measurement.science_every = 13
         self.e.auto_regulate = False
         self.e.organ_reg.auto_regulate = False
         self.e.router.rebalance_every = 17
@@ -60,10 +60,10 @@ class CheckpointSafetyTest(unittest.TestCase):
         self.e.task_learner.total = 9
         self.e._save_checkpoint('latest')
         self.e.comm_share = 0.35
-        self.e.science_every = 5
+        self.e.measurement.science_every = 5
         self.e._restore_checkpoint('latest')
         self.assertEqual(self.e.comm_share, 0.17)
-        self.assertEqual(self.e.science_every, 13)
+        self.assertEqual(self.e.measurement.science_every, 13)
         self.assertFalse(self.e.auto_regulate)
         self.assertEqual(self.e.router.rebalance_every, 17)
         self.assertEqual(self.e.router.stuck_dedicated, {'phishing': 2})
@@ -89,29 +89,28 @@ class CheckpointSafetyTest(unittest.TestCase):
         self.assertEqual(self.e.pop_cap.current, 12)
 
     def test_shutdown_finishes_worker_before_saving(self):
-        with patch.object(O, 'Engine', return_value=self.e), \
-                patch.object(O, 'ThreadingHTTPServer') as server, \
-                patch.object(O.sys, 'argv', ['observatory_server.py']), \
-                patch.object(O, 'run_loop'), \
-                patch.object(O.signal, 'signal', wraps=O.signal.signal) as signals, \
-                patch.object(self.e, '_save_checkpoint') as save, \
-                patch.object(self.e.store, 'close') as close:
+        # main() commits a recovery cut before the first step and one at
+        # shutdown (doc 124); the shutdown cut runs after the worker
+        # stopped, with SIGINT ignored and the store still open.
+        calls = []
+        with patch.object(O, 'Engine', return_value=self.e),                 patch.object(O, 'ThreadingHTTPServer') as server,                 patch.object(O.sys, 'argv', ['observatory_server.py']),                 patch.object(O, 'run_loop'),                 patch.object(O.signal, 'signal', wraps=O.signal.signal) as signals,                 patch.object(self.e.recovery, 'commit') as commit,                 patch.object(self.e.store, 'close') as close:
             server.return_value.serve_forever.side_effect = KeyboardInterrupt
-            def check_save(name):
-                self.assertFalse(self.e.running)
-                self.assertEqual(name, 'latest')
-                self.assertEqual(signals.call_args.args,
-                                 (O.signal.SIGINT, O.signal.SIG_IGN))
-                close.assert_not_called()
-            save.side_effect = check_save
+            def check_commit():
+                calls.append((self.e.running, close.called,
+                              signals.call_args.args if signals.called else None))
+            commit.side_effect = check_commit
             O.main()
-            save.assert_called_once_with('latest')
+            self.assertEqual(commit.call_count, 2)
             close.assert_called_once()
+        self.assertTrue(calls[0][0])                  # startup: before the loop
+        running, closed, sig = calls[-1]
+        self.assertFalse(running)
+        self.assertFalse(closed)
+        self.assertEqual(sig, (O.signal.SIGINT, O.signal.SIG_IGN))
 
     def test_live_loop_periodically_checkpoints(self):
         stop = threading.Event()
         self.e.forest.cycle = 25
-        with patch.object(self.e, 'advance', side_effect=lambda: stop.set()), \
-                patch.object(self.e, '_save_checkpoint') as save:
+        with patch.object(self.e, 'advance', side_effect=lambda: stop.set()),                 patch.object(self.e.recovery, 'commit') as commit:
             O.run_loop(self.e, stop)
-        save.assert_called_once_with('latest')
+        commit.assert_called_once_with()

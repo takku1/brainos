@@ -110,7 +110,7 @@ class UnknownBoundaryTest(unittest.TestCase):
         from observatory_server import Engine
         e = Engine(nets=2, capacity=100000)
         try:
-            snap = e._snapshot("stationary", [], {})
+            snap = e.readouts.snapshot("stationary", [], {})
             raw = json.dumps(snap)  # strict: must not raise
             back = json.loads(raw)
             for n in back["nets"]:
@@ -124,7 +124,7 @@ class UnknownBoundaryTest(unittest.TestCase):
         from observatory_server import Engine
         e = Engine(nets=2, capacity=100000)
         try:
-            d = e.net_detail("n0")
+            d = e.readouts.net_detail("n0")
             json.dumps(d)
             self.assertTrue(d["mse"] is None or math.isfinite(d["mse"]))
         finally:
@@ -148,7 +148,7 @@ class LegacyCheckpointTest(unittest.TestCase):
             self.assertEqual(n, 1)
             p.write_text(poisoned, encoding="utf-8")
             e.control("restore", {"name": "legacy"})
-            snap = e._snapshot("stationary", [], {})
+            snap = e.readouts.snapshot("stationary", [], {})
             json.dumps(snap)
         finally:
             e.store.close()
@@ -187,8 +187,8 @@ class RestoreQuarantineTest(unittest.TestCase):
             for n in e.forest.nets:
                 self.assertEqual(n.snapshot(), kept[n.id])
             self.assertEqual(
-                e.gov_counts.get("operator-restore-quarantine"), 1)
-            json.dumps(e._snapshot("stationary", [], {}))
+                e.tally.gov_counts.get("operator-restore-quarantine"), 1)
+            json.dumps(e.readouts.snapshot("stationary", [], {}))
             s = e.step_one()
             json.dumps(s)
         finally:
@@ -238,7 +238,7 @@ class RestoreQuarantineTest(unittest.TestCase):
             z = 0.3
             self.assertAlmostEqual(ed.contribute(x, ed.a * z + ed.b),
                                    ed._joint_eval(x, ed.a * z + ed.b))
-            d = e.net_detail(ed.target)
+            d = e.readouts.net_detail(ed.target)
             got = [m for m in d["in_messages"] if m["edge"] == eid][0]
             self.assertTrue(got["joint"])
             self.assertNotEqual(got["per_sample"][0]["c"], 0.0)
@@ -258,7 +258,7 @@ class RestoreQuarantineTest(unittest.TestCase):
             self.assertTrue(math.isfinite(ed2.jb0))
             self.assertEqual(ed2.state, "dormant")
             self.assertEqual(
-                e.gov_counts.get("operator-restore-quarantine"), 1)
+                e.tally.gov_counts.get("operator-restore-quarantine"), 1)
         finally:
             e.store.close()
 
@@ -275,8 +275,8 @@ class RestoreQuarantineTest(unittest.TestCase):
             e._current_regime = "stationary"  # what step_one sets
             f.run_custom_cycle(train, extreme, regime="stationary")
             # Explicitly commit instrumentation for this direct Forest step.
-            e._last_events = e._tail_events()
-            snap = e._snapshot("stationary", [], {})
+            e.tally.last_events = e.tally.tail()
+            snap = e.readouts.snapshot("stationary", [], {})
             json.dumps(snap)  # must serialize despite the divergence
             self.assertTrue(sum(snap["stability"]["div_by_edge"].values())
                             > 0)
@@ -309,7 +309,7 @@ class StarvedBudgetTest(unittest.TestCase):
             self.assertLessEqual(rec["spent"]["flops"], rec["capacity"]["flops"])
             self.assertLessEqual(rec["available"]["flops"], e.reserve_cap)
             self.assertTrue(e.budgets.audit(e.budget_id)["balanced"])
-            json.dumps(e._snapshot("stationary", [], {}))
+            json.dumps(e.readouts.snapshot("stationary", [], {}))
         finally:
             e.store.close()
 

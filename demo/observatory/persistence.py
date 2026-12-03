@@ -72,12 +72,34 @@ class PersistenceMixin:
             self._write_checkpoint(name)
 
     def _write_checkpoint(self, name):
+        data = self._checkpoint_data()
+        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        # Never truncate the last good checkpoint. Replacement happens only
+        # after serialization and the complete temporary file have succeeded.
+        payload = json.dumps(_clean(data), allow_nan=False)
+        temp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                             dir=self.ckpt_dir, suffix=".tmp",
+                                             delete=False) as out:
+                temp_path = Path(out.name)
+                out.write(payload)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(temp_path, self._ckpt_path(name))
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
+
+    def _checkpoint_data(self):
+        """Every in-memory owner a restore needs, as JSON-ready data.
+        Shared by named JSON checkpoints and the in-store recovery cut."""
         f = self.forest
         data = {"init": self._init_record(), "cycle": f.cycle,
                 "capacity": self.capacity, "spent_base": self.spent_base,
                 "development": self._development_state(),
                 "controls": {"comm_share": self.comm_share,
-                             "science_every": self.science_every,
+                             "science_every": self.measurement.science_every,
                              "auto_regulate": self.auto_regulate},
                 "framework": self.framework.snapshot_state(),
                 "runtime_budget_id": self.runtime.budget_id,
@@ -97,9 +119,9 @@ class PersistenceMixin:
                 "edge_discovery": list(f._discovery),
                 "edge_retired": sorted(f._retired),
                 "probe_cache": [[r, nid, sig, age] for (r, nid), (sig, age)
-                                in self._probe_sig.items()],
-                "recent_cell_spend": self.recent_cell_spend,
-                "lift": self.lift,
+                                in self.measurement.probe_cache.items()],
+                "recent_cell_spend": self.spend.recent_cell_spend,
+                "lift": self.measurement.lift,
                 "net_status": self.net_status,
                 "gains": {"total_gain": f.gains.total_gain,
                           "total_cost": f.gains.total_cost,
@@ -109,20 +131,20 @@ class PersistenceMixin:
                 "pinned": self.pinned,
                 "sun": {"on": self.sun_on, "income": self.income,
                         "cap": self.reserve_cap},
-                "life": self.life, "skip_tally": self.skip_tally,
-                "div_tally": self.div_tally,
-                "div_by_regime": self.div_by_regime,
+                "life": self.spend.life, "skip_tally": self.tally.skip_tally,
+                "div_tally": self.tally.div_tally,
+                "div_by_regime": self.tally.div_by_regime,
                 "regime_divergence_version": 1,
-                "legacy_regime_counters_discarded": getattr(
-                    self, "legacy_regime_counters_discarded", False),
-                "div_waste": self.div_waste,
-                "verdicts": self.verdicts,
+                "legacy_regime_counters_discarded":
+                    self.tally.legacy_regime_counters_discarded,
+                "div_waste": self.tally.div_waste,
+                "verdicts": self.tally.verdicts,
                 "prev_snaps": self.prev_snaps,
-                "competence_history": self.competence_history[-HISTORY_CAP:],
-                "gov_counts": self.gov_counts,
-                "last_visit": self.last_visit,
-                "science": self.science,
-                "science_cycle": getattr(self, "science_cycle", None),
+                "competence_history": self.measurement.competence_history[-HISTORY_CAP:],
+                "gov_counts": self.tally.gov_counts,
+                "last_visit": self.measurement.last_visit,
+                "science": self.measurement.science,
+                "science_cycle": self.measurement.science_cycle,
                 "lineage": list(self.division.lineage)
                            if self.division else [],
                 "pruned": [a["id"] for a in self.devops.archive]
@@ -146,23 +168,7 @@ class PersistenceMixin:
                 "intent": ({k: v for k, v in self.intent.items()
                             if k != "streams"}
                            if self.intent is not None else None)}
-        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
-        # Never truncate the last good checkpoint. Replacement happens only
-        # after serialization and the complete temporary file have succeeded.
-        payload = json.dumps(_clean(data), allow_nan=False)
-        temp_path = None
-        try:
-            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
-                                             dir=self.ckpt_dir, suffix=".tmp",
-                                             delete=False) as out:
-                temp_path = Path(out.name)
-                out.write(payload)
-                out.flush()
-                os.fsync(out.fileno())
-            os.replace(temp_path, self._ckpt_path(name))
-        finally:
-            if temp_path is not None:
-                temp_path.unlink(missing_ok=True)
+        return data
 
     @staticmethod
     def _restored_clock(data):
@@ -174,8 +180,17 @@ class PersistenceMixin:
         return max(floor, _num(saved, floor)) if saved is not None else floor
 
     def _restore_checkpoint(self, name):
+        """Restore a named JSON checkpoint (operator save, or a legacy
+        ``latest``). It carries no recovery claim: the store may have
+        moved past it. Spend, income and logical time never move back
+        (doc 124): the clock resumes at the store's high-water mark and
+        the step counter continues past every step already funded."""
         data = _clean(json.loads(self._ckpt_path(name).read_text(
             encoding="utf-8")))
+        self._restore_data(data)
+        self.recovery.continue_after_import()
+
+    def _restore_data(self, data):
         init = data["init"]
         self.nets_n, self.hidden = init["nets"], init["hidden"]
         self.capacity = data["capacity"]
@@ -192,11 +207,14 @@ class PersistenceMixin:
             raise ValueError("invalid checkpoint worker count")
         controls = data.get("controls", {})
         self.comm_share = controls.get("comm_share", self.comm_share)
-        self.science_every = controls.get("science_every", self.science_every)
+        self.measurement.science_every = controls.get("science_every", self.measurement.science_every)
         self.auto_regulate = controls.get("auto_regulate", self.auto_regulate)
         env_name = init.get("env", "seasons")
         if env_name not in ENVIRONMENTS:
             env_name = "seasons"
+        # Read the store's clock high-water mark before closing it.
+        rt_clock = max(self._restored_clock(data),
+                       self.recovery.clock_floor())
         self.store.close()
         self._open_run(self.nets_n, self.hidden, self.capacity,
                        self.seed_start, fresh_store=False,
@@ -204,7 +222,7 @@ class PersistenceMixin:
                        edge_mode=self.edge_mode, growth=self.growth,
                        env_name=env_name, runtime_budget_id=data.get('runtime_budget_id'),
                        train_budget_id=data.get("train_budget_id"),
-                       rt_clock=self._restored_clock(data),
+                       rt_clock=rt_clock,
                        discovery_state=data.get("concept_discovery"))
         f = self.forest
         self._restore_development(data.get("development", {}))
@@ -214,7 +232,11 @@ class PersistenceMixin:
             for k, v in data.get("regime_probe", {}).items()}
         f._regime_counts = {k: _int(v)
                             for k, v in data.get("regime_counts", {}).items()}
-        f._stale = data.get("stale", {}) or {}
+        # Only buffers of edges between saved cells: older checkpoints carry
+        # thousands left behind by removed cells (see Forest.remove_net).
+        saved = set(data.get("nets") or {})
+        f._stale = {eid: v for eid, v in (data.get("stale") or {}).items()
+                    if set(eid[1:].split("->")) <= saved}
         g = data.get("gains", {}) or {}
         f.gains.total_gain = {k: _num(v)
                               for k, v in g.get("total_gain", {}).items()}
@@ -311,33 +333,34 @@ class PersistenceMixin:
         self.income = int(sun.get("income", 350000))
         self.reserve_cap = int(sun.get("cap", data.get("capacity",
                                                        self.capacity)))
-        self.life = dict.fromkeys(BURN_KEYS, 0)
-        self.life.update({k: int(v) for k, v in
-                          (data.get("life") or {}).items() if k in self.life})
-        self.skip_tally = {k: int(v)
+        self.spend.life = dict.fromkeys(BURN_KEYS, 0)
+        self.spend.life.update({k: int(v) for k, v in
+                                (data.get("life") or {}).items()
+                                if k in self.spend.life})
+        self.tally.skip_tally = {k: int(v)
                            for k, v in data.get("skip_tally", {}).items()}
-        self.div_tally = {k: int(v)
+        self.tally.div_tally = {k: int(v)
                           for k, v in data.get("div_tally", {}).items()}
-        self.div_by_regime = {k: int(v)
+        self.tally.div_by_regime = {k: int(v)
                               for k, v in data.get("div_by_regime", {}).items()}
-        self.legacy_regime_counters_discarded = data.get(
+        self.tally.legacy_regime_counters_discarded = data.get(
             "legacy_regime_counters_discarded", False)
         if data.get("regime_divergence_version") != 1:
             # Old code incremented these counts on every edge verdict. Retain
             # the trustworthy entity total without inventing regime attribution.
-            actual = sum(self.div_tally.values())
-            self.div_by_regime = {"unknown": actual} if actual else {}
-            self.legacy_regime_counters_discarded = True
-        self.div_waste = _int(data.get("div_waste", 0))
-        self.verdicts = data.get("verdicts", {}) or {}
+            actual = sum(self.tally.div_tally.values())
+            self.tally.div_by_regime = {"unknown": actual} if actual else {}
+            self.tally.legacy_regime_counters_discarded = True
+        self.tally.div_waste = _int(data.get("div_waste", 0))
+        self.tally.verdicts = data.get("verdicts", {}) or {}
         self.prev_snaps = data.get("prev_snaps", {})
-        self.competence_history = data.get("competence_history", [])
-        self.gov_counts = {k: int(v)
+        self.measurement.competence_history = data.get("competence_history", [])
+        self.tally.gov_counts = {k: int(v)
                            for k, v in data.get("gov_counts", {}).items()}
-        self.last_visit = data.get("last_visit", {})
-        self.science = data.get("science", {})
+        self.measurement.last_visit = data.get("last_visit", {})
+        self.measurement.science = data.get("science", {})
         if data.get("science_cycle") is not None:
-            self.science_cycle = data["science_cycle"]
+            self.measurement.science_cycle = data["science_cycle"]
         self.history = data.get("history", [])
         self.manifest = data.get("manifest", {"init": init, "cycles": [],
                                               "interventions": []})
@@ -363,8 +386,7 @@ class PersistenceMixin:
             self.framework.restore_state(data['framework'])
         if getattr(self, "runtime", None) is not None:
             sync_runtime(self.runtime, f, statuses=self.net_status)
-        row = self.store.db.execute("SELECT MAX(seq) FROM events").fetchone()
-        self.last_seq = row[0] or 0
+        self.tally.sync_to_tip()
 
     def _restore_continuation_owners(self, f, data):
         """Restore state that only shapes future cycles. Checkpoints from
@@ -384,17 +406,17 @@ class PersistenceMixin:
         if "edge_retired" in data:
             f._retired |= set(data["edge_retired"] or [])
         if "probe_cache" in data:
-            self._probe_sig = {
+            self.measurement.probe_cache = {
                 (r, nid): ((_int(sig[0]), tuple(tuple(x) for x in sig[1])),
                            _int(age))
                 for r, nid, sig, age in data["probe_cache"] or []
                 if nid in live}
         if "recent_cell_spend" in data:
-            self.recent_cell_spend = [
+            self.spend.recent_cell_spend = [
                 {k: _int(v) for k, v in d.items()}
                 for d in data["recent_cell_spend"] or []]
         if "lift" in data:
-            self.lift = {k: _num(v) for k, v in (data["lift"] or {}).items()}
+            self.measurement.lift = {k: _num(v) for k, v in (data["lift"] or {}).items()}
         if "net_status" in data:
             self.net_status = dict(data["net_status"] or {})
 
@@ -491,8 +513,7 @@ class PersistenceMixin:
             # Counted here, not via the journal tail: restore resets
             # last_seq past this event, so the incremental tail reader
             # would never see it (and must not double-count it later).
-            self.gov_counts["operator-restore-quarantine"] = \
-                self.gov_counts.get("operator-restore-quarantine", 0) + 1
+            self.tally.count_outcome("operator-restore-quarantine")
         return quarantined
 
     def _replay(self, depth):
@@ -507,10 +528,10 @@ class PersistenceMixin:
                        growth=init.get("growth", False),
                        env_name=init.get("env", "seasons"))
         self.history = []
-        self.competence_history = []
-        self.gov_counts = {}
-        self.last_visit = {}
-        self.science = {}
+        self.measurement.competence_history = []
+        self.tally.gov_counts = {}
+        self.measurement.last_visit = {}
+        self.measurement.science = {}
         self.manifest = {"init": init, "cycles": [], "interventions": []}
         self.running = False
         for c in cycles:
@@ -526,7 +547,7 @@ class PersistenceMixin:
                 f.regime_probe.setdefault(regime, {})[net.id] = f.probe[net.id]
             self.manifest["cycles"].append(c)
             self.history.append(
-                self._cycle_core(regime, [], {})["strip"])
+                self.readouts.cycle_core(regime, [], {})["strip"])
             del self.history[:-HISTORY_CAP]
 
     # ---------------- cell inspector (label-blind) ----------------

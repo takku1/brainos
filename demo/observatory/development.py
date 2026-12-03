@@ -72,10 +72,10 @@ class MeasuredDevelopmentMixin:
         report = dev.step(f.cycle // self.dev_every, owners)
         entry = report.get("entry") or {}
         if report.get("refused"):
-            self._op("development-refused", why=str(report["refused"])[:160])
+            self.console.op("development-refused", why=str(report["refused"])[:160])
         kept = entry.get("kept")
         if kept:
-            self._op("development-" + str(kept[0]),
+            self.console.op("development-" + str(kept[0]),
                      node=str(kept[1]) if len(kept) > 1 else "",
                      spawned=",".join(report["spawned"]),
                      retired=",".join(report["retired"]),

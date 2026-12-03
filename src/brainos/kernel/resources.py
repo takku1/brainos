@@ -241,6 +241,14 @@ class Budgets:
                              reason=reason, stranded=dict(record["available"]))
             return True
 
+    def holding_counts(self):
+        """Stored holdings: {"live": HELD reservations, "terminal": SPENT
+        or RELEASED, kept until reclaim()}. Counted in SQLite."""
+        live, total = self.store.db.execute(
+            "SELECT COALESCE(SUM(json_extract(body,'$.state') = 'HELD'), 0),"
+            " COUNT(*) FROM records WHERE kind='holding'").fetchone()
+        return {"live": live, "terminal": total - live}
+
     def reclaim(self):
         """Delete terminal holdings (SPENT or RELEASED).
 

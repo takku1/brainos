@@ -61,15 +61,26 @@ class Treasury:
         f.comm_cap = None if share is None else int(share * max(0, e.income))
         f.evidence_cap = (None if e.evidence_share is None else
                           int(e.evidence_share * max(0, e.income)))
-        if not e.sun_on or e.income <= 0:
-            return
-        avail = self.reserves()
-        add = min(e.income, max(0, e.reserve_cap - avail))
-        if add <= 0:
-            return
-        self.fund(add)
+        # One transaction: the step's progress mark (doc 124), the income
+        # and its journal entry commit together. A step re-executed after
+        # an interruption finds its income already paid and is not funded
+        # again, so recovery never refills reserves the lost work spent.
         with self.store.transaction():
+            due = e.recovery.begin_step()
+            if not e.sun_on or e.income <= 0:
+                return
+            if not due:
+                self.store.event("operator-sunlight-withheld", cycle=f.cycle,
+                                 step=e.recovery.steps - 1,
+                                 reason="paid to work lost to an interruption")
+                return
+            avail = self.reserves()
+            add = min(e.income, max(0, e.reserve_cap - avail))
+            if add <= 0:
+                return
+            self.fund(add)
             self.store.event("operator-sunlight", cycle=f.cycle,
+                             step=e.recovery.steps - 1,
                              income=e.income, added=add,
                              reserve_before=avail, cap=e.reserve_cap)
 
@@ -108,8 +119,8 @@ class Treasury:
         return live
 
     def checkpoint_ids(self):
-        """Budgets named by any saved checkpoint: a restore may resume
-        them at any time, so they are never orphans."""
+        """Budgets named by any saved checkpoint or the recovery cut: a
+        restore may resume them at any time, so they are never orphans."""
         ids = set()
         for path in self.e.ckpt_dir.glob("*.json"):
             try:
@@ -119,6 +130,9 @@ class Treasury:
             ids.update(data.get(k) for k in (
                 "runtime_budget_id", "train_budget_id", "measure_bid"))
             ids.add((data.get("concept_discovery") or {}).get("budget_id"))
+        # The in-store recovery cut (doc 124) is a checkpoint too: an open
+        # that precedes recovery must not retire the pools it resumes.
+        ids |= self.e.recovery.budget_ids()
         return ids
 
     def retire_orphans(self):

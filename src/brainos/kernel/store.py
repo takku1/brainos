@@ -220,6 +220,14 @@ class Store:
         highest sequence number equals the count without a table scan."""
         return self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM events").fetchone()[0]
 
+    def effect_counts(self):
+        """Effect reconciliation backlog: {"pending": journaled but not yet
+        acknowledged, "total": every journaled effect}. Counted in SQLite."""
+        pending, total = self.db.execute(
+            "SELECT COALESCE(SUM(state = 'PENDING'), 0), COUNT(*)"
+            " FROM effects").fetchone()
+        return {"pending": pending, "total": total}
+
     def delete(self, kind, key):
         """Remove one record. Callers must ensure the record is terminal:
         nothing live may reference it. Journaled events are never

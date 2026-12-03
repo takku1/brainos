@@ -72,7 +72,7 @@ class IntentEnvTest(unittest.TestCase):
             self.assertNotEqual(e.intent["served"], served_before)
             e.control("restore", {"name": "ibook"})
             self.assertAlmostEqual(e.intent["served"], served_before)
-            snap = e._snapshot(e._regime(e.forest), [], {})
+            snap = e.readouts.snapshot(e._regime(e.forest), [], {})
             json.dumps(snap)
             self.assertAlmostEqual(
                 snap["intent"]["availability"],
@@ -85,7 +85,7 @@ class IntentEnvTest(unittest.TestCase):
         from observatory_server import Engine
         e = Engine(nets=3, capacity=1000000, env_name="seasons")
         try:
-            snap = e._snapshot("stationary", [], {})
+            snap = e.readouts.snapshot("stationary", [], {})
             self.assertIsNone(snap["intent"])
             self.assertIsNone(snap["nets"][0]["intent_contrib"])
             json.dumps(snap)

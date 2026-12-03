@@ -82,7 +82,7 @@ class ObservatorySpecTest(unittest.TestCase):
             self.assertTrue(snap["capabilities"])
             self.assertIn("estate", snap["cyber"])
             self.assertIn("task_economics", snap["cyber"])
-            hist = e.cycle_history(2)
+            hist = e.readouts.cycle_history(2)
             self.assertEqual(hist["requested_cycle"], 2)
             self.assertIsNotNone(hist["record"])
             json.dumps(hist)
@@ -110,9 +110,9 @@ class ObservatorySpecTest(unittest.TestCase):
                     edge_mode="dynamic")
         try:
             e.sun_on = False
-            e.science = {"competence": {"n0": {"phishing": 0.9, "baseline": 0.1}}}
-            e.science_cycle = e.forest.cycle
-            op = e.devops.evaluate(e.forest, e.science["competence"])
+            e.measurement.science = {"competence": {"n0": {"phishing": 0.9, "baseline": 0.1}}}
+            e.measurement.science_cycle = e.forest.cycle
+            op = e.devops.evaluate(e.forest, e.measurement.science["competence"])
             self.assertIsNotNone(op)
             self.assertEqual(op["op"], "create-rejected")
             self.assertEqual(op["outcome"], "deferred")
@@ -191,8 +191,8 @@ class ObservatorySpecTest(unittest.TestCase):
             self.assertIn("edge-retired", kinds)
 
             # allow_growth=False suppresses creation while permitting cleanup
-            e.science = {"competence": {"n0": {"phishing": 0.9, "baseline": 0.1}}}
-            op = e.devops.evaluate(e.forest, e.science["competence"],
+            e.measurement.science = {"competence": {"n0": {"phishing": 0.9, "baseline": 0.1}}}
+            op = e.devops.evaluate(e.forest, e.measurement.science["competence"],
                                    allow_growth=False)
             self.assertIsNone(op)
             self.assertEqual(len(e.forest.nets), 1)

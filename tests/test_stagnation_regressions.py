@@ -56,7 +56,7 @@ class StagnationRegressionTest(unittest.TestCase):
     def test_one_cycle_cannot_count_as_five_persistence_cycles(self):
         f = SimpleNamespace(cycle=100, nets=[SimpleNamespace(id='a')],
                             last_trained={'a': 0})
-        e = SimpleNamespace(forest=f, div_tally={}, div_waste=0,
+        e = SimpleNamespace(forest=f, tally=SimpleNamespace(div_tally={}, div_waste=0),
                             comm_share=.35, _current_regime='x')
         h = {'spend': {}, 'budget': {'fraction': 1},
              'activity': {'learning_fraction': 1}, 'communication': {},
@@ -77,8 +77,8 @@ class StagnationRegressionTest(unittest.TestCase):
                     e.forest.last_trained['n0'] = -50
                     before = copy.deepcopy(e.organ_reg.snapshot_state())
                     seq = e.store.db.execute('SELECT MAX(seq) FROM events').fetchone()[0]
-                    e._snapshot(e._regime(), [], {})
-                    e._snapshot(e._regime(), [], {})
+                    e.readouts.snapshot(e._regime(), [], {})
+                    e.readouts.snapshot(e._regime(), [], {})
                     self.assertEqual(e.organ_reg.snapshot_state(), before)
                     self.assertEqual(e.store.db.execute(
                         'SELECT MAX(seq) FROM events').fetchone()[0], seq)

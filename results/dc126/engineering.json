@@ -1,0 +1,5707 @@
+{
+ "arms": [
+  "adapt",
+  "adapt-route",
+  "raw-key",
+  "raw-forest",
+  "raw-model",
+  "raw-model-sgd"
+ ],
+ "config": {
+  "complexity_cost": 0.01,
+  "continuation_flops": 10000000,
+  "epochs": 6,
+  "eval_per_unseen_key": 2,
+  "eval_samples": 100,
+  "eval_seen_contexts": 36,
+  "hidden": 6,
+  "jitter": 0.1,
+  "lr": 0.05,
+  "max_samples": 1024,
+  "memory": 256,
+  "min_samples": 24,
+  "n_nets": 4,
+  "n_samples": 240,
+  "noise": 0.05,
+  "raw_model_batch": 240,
+  "raw_model_epochs": 6,
+  "raw_model_hidden": 6,
+  "raw_model_lr": 0.2,
+  "raw_sgd_batch": 16,
+  "raw_sgd_epochs": 1,
+  "raw_sgd_hidden": 6,
+  "raw_sgd_lr": 0.1,
+  "refine_every": 16,
+  "route_cost": 8,
+  "warmup_cycles": 40
+ },
+ "config_digest": "14db1ef14cf7c0d6",
+ "kinds": [
+  "structured",
+  "null",
+  "conjunctive"
+ ],
+ "protocol": "docs/current/126-discovery-to-competence.md",
+ "runs": [
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 3,
+        "created": [
+         "c3",
+         "c4",
+         "c5"
+        ],
+        "heldout_gain": 0.07639020641807207,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 3,
+        "created": [
+         "c6",
+         "c7"
+        ],
+        "heldout_gain": 0.025609033163944903,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 128,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c8",
+         "c9"
+        ],
+        "heldout_gain": 0.005164648195109589,
+        "op": "repartition",
+        "retired": [
+         "c2"
+        ],
+        "samples": 320,
+        "scope": "vendor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c10"
+        ],
+        "heldout_gain": 0.003760052213471421,
+        "op": "repartition",
+        "retired": [
+         "c8",
+         "c9"
+        ],
+        "samples": 384,
+        "scope": "vendor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c11",
+         "c12"
+        ],
+        "heldout_gain": 0.0006364468323544481,
+        "op": "repartition",
+        "retired": [
+         "c1"
+        ],
+        "samples": 448,
+        "scope": "site"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c13"
+        ],
+        "heldout_gain": 0.0011460307592497387,
+        "op": "repartition",
+        "retired": [
+         "c11",
+         "c12"
+        ],
+        "samples": 512,
+        "scope": "site"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c14",
+         "c15"
+        ],
+        "heldout_gain": 0.0019821119181644142,
+        "op": "repartition",
+        "retired": [
+         "c10"
+        ],
+        "samples": 576,
+        "scope": "vendor"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 256960,
+       "route": 1456
+      },
+      "informative_scopes": [
+       "sensor",
+       "vendor"
+      ],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[[\"sensor\", \"c5\"], [\"vendor\", \"c14\"]]": 67,
+       "concepts:[[\"sensor\", \"c6\"], [\"vendor\", \"c14\"]]": 50,
+       "concepts:[[\"sensor\", \"c6\"], [\"vendor\", \"c15\"]]": 23,
+       "concepts:[[\"sensor\", \"c7\"], [\"vendor\", \"c14\"]]": 33,
+       "concepts:[[\"sensor\", \"c7\"], [\"vendor\", \"c15\"]]": 9
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[[\"sensor\", \"c5\"], [\"vendor\", \"c14\"]]": "n1",
+       "concepts:[[\"sensor\", \"c6\"], [\"vendor\", \"c14\"]]": "n0",
+       "concepts:[[\"sensor\", \"c6\"], [\"vendor\", \"c15\"]]": "n2",
+       "concepts:[[\"sensor\", \"c7\"], [\"vendor\", \"c14\"]]": "n3",
+       "concepts:[[\"sensor\", \"c7\"], [\"vendor\", \"c15\"]]": "n3"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 256960,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9995780,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.02760463157641794,
+      "n": 36,
+      "oracle_mse": 0.02760463157641794
+     },
+     "sensor_ari": 1.0,
+     "sensor_concepts": 3,
+     "slot_counts": {
+      "n0": 81,
+      "n1": 74,
+      "n2": 42,
+      "n3": 65
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.027204729141858494,
+      "n": 72,
+      "oracle_mse": 0.027204729141858494
+     },
+     "warm_digest": "4200d13546c6614e",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 3,
+        "created": [
+         "c3",
+         "c4",
+         "c5"
+        ],
+        "heldout_gain": 0.04678280095470212,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c6"
+        ],
+        "heldout_gain": 0.0013687199284320647,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 192,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81280
+      },
+      "informative_scopes": [
+       "sensor"
+      ],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[[\"sensor\", \"c5\"]]": 38,
+       "concepts:[[\"sensor\", \"c6\"]]": 66
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81280
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9927376,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 2,
+      "mse": 0.26172932420967926,
+      "n": 36,
+      "oracle_mse": 0.17654907243169202
+     },
+     "sensor_ari": 0.4444444444444445,
+     "sensor_concepts": 2,
+     "slot_counts": {
+      "n0": 66,
+      "n1": 56,
+      "n2": 67,
+      "n3": 99
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 2,
+      "mse": 0.39094441119631357,
+      "n": 72,
+      "oracle_mse": 0.2351717350242223
+     },
+     "warm_digest": "4200d13546c6614e",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 11,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.028071943166710286,
+      "n": 36,
+      "oracle_mse": 0.028071943166710286
+     },
+     "slot_counts": {
+      "n0": 100,
+      "n1": 71,
+      "n2": 53,
+      "n3": 42
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.18076225728496517,
+      "n": 72,
+      "oracle_mse": 0.027359643763751773
+     },
+     "warm_digest": "4200d13546c6614e",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.31457105517862866,
+      "n": 36,
+      "oracle_mse": 0.2059723018356946
+     },
+     "slot_counts": {
+      "n0": 76,
+      "n1": 61,
+      "n2": 77,
+      "n3": 106
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.32323060909161766,
+      "n": 72,
+      "oracle_mse": 0.2514981206106541
+     },
+     "warm_digest": "4200d13546c6614e",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 11,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.028071943166710286,
+      "n": 36,
+      "oracle_mse": 0.028071943166710286
+     },
+     "slot_counts": {
+      "n0": 100,
+      "n1": 71,
+      "n2": 53,
+      "n3": 42
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.33938206697902423,
+      "n": 72,
+      "oracle_mse": 0.027359643763751773
+     },
+     "warm_digest": "4200d13546c6614e",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.3186438936281685,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.3048370892337133,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.03693541888526224,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.0386789919425915,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 18.27,
+   "kind": "structured",
+   "seed": 12690
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.031109031354030516,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 3,
+        "created": [
+         "c5",
+         "c6",
+         "c7"
+        ],
+        "heldout_gain": 0.021922206343006387,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 128,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 256960,
+       "route": 1456
+      },
+      "informative_scopes": [
+       "sensor"
+      ],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[[\"sensor\", \"c5\"]]": 58,
+       "concepts:[[\"sensor\", \"c6\"]]": 50,
+       "concepts:[[\"sensor\", \"c7\"]]": 74
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[[\"sensor\", \"c5\"]]": "n0",
+       "concepts:[[\"sensor\", \"c6\"]]": "n3",
+       "concepts:[[\"sensor\", \"c7\"]]": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 256960,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9995780,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.028193380593212976,
+      "n": 36,
+      "oracle_mse": 0.028193380593212976
+     },
+     "sensor_ari": 1.0,
+     "sensor_concepts": 3,
+     "slot_counts": {
+      "n0": 72,
+      "n1": 104,
+      "n2": 14,
+      "n3": 72
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.030303679318457923,
+      "n": 72,
+      "oracle_mse": 0.030303679318457923
+     },
+     "warm_digest": "f7359deb02d3c05f",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.02874823816526795,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c5",
+         "c6"
+        ],
+        "heldout_gain": 0.026588124588031573,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 128,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 3,
+        "created": [
+         "c7",
+         "c8"
+        ],
+        "heldout_gain": 0.004407348569101563,
+        "op": "repartition",
+        "retired": [
+         "c6"
+        ],
+        "samples": 192,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81280
+      },
+      "informative_scopes": [
+       "sensor"
+      ],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[[\"sensor\", \"c5\"]]": 31,
+       "concepts:[[\"sensor\", \"c7\"]]": 32,
+       "concepts:[[\"sensor\", \"c8\"]]": 41
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81280
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9927376,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.3295899800231192,
+      "n": 36,
+      "oracle_mse": 0.21580902481237474
+     },
+     "sensor_ari": 1.0,
+     "sensor_concepts": 3,
+     "slot_counts": {
+      "n0": 53,
+      "n1": 58,
+      "n2": 61,
+      "n3": 116
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.39191329837505634,
+      "n": 72,
+      "oracle_mse": 0.25005993705444296
+     },
+     "warm_digest": "f7359deb02d3c05f",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 1,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": 10,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 10,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 7
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n0"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.03357043581138313,
+      "n": 36,
+      "oracle_mse": 0.03357043581138313
+     },
+     "slot_counts": {
+      "n0": 74,
+      "n1": 27,
+      "n2": 84,
+      "n3": 81
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 2,
+      "mse": 0.2668796227751506,
+      "n": 72,
+      "oracle_mse": 0.03377651708384256
+     },
+     "warm_digest": "f7359deb02d3c05f",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.3319364222030999,
+      "n": 36,
+      "oracle_mse": 0.18527993245194774
+     },
+     "slot_counts": {
+      "n0": 58,
+      "n1": 67,
+      "n2": 66,
+      "n3": 129
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.35763649743511244,
+      "n": 72,
+      "oracle_mse": 0.21711185368645428
+     },
+     "warm_digest": "f7359deb02d3c05f",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 1,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": 10,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 10,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 7
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n0"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.03357043581138313,
+      "n": 36,
+      "oracle_mse": 0.03357043581138313
+     },
+     "slot_counts": {
+      "n0": 74,
+      "n1": 27,
+      "n2": 84,
+      "n3": 81
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.35068529619666583,
+      "n": 72,
+      "oracle_mse": 0.03377651708384256
+     },
+     "warm_digest": "f7359deb02d3c05f",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.23630987317482344,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.3406564553468132,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.02721938193647369,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.02940706638236195,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 18.25,
+   "kind": "structured",
+   "seed": 12691
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 3,
+        "created": [
+         "c3",
+         "c4",
+         "c5"
+        ],
+        "heldout_gain": 0.003098489629031448,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 3,
+        "created": [
+         "c6",
+         "c7"
+        ],
+        "heldout_gain": 0.024461836082281266,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c5"
+        ],
+        "samples": 192,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 255552,
+       "route": 1456
+      },
+      "informative_scopes": [
+       "sensor"
+      ],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[[\"sensor\", \"c4\"]]": 78,
+       "concepts:[[\"sensor\", \"c6\"]]": 54,
+       "concepts:[[\"sensor\", \"c7\"]]": 50
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[[\"sensor\", \"c4\"]]": "n2",
+       "concepts:[[\"sensor\", \"c6\"]]": "n0",
+       "concepts:[[\"sensor\", \"c7\"]]": "n3"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 255552,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9994372,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.02761247449559478,
+      "n": 36,
+      "oracle_mse": 0.02761247449559478
+     },
+     "sensor_ari": 1.0,
+     "sensor_concepts": 3,
+     "slot_counts": {
+      "n0": 82,
+      "n1": 13,
+      "n2": 95,
+      "n3": 72
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.031709953058891356,
+      "n": 72,
+      "oracle_mse": 0.031709953058891356
+     },
+     "warm_digest": "37de274153824e6e",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.007437863172435735,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c5",
+         "c6"
+        ],
+        "heldout_gain": 0.008023842823103242,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 192,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 3,
+        "created": [
+         "c7",
+         "c8"
+        ],
+        "heldout_gain": 0.0009398552455158748,
+        "op": "repartition",
+        "retired": [
+         "c5"
+        ],
+        "samples": 256,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c9"
+        ],
+        "heldout_gain": 0.0010390607303691485,
+        "op": "repartition",
+        "retired": [
+         "c7",
+         "c8"
+        ],
+        "samples": 384,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 1249872,
+       "refine": 79872
+      },
+      "informative_scopes": [
+       "sensor"
+      ],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[[\"sensor\", \"c6\"]]": 30,
+       "concepts:[[\"sensor\", \"c9\"]]": 74
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 79872
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9925968,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 2,
+      "mse": 0.37166410347779727,
+      "n": 36,
+      "oracle_mse": 0.20014625223320984
+     },
+     "sensor_ari": 0.4444444444444445,
+     "sensor_concepts": 2,
+     "slot_counts": {
+      "n0": 71,
+      "n1": 47,
+      "n2": 102,
+      "n3": 68
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 2,
+      "mse": 0.30120115156305916,
+      "n": 72,
+      "oracle_mse": 0.2048147708173652
+     },
+     "warm_digest": "37de274153824e6e",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 9,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 10,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.02791317118969456,
+      "n": 36,
+      "oracle_mse": 0.02791317118969456
+     },
+     "slot_counts": {
+      "n0": 79,
+      "n1": 19,
+      "n2": 83,
+      "n3": 85
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.2324411841943554,
+      "n": 72,
+      "oracle_mse": 0.03187771956985213
+     },
+     "warm_digest": "37de274153824e6e",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.29916149170832546,
+      "n": 36,
+      "oracle_mse": 0.18555060054091643
+     },
+     "slot_counts": {
+      "n0": 80,
+      "n1": 51,
+      "n2": 117,
+      "n3": 72
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3281280723436295,
+      "n": 72,
+      "oracle_mse": 0.273364352457208
+     },
+     "warm_digest": "37de274153824e6e",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 9,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 10,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.02791317118969456,
+      "n": 36,
+      "oracle_mse": 0.02791317118969456
+     },
+     "slot_counts": {
+      "n0": 79,
+      "n1": 19,
+      "n2": 83,
+      "n3": 85
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.34167518037111616,
+      "n": 72,
+      "oracle_mse": 0.03187771956985213
+     },
+     "warm_digest": "37de274153824e6e",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.2775842749595658,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.3377879408556691,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.027558706314828603,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.03532776569101215,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 18.89,
+   "kind": "structured",
+   "seed": 12692
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.002643584231607113,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 128,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c5",
+         "c6"
+        ],
+        "heldout_gain": 0.008452401978654184,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 256,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c7"
+        ],
+        "heldout_gain": 0.0005955876119214665,
+        "op": "repartition",
+        "retired": [
+         "c5",
+         "c6"
+        ],
+        "samples": 320,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c8",
+         "c9"
+        ],
+        "heldout_gain": 4.352214950077704e-05,
+        "op": "repartition",
+        "retired": [
+         "c7"
+        ],
+        "samples": 384,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c10"
+        ],
+        "heldout_gain": 0.0051808463069449445,
+        "op": "repartition",
+        "retired": [
+         "c8",
+         "c9"
+        ],
+        "samples": 448,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 257216,
+       "route": 1456
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 182
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[]": "n0"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 257216,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9996036,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.2193553462236766,
+      "n": 36,
+      "oracle_mse": 0.13282938905674732
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 180,
+      "n1": 10,
+      "n2": 48,
+      "n3": 24
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.376382769314322,
+      "n": 72,
+      "oracle_mse": 0.21475193360352984
+     },
+     "warm_digest": "9c3778ce4b302721",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.0032615567157503814,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 192,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c5"
+        ],
+        "heldout_gain": 0.0019501386730258821,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 256,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81536
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 104
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81536
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9927632,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.210833774683101,
+      "n": 36,
+      "oracle_mse": 0.12706925378690462
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 63,
+      "n1": 57,
+      "n2": 90,
+      "n3": 78
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3524359369491038,
+      "n": 72,
+      "oracle_mse": 0.23607786380729934
+     },
+     "warm_digest": "9c3778ce4b302721",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": 1,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.23836763482632609,
+      "n": 36,
+      "oracle_mse": 0.16741879609039467
+     },
+     "slot_counts": {
+      "n0": 93,
+      "n1": 48,
+      "n2": 88,
+      "n3": 37
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.3702325728866874,
+      "n": 72,
+      "oracle_mse": 0.2763998619247479
+     },
+     "warm_digest": "9c3778ce4b302721",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.21092498551611477,
+      "n": 36,
+      "oracle_mse": 0.1816635546256264
+     },
+     "slot_counts": {
+      "n0": 70,
+      "n1": 62,
+      "n2": 101,
+      "n3": 87
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.34798724967351524,
+      "n": 72,
+      "oracle_mse": 0.3055213999104787
+     },
+     "warm_digest": "9c3778ce4b302721",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 9,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": 1,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.23836763482632609,
+      "n": 36,
+      "oracle_mse": 0.16741879609039467
+     },
+     "slot_counts": {
+      "n0": 93,
+      "n1": 48,
+      "n2": 88,
+      "n3": 37
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.40235240264591215,
+      "n": 72,
+      "oracle_mse": 0.2763998619247479
+     },
+     "warm_digest": "9c3778ce4b302721",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.37641331095987707,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.42395596866704355,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.25607910863693,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.4165695481713215,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 18.57,
+   "kind": "null",
+   "seed": 12690
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2215668,
+       "refine": 257664,
+       "route": 1456
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 182
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[]": "n3"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 257664,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9996484,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.3380057575418667,
+      "n": 36,
+      "oracle_mse": 0.11418760273402942
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 24,
+      "n1": 11,
+      "n2": 21,
+      "n3": 206
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.34082258591900233,
+      "n": 72,
+      "oracle_mse": 0.11327695278098182
+     },
+     "warm_digest": "15999c5a24a20ccb",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81984
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 104
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81984
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9928080,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.35046799697015385,
+      "n": 36,
+      "oracle_mse": 0.29692279464095783
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 61,
+      "n1": 55,
+      "n2": 67,
+      "n3": 105
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3333989648491349,
+      "n": 72,
+      "oracle_mse": 0.2858734041724335
+     },
+     "warm_digest": "15999c5a24a20ccb",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 11,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 4,
+      "mse": 0.4038628632508462,
+      "n": 36,
+      "oracle_mse": 0.2636790160010395
+     },
+     "slot_counts": {
+      "n0": 48,
+      "n1": 45,
+      "n2": 75,
+      "n3": 98
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.33845497323354257,
+      "n": 72,
+      "oracle_mse": 0.2374213552574396
+     },
+     "warm_digest": "15999c5a24a20ccb",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.3907693010905293,
+      "n": 36,
+      "oracle_mse": 0.307158156748512
+     },
+     "slot_counts": {
+      "n0": 67,
+      "n1": 60,
+      "n2": 75,
+      "n3": 118
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3499003274243622,
+      "n": 72,
+      "oracle_mse": 0.28610364150923273
+     },
+     "warm_digest": "15999c5a24a20ccb",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 11,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 6
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 4,
+      "mse": 0.4038628632508462,
+      "n": 36,
+      "oracle_mse": 0.2636790160010395
+     },
+     "slot_counts": {
+      "n0": 48,
+      "n1": 45,
+      "n2": 75,
+      "n3": 98
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.33845497323354257,
+      "n": 72,
+      "oracle_mse": 0.2374213552574396
+     },
+     "warm_digest": "15999c5a24a20ccb",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.39022987436454937,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.36208215868136245,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.5298853944269682,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.4677629825784989,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 18.57,
+   "kind": "null",
+   "seed": 12691
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.007467999581452264,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 64,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c5",
+         "c6"
+        ],
+        "heldout_gain": 0.001200908335812871,
+        "op": "repartition",
+        "retired": [
+         "c1"
+        ],
+        "samples": 64,
+        "scope": "site"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c7"
+        ],
+        "heldout_gain": 0.00910818768143741,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 128,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c8"
+        ],
+        "heldout_gain": 0.00628714563567883,
+        "op": "repartition",
+        "retired": [
+         "c5",
+         "c6"
+        ],
+        "samples": 128,
+        "scope": "site"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 257664,
+       "route": 1456
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 182
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[]": "n0"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 257664,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9996484,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.2704497140917488,
+      "n": 36,
+      "oracle_mse": 0.1860670857098787
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 174,
+      "n1": 13,
+      "n2": 28,
+      "n3": 47
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.32144722307239565,
+      "n": 72,
+      "oracle_mse": 0.22529282368197368
+     },
+     "warm_digest": "0fac1964fcba568f",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81984
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 104
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81984
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9928080,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.2623954008994519,
+      "n": 36,
+      "oracle_mse": 0.1718550662303226
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 76,
+      "n1": 42,
+      "n2": 108,
+      "n3": 62
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3146913258077185,
+      "n": 72,
+      "oracle_mse": 0.20124447214542396
+     },
+     "warm_digest": "0fac1964fcba568f",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": 3
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": "n0"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 4,
+      "mse": 0.26794732955549255,
+      "n": 36,
+      "oracle_mse": 0.1781296291094084
+     },
+     "slot_counts": {
+      "n0": 76,
+      "n1": 39,
+      "n2": 86,
+      "n3": 65
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 3,
+      "mse": 0.314551890799071,
+      "n": 72,
+      "oracle_mse": 0.2142419001255475
+     },
+     "warm_digest": "0fac1964fcba568f",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.3110615856337305,
+      "n": 36,
+      "oracle_mse": 0.15763239058496537
+     },
+     "slot_counts": {
+      "n0": 83,
+      "n1": 47,
+      "n2": 122,
+      "n3": 68
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3660228723573124,
+      "n": 72,
+      "oracle_mse": 0.1934256853991679
+     },
+     "warm_digest": "0fac1964fcba568f",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 9,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": 3
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 1}": "n0"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 4,
+      "mse": 0.26794732955549255,
+      "n": 36,
+      "oracle_mse": 0.1781296291094084
+     },
+     "slot_counts": {
+      "n0": 76,
+      "n1": 39,
+      "n2": 86,
+      "n3": 65
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3172384888706483,
+      "n": 72,
+      "oracle_mse": 0.2142419001255475
+     },
+     "warm_digest": "0fac1964fcba568f",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.3008436611190998,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.3700819350290085,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.47707353517207784,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.5178946273236741,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 20.21,
+   "kind": "null",
+   "seed": 12692
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 1.117303052244889e-05,
+        "op": "repartition",
+        "retired": [
+         "c0"
+        ],
+        "samples": 576,
+        "scope": "sensor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c5"
+        ],
+        "heldout_gain": 0.0011301283560122694,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 640,
+        "scope": "sensor"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 257664,
+       "route": 1456
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 182
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[]": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 257664,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9996484,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.4270225137303688,
+      "n": 36,
+      "oracle_mse": 0.23129866112170827
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 19,
+      "n1": 156,
+      "n2": 49,
+      "n3": 38
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.5419726381655163,
+      "n": 72,
+      "oracle_mse": 0.27975838042701895
+     },
+     "warm_digest": "3e38c76f065664e5",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81984
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 104
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81984
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9928080,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.35309853011269543,
+      "n": 36,
+      "oracle_mse": 0.24560866672842113
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 63,
+      "n1": 56,
+      "n2": 84,
+      "n3": 85
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.4097647750480974,
+      "n": 72,
+      "oracle_mse": 0.26902497011141824
+     },
+     "warm_digest": "3e38c76f065664e5",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 12,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 1,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 7
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n3"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.027850711947495707,
+      "n": 36,
+      "oracle_mse": 0.027850711947495707
+     },
+     "slot_counts": {
+      "n0": 106,
+      "n1": 58,
+      "n2": 27,
+      "n3": 75
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.330164418977389,
+      "n": 72,
+      "oracle_mse": 0.030564963645813792
+     },
+     "warm_digest": "3e38c76f065664e5",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.4040576363600793,
+      "n": 36,
+      "oracle_mse": 0.21819062992172542
+     },
+     "slot_counts": {
+      "n0": 76,
+      "n1": 66,
+      "n2": 88,
+      "n3": 90
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.4956829337589162,
+      "n": 72,
+      "oracle_mse": 0.2482576809851101
+     },
+     "warm_digest": "3e38c76f065664e5",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 12,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 1,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 8,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": 7
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 2}": "n3"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.027850711947495707,
+      "n": 36,
+      "oracle_mse": 0.027850711947495707
+     },
+     "slot_counts": {
+      "n0": 106,
+      "n1": 58,
+      "n2": 27,
+      "n3": 75
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.330164418977389,
+      "n": 72,
+      "oracle_mse": 0.030564963645813792
+     },
+     "warm_digest": "3e38c76f065664e5",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.3531078267820795,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.3443036779494379,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.5666441142082708,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.5710249308726375,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 19.28,
+   "kind": "conjunctive",
+   "seed": 12690
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.01196245794747098,
+        "op": "repartition",
+        "retired": [
+         "c1"
+        ],
+        "samples": 64,
+        "scope": "site"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c5",
+         "c6"
+        ],
+        "heldout_gain": 0.0001998041351649396,
+        "op": "repartition",
+        "retired": [
+         "c2"
+        ],
+        "samples": 64,
+        "scope": "vendor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c7"
+        ],
+        "heldout_gain": 0.007713338868094451,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 128,
+        "scope": "site"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c8"
+        ],
+        "heldout_gain": 0.009635249295852806,
+        "op": "repartition",
+        "retired": [
+         "c5",
+         "c6"
+        ],
+        "samples": 128,
+        "scope": "vendor"
+       }
+      ],
+      "charged": {
+       "measure": 2215668,
+       "refine": 256960,
+       "route": 1456
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 182
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[]": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 256960,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9995780,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.290574368695819,
+      "n": 36,
+      "oracle_mse": 0.23535669041751806
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 35,
+      "n1": 21,
+      "n2": 175,
+      "n3": 31
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.36659667332162704,
+      "n": 72,
+      "oracle_mse": 0.2982959707323251
+     },
+     "warm_digest": "d0e284aadfb7cd1c",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [
+       {
+        "concepts": 2,
+        "created": [
+         "c3",
+         "c4"
+        ],
+        "heldout_gain": 0.008909686042787579,
+        "op": "repartition",
+        "retired": [
+         "c1"
+        ],
+        "samples": 64,
+        "scope": "site"
+       },
+       {
+        "concepts": 2,
+        "created": [
+         "c5",
+         "c6"
+        ],
+        "heldout_gain": 7.07724276874655e-05,
+        "op": "repartition",
+        "retired": [
+         "c2"
+        ],
+        "samples": 64,
+        "scope": "vendor"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c7"
+        ],
+        "heldout_gain": 0.008898787181718062,
+        "op": "repartition",
+        "retired": [
+         "c3",
+         "c4"
+        ],
+        "samples": 128,
+        "scope": "site"
+       },
+       {
+        "concepts": 1,
+        "created": [
+         "c8"
+        ],
+        "heldout_gain": 0.009645084464922057,
+        "op": "repartition",
+        "retired": [
+         "c5",
+         "c6"
+        ],
+        "samples": 128,
+        "scope": "vendor"
+       }
+      ],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81280
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 104
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81280
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9927376,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.28418325058829574,
+      "n": 36,
+      "oracle_mse": 0.18440570791325822
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 68,
+      "n1": 64,
+      "n2": 77,
+      "n3": 79
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.36497217718174385,
+      "n": 72,
+      "oracle_mse": 0.24507716506061486
+     },
+     "warm_digest": "d0e284aadfb7cd1c",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 10,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 0}": 12,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 4
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 4,
+      "mse": 0.034294153808110024,
+      "n": 36,
+      "oracle_mse": 0.03419573378707433
+     },
+     "slot_counts": {
+      "n0": 84,
+      "n1": 74,
+      "n2": 41,
+      "n3": 67
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 2,
+      "mse": 0.38954007831823495,
+      "n": 72,
+      "oracle_mse": 0.040556530750656586
+     },
+     "warm_digest": "d0e284aadfb7cd1c",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.28417431613563066,
+      "n": 36,
+      "oracle_mse": 0.20940005942315942
+     },
+     "slot_counts": {
+      "n0": 73,
+      "n1": 68,
+      "n2": 90,
+      "n3": 89
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3670948641579923,
+      "n": 72,
+      "oracle_mse": 0.2723967950114504
+     },
+     "warm_digest": "d0e284aadfb7cd1c",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 10,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 0}": 12,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": 7,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 11,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 4
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n3",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 4,
+      "mse": 0.034294153808110024,
+      "n": 36,
+      "oracle_mse": 0.03419573378707433
+     },
+     "slot_counts": {
+      "n0": 84,
+      "n1": 74,
+      "n2": 41,
+      "n3": 67
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3897977522603159,
+      "n": 72,
+      "oracle_mse": 0.040556530750656586
+     },
+     "warm_digest": "d0e284aadfb7cd1c",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.2885176516389991,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.3550699559371117,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.3410607386305464,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.5537722738858116,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 19.91,
+   "kind": "conjunctive",
+   "seed": 12691
+  },
+  {
+   "arms": {
+    "adapt": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2215668,
+       "refine": 256960,
+       "route": 1456
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 182
+      },
+      "observed": 182,
+      "owners": {
+       "concepts:[]": "n2"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2215668,
+      "refine": 256960,
+      "route": 1456
+     },
+     "arm": "adapt",
+     "audit_balanced": true,
+     "contexts_seen": 222,
+     "continuation_spent": 9995780,
+     "cycles": 182,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.352478405511884,
+      "n": 36,
+      "oracle_mse": 0.23070548524119883
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 22,
+      "n1": 13,
+      "n2": 210,
+      "n3": 17
+     },
+     "train_charged": {
+      "cell-train": 10827936
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3139049161096174,
+      "n": 72,
+      "oracle_mse": 0.22108588307170265
+     },
+     "warm_digest": "aed993b3b3bbd7c4",
+     "warm_spent": 3306240
+    },
+    "adapt-route": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 1249872,
+       "refine": 81280
+      },
+      "informative_scopes": [],
+      "keying": "concepts",
+      "keys": {
+       "concepts:[]": 104
+      },
+      "observed": 104,
+      "owners": {},
+      "stage": "route"
+     },
+     "adapter_charged": {
+      "measure": 1249872,
+      "refine": 81280
+     },
+     "arm": "adapt-route",
+     "audit_balanced": true,
+     "contexts_seen": 144,
+     "continuation_spent": 9927376,
+     "cycles": 104,
+     "deploy_fallback": "global",
+     "evaluation_spent": 864,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.3359860423692257,
+      "n": 36,
+      "oracle_mse": 0.2361962488111408
+     },
+     "sensor_ari": null,
+     "sensor_concepts": 1,
+     "slot_counts": {
+      "n0": 60,
+      "n1": 44,
+      "n2": 115,
+      "n3": 69
+     },
+     "train_charged": {
+      "cell-train": 11902464
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.48426243473538505,
+      "n": 72,
+      "oracle_mse": 0.3266201627848191
+     },
+     "warm_digest": "aed993b3b3bbd7c4",
+     "warm_spent": 3306240
+    },
+    "raw-factored": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 12,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 7
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-factored",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "factored",
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.029626934885044507,
+      "n": 36,
+      "oracle_mse": 0.029626934885044507
+     },
+     "slot_counts": {
+      "n0": 68,
+      "n1": 89,
+      "n2": 89,
+      "n3": 20
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 2,
+      "mse": 0.3490606450638728,
+      "n": 72,
+      "oracle_mse": 0.03148470516815448
+     },
+     "warm_digest": "aed993b3b3bbd7c4",
+     "warm_spent": 3306240
+    },
+    "raw-forest": {
+     "adapter_charged": {},
+     "arm": "raw-forest",
+     "audit_balanced": true,
+     "contexts_seen": 160,
+     "continuation_spent": 9918720,
+     "cycles": 120,
+     "deploy_fallback": "global",
+     "evaluation_spent": 0,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 1,
+      "mse": 0.328894163136745,
+      "n": 36,
+      "oracle_mse": 0.22637003583104434
+     },
+     "slot_counts": {
+      "n0": 72,
+      "n1": 48,
+      "n2": 127,
+      "n3": 73
+     },
+     "train_charged": {
+      "cell-train": 13224960
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.3316945129138278,
+      "n": 72,
+      "oracle_mse": 0.2622949907058494
+     },
+     "warm_digest": "aed993b3b3bbd7c4",
+     "warm_spent": 3306240
+    },
+    "raw-key": {
+     "adapter": {
+      "changes": [],
+      "charged": {
+       "measure": 2265852,
+       "route": 1488
+      },
+      "informative_scopes": [],
+      "keying": "raw",
+      "keys": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": 4,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": 2,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": 3,
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": 5,
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": 2,
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": 2,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": 8,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": 6,
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": 7,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": 1,
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": 8,
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": 4,
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": 4,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": 3,
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": 7,
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": 12,
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": 5,
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": 3,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": 5,
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": 6,
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": 6,
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": 7
+      },
+      "observed": 186,
+      "owners": {
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 0, \"site\": 1, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 0, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 0, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 0, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 1, \"site\": 1, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 2, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 0}": "n2",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 1}": "n0",
+       "raw:{\"sensor\": 1, \"site\": 3, \"vendor\": 2}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 2, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 2, \"site\": 2, \"vendor\": 0}": "n0",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 0, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 1, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 3, \"site\": 2, \"vendor\": 2}": "n2",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 0}": "n3",
+       "raw:{\"sensor\": 3, \"site\": 3, \"vendor\": 1}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 4, \"site\": 2, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 4, \"site\": 3, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 1}": "n2",
+       "raw:{\"sensor\": 5, \"site\": 0, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 1, \"vendor\": 2}": "n0",
+       "raw:{\"sensor\": 5, \"site\": 2, \"vendor\": 0}": "n1",
+       "raw:{\"sensor\": 5, \"site\": 3, \"vendor\": 0}": "n1"
+      },
+      "stage": "curriculum"
+     },
+     "adapter_charged": {
+      "measure": 2265852,
+      "route": 1488
+     },
+     "arm": "raw-key",
+     "audit_balanced": true,
+     "contexts_seen": 226,
+     "continuation_spent": 9954348,
+     "cycles": 186,
+     "deploy_fallback": "global",
+     "evaluation_spent": 4320,
+     "measure_spent": 0,
+     "seen": {
+      "distinct_choices": 3,
+      "mse": 0.029626934885044507,
+      "n": 36,
+      "oracle_mse": 0.029626934885044507
+     },
+     "slot_counts": {
+      "n0": 68,
+      "n1": 89,
+      "n2": 89,
+      "n3": 20
+     },
+     "train_charged": {
+      "cell-train": 10993248
+     },
+     "unseen": {
+      "distinct_choices": 1,
+      "mse": 0.33926719666781485,
+      "n": 72,
+      "oracle_mse": 0.03148470516815448
+     },
+     "warm_digest": "aed993b3b3bbd7c4",
+     "warm_spent": 3306240
+    },
+    "raw-model": {
+     "arm": "raw-model",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 70,
+     "continuation_spent": 13305600,
+     "cycles": 70,
+     "seen": {
+      "mse": 0.356950746929451,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.45807405527829537,
+      "n": 72
+     }
+    },
+    "raw-model-sgd": {
+     "arm": "raw-model-sgd",
+     "audit_balanced": true,
+     "budget": 13306240,
+     "contexts_seen": 420,
+     "continuation_spent": 13305600,
+     "cycles": 420,
+     "seen": {
+      "mse": 0.3431333796810662,
+      "n": 36
+     },
+     "unseen": {
+      "mse": 0.5382327227935387,
+      "n": 72
+     }
+    }
+   },
+   "elapsed_s": 20.38,
+   "kind": "conjunctive",
+   "seed": 12692
+  }
+ ],
+ "seed_set": "engineering",
+ "seeds": [
+  12690,
+  12691,
+  12692
+ ],
+ "summary": {
+  "conjunctive": {
+   "seeds": [
+    12690,
+    12691,
+    12692
+   ],
+   "seen": {
+    "contrasts": {
+     "adapt-route": {
+      "diff": {
+       "boot95": [
+        0.0063911181075232415,
+        0.07392398361767338
+       ],
+       "mean": 0.03226915495595164,
+       "n": 3,
+       "sd": 0.0364259845569479,
+       "t95": [
+        -0.05822531025465611,
+        0.1227636201665594
+       ]
+      },
+      "focus_better_seeds": 0,
+      "relative": {
+       "boot95": [
+        0.02248942572897174,
+        0.20935794774925767
+       ],
+       "mean": 0.09364460889080663,
+       "n": 3,
+       "sd": 0.10108923315479469,
+       "t95": [
+        -0.15749523548571798,
+        0.3447844532673312
+       ]
+      }
+     },
+     "raw-factored": {
+      "diff": {
+       "boot95": [
+        0.25628021488770897,
+        0.3991718017828731
+       ],
+       "mean": 0.32610116243247383,
+       "n": 3,
+       "sd": 0.07150120120654103,
+       "t95": [
+        0.14846799633407623,
+        0.5037343285308714
+       ]
+      },
+      "focus_better_seeds": 0,
+      "relative": {
+       "boot95": [
+        7.473000101466354,
+        14.332552881786063
+       ],
+       "mean": 10.90092706466161,
+       "n": 3,
+       "sd": 3.4297778860500934,
+       "t95": [
+        2.380198816286212,
+        19.421655313037007
+       ]
+      }
+     },
+     "raw-forest": {
+      "diff": {
+       "boot95": [
+        0.00640005256018833,
+        0.023584242375138953
+       ],
+       "mean": 0.017649724101872266,
+       "n": 3,
+       "sd": 0.009747421997591882,
+       "t95": [
+        -0.006566168799392955,
+        0.041865617003137484
+       ]
+      },
+      "focus_better_seeds": 0,
+      "relative": {
+       "boot95": [
+        0.02252157284029044,
+        0.07170769511447146
+       ],
+       "mean": 0.05035497180212167,
+       "n": 3,
+       "sd": 0.025225344868762604,
+       "t95": [
+        -0.01231331627346878,
+        0.11302325987771213
+       ]
+      }
+     },
+     "raw-key": {
+      "diff": {
+       "boot95": [
+        0.25628021488770897,
+        0.3991718017828731
+       ],
+       "mean": 0.32610116243247383,
+       "n": 3,
+       "sd": 0.07150120120654103,
+       "t95": [
+        0.14846799633407623,
+        0.5037343285308714
+       ]
+      },
+      "focus_better_seeds": 0,
+      "relative": {
+       "boot95": [
+        7.473000101466354,
+        14.332552881786063
+       ],
+       "mean": 10.90092706466161,
+       "n": 3,
+       "sd": 3.4297778860500934,
+       "t95": [
+        2.380198816286212,
+        19.421655313037007
+       ]
+      }
+     },
+     "raw-model": {
+      "diff": {
+       "boot95": [
+        -0.004472341417567027,
+        0.07391468694828929
+       ],
+       "mean": 0.023833020862514043,
+       "n": 3,
+       "sd": 0.043494679095100915,
+       "t95": [
+        -0.08422247227219105,
+        0.13188851399721913
+       ]
+      },
+      "focus_better_seeds": 1,
+      "relative": {
+       "boot95": [
+        -0.012529295585003935,
+        0.20932610761388115
+       ],
+       "mean": 0.06797512593446714,
+       "n": 3,
+       "sd": 0.1228075034133018,
+       "t95": [
+        -0.2371202470639508,
+        0.3730704989328851
+       ]
+      }
+     },
+     "raw-model-sgd": {
+      "diff": {
+       "boot95": [
+        -0.13962160047790195,
+        0.009345025830817755
+       ],
+       "mean": -0.060254314860603876,
+       "n": 3,
+       "sd": 0.07496214711110302,
+       "t95": [
+        -0.24648564110664367,
+        0.12597701138543593
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.2464008660409095,
+        0.0272343828499102
+       ],
+       "mean": -0.12239799581130721,
+       "n": 3,
+       "sd": 0.13860633512116205,
+       "t95": [
+        -0.46674301006842667,
+        0.22194701844581222
+       ]
+      }
+     }
+    },
+    "mean_mse": {
+     "adapt": 0.3566917626460239,
+     "adapt-route": 0.3244226076900723,
+     "raw-factored": 0.03059060021355008,
+     "raw-forest": 0.33904203854415166,
+     "raw-key": 0.03059060021355008,
+     "raw-model": 0.3328587417835099,
+     "raw-model-sgd": 0.4169460775066278
+    }
+   },
+   "unseen": {
+    "contrasts": {
+     "adapt-route": {
+      "diff": {
+       "boot95": [
+        -0.17035751862576765,
+        0.13220786311741894
+       ],
+       "mean": -0.012175053122821836,
+       "n": 3,
+       "sd": 0.1517539891641746,
+       "t95": [
+        -0.3891832866688092,
+        0.3648331804231655
+       ]
+      },
+      "focus_better_seeds": 1,
+      "relative": {
+       "boot95": [
+        -0.3517875978112073,
+        0.322643309449673
+       ],
+       "mean": -0.00823109157290701,
+       "n": 3,
+       "sd": 0.3373942634540642,
+       "t95": [
+        -0.8464325515408215,
+        0.8299703683950075
+       ]
+      }
+     },
+     "raw-factored": {
+      "diff": {
+       "boot95": [
+        -0.035155728954255394,
+        0.2118082191881273
+       ],
+       "mean": 0.05123636174575467,
+       "n": 3,
+       "sd": 0.1391933053921124,
+       "t95": [
+        -0.29456688518263635,
+        0.3970396086741457
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.10071524662375625,
+        0.6415234562347943
+       ],
+       "mean": 0.16063650253129183,
+       "n": 3,
+       "sd": 0.41698483489496924,
+       "t95": [
+        -0.8752948550895213,
+        1.196567860152105
+       ]
+      }
+     },
+     "raw-forest": {
+      "diff": {
+       "boot95": [
+        -0.017789596804210384,
+        0.04628970440660013
+       ],
+       "mean": 0.009333972255341494,
+       "n": 3,
+       "sd": 0.033151814191879236,
+       "t95": [
+        -0.07302634641676745,
+        0.09169429092745043
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.053632472385312,
+        0.09338571343493925
+       ],
+       "mean": 0.012798707875249457,
+       "n": 3,
+       "sd": 0.07452434020435245,
+       "t95": [
+        -0.17234495794448224,
+        0.19794237369498113
+       ]
+      }
+     },
+     "raw-key": {
+      "diff": {
+       "boot95": [
+        -0.025362280558197448,
+        0.2118082191881273
+       ],
+       "mean": 0.054414953230413676,
+       "n": 3,
+       "sd": 0.1363108499890479,
+       "t95": [
+        -0.28422729960635734,
+        0.3930572060671847
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.07475606485772422,
+        0.6415234562347943
+       ],
+       "mean": 0.16908219294749507,
+       "n": 3,
+       "sd": 0.4092170434753566,
+       "t95": [
+        -0.8475513436552911,
+        1.1857157295502812
+       ]
+      }
+     },
+     "raw-model": {
+      "diff": {
+       "boot95": [
+        -0.14416913916867796,
+        0.19766896021607847
+       ],
+       "mean": 0.021675512810638602,
+       "n": 3,
+       "sd": 0.17114488039142925,
+       "t95": [
+        -0.40350625270465196,
+        0.4468572783259292
+       ]
+      },
+      "focus_better_seeds": 1,
+      "relative": {
+       "boot95": [
+        -0.31472889046529906,
+        0.5741122528615763
+       ],
+       "mean": 0.09728219722025246,
+       "n": 3,
+       "sd": 0.44795174792916626,
+       "t95": [
+        -1.0155814456452306,
+        1.2101458400857354
+       ]
+      }
+     },
+     "raw-model-sgd": {
+      "diff": {
+       "boot95": [
+        -0.2243278066839213,
+        -0.029052292707121175
+       ],
+       "mean": -0.1468518999850757,
+       "n": 3,
+       "sd": 0.10369489963841562,
+       "t95": [
+        -0.4044651011650063,
+        0.11076130119485489
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.4167858942496357,
+        -0.05087745059173441
+       ],
+       "mean": -0.2685547925800947,
+       "n": 3,
+       "sd": 0.19258590941668416,
+       "t95": [
+        -0.7470033257285876,
+        0.20989374056839827
+       ]
+      }
+     }
+    },
+    "mean_mse": {
+     "adapt": 0.4074914091989203,
+     "adapt-route": 0.4196664623217421,
+     "raw-factored": 0.3562550474531656,
+     "raw-forest": 0.39815743694357875,
+     "raw-key": 0.3530764559685066,
+     "raw-model": 0.3858158963882817,
+     "raw-model-sgd": 0.554343309183996
+    }
+   }
+  },
+  "null": {
+   "seeds": [
+    12690,
+    12691,
+    12692
+   ],
+   "seen": {
+    "contrasts": {
+     "adapt-route": {
+      "diff": {
+       "boot95": [
+        -0.01246223942828717,
+        0.008521571540575618
+       ],
+       "mean": 0.0013712151015284428,
+       "n": 3,
+       "sd": 0.011982400876383918,
+       "t95": [
+        -0.028397121223114642,
+        0.03113955142617153
+       ]
+      },
+      "focus_better_seeds": 1,
+      "relative": {
+       "boot95": [
+        -0.03555885141018586,
+        0.04041843653078915
+       ],
+       "mean": 0.011851638082886433,
+       "n": 3,
+       "sd": 0.041345502655921476,
+       "t95": [
+        -0.0908645739075377,
+        0.11456785007331056
+       ]
+      }
+     },
+     "raw-factored": {
+      "diff": {
+       "boot95": [
+        -0.06585710570897951,
+        0.0025023845362562303
+       ],
+       "mean": -0.027455669925124253,
+       "n": 3,
+       "sd": 0.0349531542605908,
+       "t95": [
+        -0.11429112655611642,
+        0.05937978670586791
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.1630679908988674,
+        0.009339091157980659
+       ],
+       "mean": -0.07782975357775823,
+       "n": 3,
+       "sd": 0.08621975365066437,
+       "t95": [
+        -0.2920287818842967,
+        0.13636927472878024
+       ]
+      }
+     },
+     "raw-forest": {
+      "diff": {
+       "boot95": [
+        -0.05276354354866264,
+        0.00843036070756184
+       ],
+       "mean": -0.02831501812769417,
+       "n": 3,
+       "sd": 0.03239726736083382,
+       "t95": [
+        -0.10880078727746798,
+        0.05217075102207963
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.13502479186930536,
+        0.039968525715118546
+       ],
+       "mean": -0.075205069411304,
+       "n": 3,
+       "sd": 0.09976825003148347,
+       "t95": [
+        -0.3230631449420367,
+        0.17265300611942871
+       ]
+      }
+     },
+     "raw-key": {
+      "diff": {
+       "boot95": [
+        -0.06585710570897951,
+        0.0025023845362562303
+       ],
+       "mean": -0.027455669925124253,
+       "n": 3,
+       "sd": 0.0349531542605908,
+       "t95": [
+        -0.11429112655611642,
+        0.05937978670586791
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.1630679908988674,
+        0.009339091157980659
+       ],
+       "mean": -0.07782975357775823,
+       "n": 3,
+       "sd": 0.08621975365066437,
+       "t95": [
+        -0.2920287818842967,
+        0.13636927472878024
+       ]
+      }
+     },
+     "raw-model": {
+      "diff": {
+       "boot95": [
+        -0.15705796473620046,
+        -0.030393947027351043
+       ],
+       "mean": -0.07989200952874473,
+       "n": 3,
+       "sd": 0.06771320078561159,
+       "t95": [
+        -0.24811450144828384,
+        0.08833048239079438
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.41724870020056676,
+        -0.10102904250762491
+       ],
+       "mean": -0.21736895093780664,
+       "n": 3,
+       "sd": 0.17387609592065761,
+       "t95": [
+        -0.6493359795475243,
+        0.214598077671911
+       ]
+      }
+     },
+     "raw-model-sgd": {
+      "diff": {
+       "boot95": [
+        -0.20662382108032906,
+        -0.0367237624132534
+       ],
+       "mean": -0.145075740126228,
+       "n": 3,
+       "sd": 0.09412471007992752,
+       "t95": [
+        -0.3789133537251132,
+        0.08876187347265718
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.4331068605719262,
+        -0.1434078812939032
+       ],
+       "mean": -0.3128766984349532,
+       "n": 3,
+       "sd": 0.15099572347798462,
+       "t95": [
+        -0.6880011435646787,
+        0.06224774669477223
+       ]
+      }
+     }
+    },
+    "mean_mse": {
+     "adapt": 0.275936939285764,
+     "adapt-route": 0.2745657241842356,
+     "raw-factored": 0.3033926092108883,
+     "raw-forest": 0.3042519574134582,
+     "raw-key": 0.3033926092108883,
+     "raw-model": 0.35582894881450877,
+     "raw-model-sgd": 0.421012679411992
+    }
+   },
+   "unseen": {
+    "contrasts": {
+     "adapt-route": {
+      "diff": {
+       "boot95": [
+        0.006755897264677124,
+        0.023946832365218218
+       ],
+       "mean": 0.012708783566587592,
+       "n": 3,
+       "sd": 0.00973816047158327,
+       "t95": [
+        -0.011484100571747058,
+        0.036901667704922245
+       ]
+      },
+      "focus_better_seeds": 0,
+      "relative": {
+       "boot95": [
+        0.021468330108358583,
+        0.06794662477531752
+       ],
+       "mean": 0.03722714464832045,
+       "n": 3,
+       "sd": 0.026606843196675743,
+       "t95": [
+        -0.028873252508038898,
+        0.10332754180467979
+       ]
+      }
+     },
+     "raw-factored": {
+      "diff": {
+       "boot95": [
+        0.0023676126854597634,
+        0.0068953322733246725
+       ],
+       "mean": 0.005137713795473009,
+       "n": 3,
+       "sd": 0.002427735977594254,
+       "t95": [
+        -0.0008936034533846889,
+        0.011169031044330707
+       ]
+      },
+      "focus_better_seeds": 0,
+      "relative": {
+       "boot95": [
+        0.006995354988700522,
+        0.02192112803966346
+       ],
+       "mean": 0.01517606460774494,
+       "n": 3,
+       "sd": 0.0075657441982378525,
+       "t95": [
+        -0.0036198027783351135,
+        0.03397193199382499
+       ]
+      }
+     },
+     "raw-forest": {
+      "diff": {
+       "boot95": [
+        -0.04457564928491675,
+        0.028395519640806777
+       ],
+       "mean": -0.008419290383156622,
+       "n": 3,
+       "sd": 0.0364900403124862,
+       "t95": [
+        -0.09907289175471115,
+        0.0822343109883979
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.12178378088187314,
+        0.08159931051338147
+       ],
+       "mean": -0.022042754303768123,
+       "n": 3,
+       "sd": 0.10174764882236585,
+       "t95": [
+        -0.2748183258801982,
+        0.23073281727266198
+       ]
+      }
+     },
+     "raw-key": {
+      "diff": {
+       "boot95": [
+        -0.025969633331590136,
+        0.004208734201747333
+       ],
+       "mean": -0.006464428814794347,
+       "n": 3,
+       "sd": 0.01691706784702826,
+       "t95": [
+        -0.04849214683995848,
+        0.03556328921036979
+       ]
+      },
+      "focus_better_seeds": 1,
+      "relative": {
+       "boot95": [
+        -0.06454449671683596,
+        0.013266783033578922
+       ],
+       "mean": -0.014760786231518839,
+       "n": 3,
+       "sd": 0.04322783911664944,
+       "t95": [
+        -0.12215335861224885,
+        0.09263178614921116
+       ]
+      }
+     },
+     "raw-model": {
+      "diff": {
+       "boot95": [
+        -0.04863471195661284,
+        -0.021259572762360124
+       ],
+       "mean": -0.039155828023898165,
+       "n": 3,
+       "sd": 0.01550769700960304,
+       "t95": [
+        -0.0776821922279507,
+        -0.0006294638198456326
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.1314160658849794,
+        -0.05871477578399232
+       ],
+       "mean": -0.10078114551139304,
+       "n": 3,
+       "sd": 0.03767463233176387,
+       "t95": [
+        -0.19437767409771356,
+        -0.007184616925072523
+       ]
+      }
+     },
+     "raw-model-sgd": {
+      "diff": {
+       "boot95": [
+        -0.1964474042512784,
+        -0.040186778856999505
+       ],
+       "mean": -0.12119152658925818,
+       "n": 3,
+       "sd": 0.07828877884132665,
+       "t95": [
+        -0.3156873311477121,
+        0.07330427796919571
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.37931925508951575,
+        -0.09647075508378733
+       ],
+       "mean": -0.24905587082632055,
+       "n": 3,
+       "sd": 0.14273931925383906,
+       "t95": [
+        -0.603668615478642,
+        0.10555687382600096
+       ]
+      }
+     }
+    },
+    "mean_mse": {
+     "adapt": 0.3462175261019067,
+     "adapt-route": 0.3335087425353191,
+     "raw-factored": 0.34107981230643364,
+     "raw-forest": 0.3546368164850633,
+     "raw-key": 0.352681954916701,
+     "raw-model": 0.3853733541258048,
+     "raw-model-sgd": 0.4674090526911649
+    }
+   }
+  },
+  "structured": {
+   "seeds": [
+    12690,
+    12691,
+    12692
+   ],
+   "seen": {
+    "contrasts": {
+     "adapt-route": {
+      "diff": {
+       "boot95": [
+        -0.3440516289822025,
+        -0.23412469263326133
+       ],
+       "mean": -0.29319097368179,
+       "n": 3,
+       "sd": 0.05542095320548584,
+       "t95": [
+        -0.43087536527185727,
+        -0.1555065820917227
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9257058342809684,
+        -0.8945298481178096
+       ],
+       "mean": -0.9115649708827761,
+       "n": 3,
+       "sd": 0.01578822603312317,
+       "t95": [
+        -0.9507882640585033,
+        -0.872341677707049
+       ]
+      }
+     },
+     "raw-factored": {
+      "diff": {
+       "boot95": [
+        -0.005377055218170154,
+        -0.0003006966940997807
+       ],
+       "mean": -0.0020483545008540944,
+       "n": 3,
+       "sd": 0.0028839428704472724,
+       "t95": [
+        -0.009213043964526844,
+        0.0051163349628186566
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.1601723387918274,
+        -0.010772573709245793
+       ],
+       "mean": -0.06253061318659285,
+       "n": 3,
+       "sd": 0.08461121049361317,
+       "t95": [
+        -0.2727334762683326,
+        0.14767224989514688
+       ]
+      }
+     },
+     "raw-forest": {
+      "diff": {
+       "boot95": [
+        -0.3037430416098869,
+        -0.27154901721273067
+       ],
+       "mean": -0.28741949414160944,
+       "n": 3,
+       "sd": 0.016101793577313867,
+       "t95": [
+        -0.32742179514825953,
+        -0.24741719313495936
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9150639137275437,
+        -0.9077004385226285
+       ],
+       "mean": -0.911670368340136,
+       "n": 3,
+       "sd": 0.0037154213801124727,
+       "t95": [
+        -0.9209007316347695,
+        -0.9024400050455026
+       ]
+      }
+     },
+     "raw-key": {
+      "diff": {
+       "boot95": [
+        -0.005377055218170154,
+        -0.0003006966940997807
+       ],
+       "mean": -0.0020483545008540944,
+       "n": 3,
+       "sd": 0.0028839428704472724,
+       "t95": [
+        -0.009213043964526844,
+        0.0051163349628186566
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.1601723387918274,
+        -0.010772573709245793
+       ],
+       "mean": -0.06253061318659285,
+       "n": 3,
+       "sd": 0.08461121049361317,
+       "t95": [
+        -0.2727334762683326,
+        0.14767224989514688
+       ]
+      }
+     },
+     "raw-model": {
+      "diff": {
+       "boot95": [
+        -0.2910392620517505,
+        -0.20811649258161047
+       ],
+       "mean": -0.249709185032444,
+       "n": 3,
+       "sd": 0.04146200850535529,
+       "t95": [
+        -0.35271483695610967,
+        -0.14670353310877832
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9133683961048056,
+        -0.8806931753868983
+       ],
+       "mean": -0.8981957895228616,
+       "n": 3,
+       "sd": 0.016461750017611416,
+       "t95": [
+        -0.9390923440674748,
+        -0.8572992349782484
+       ]
+      }
+     },
+     "raw-model-sgd": {
+      "diff": {
+       "boot95": [
+        -0.009330787308844304,
+        0.0009739986567392847
+       ],
+       "mean": -0.0027676734904462813,
+       "n": 3,
+       "sd": 0.005702416441927294,
+       "t95": [
+        -0.016934404536895323,
+        0.01139905755600276
+       ]
+      },
+      "focus_better_seeds": 1,
+      "relative": {
+       "boot95": [
+        -0.2526243803496546,
+        0.03578327601311684
+       ],
+       "mean": -0.07163002093269592,
+       "n": 3,
+       "sd": 0.15765587089592834,
+       "t95": [
+        -0.4633005247658824,
+        0.32004048290049053
+       ]
+      }
+     }
+    },
+    "mean_mse": {
+     "adapt": 0.02780349555507523,
+     "adapt-route": 0.3209944692368652,
+     "raw-factored": 0.029851850055929326,
+     "raw-forest": 0.31522298969668466,
+     "raw-key": 0.029851850055929326,
+     "raw-model": 0.2775126805875192,
+     "raw-model-sgd": 0.030571169045521512
+    }
+   },
+   "unseen": {
+    "contrasts": {
+     "adapt-route": {
+      "diff": {
+       "boot95": [
+        -0.3637396820544551,
+        -0.2694911985041678
+       ],
+       "mean": -0.33161349987174044,
+       "n": 3,
+       "sd": 0.05381003194104559,
+       "t95": [
+        -0.4652958182139589,
+        -0.197931181529522
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9304127943443151,
+        -0.8947216738902388
+       ],
+       "mean": -0.915937353955111,
+       "n": 3,
+       "sd": 0.018775972490950567,
+       "t95": [
+        -0.9625832198128003,
+        -0.8692914880974217
+       ]
+      }
+     },
+     "raw-factored": {
+      "diff": {
+       "boot95": [
+        -0.23657594345669267,
+        -0.1535575281431067
+       ],
+       "mean": -0.19695490091175447,
+       "n": 3,
+       "sd": 0.0416378412356313,
+       "t95": [
+        -0.3003973808055186,
+        -0.09351242101799034
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.886451880427045,
+        -0.8494999478847444
+       ],
+       "mean": -0.8665101409157338,
+       "n": 3,
+       "sd": 0.018649579170249373,
+       "t95": [
+        -0.9128420030175283,
+        -0.8201782788139392
+       ]
+      }
+     },
+     "raw-forest": {
+      "diff": {
+       "boot95": [
+        -0.32733281811665454,
+        -0.29602587994975915
+       ],
+       "mean": -0.30659227245038395,
+       "n": 3,
+       "sd": 0.017962910087871844,
+       "t95": [
+        -0.3512182163143539,
+        -0.261966328586414
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9158349228796351,
+        -0.9033610479213027
+       ],
+       "mean": -0.9114875954361114,
+       "n": 3,
+       "sd": 0.007043526629425858,
+       "t95": [
+        -0.9289860977629343,
+        -0.8939890931092884
+       ]
+      }
+     },
+     "raw-key": {
+      "diff": {
+       "boot95": [
+        -0.32038161687820793,
+        -0.3099652273122248
+       ],
+       "mean": -0.3141747273425328,
+       "n": 3,
+       "sd": 0.005487938276319575,
+       "t95": [
+        -0.3278086220873116,
+        -0.30054083259775405
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9198404046978124,
+        -0.9071926938782938
+       ],
+       "mean": -0.9135401176277581,
+       "n": 3,
+       "sd": 0.0063239871634476735,
+       "t95": [
+        -0.9292510405668551,
+        -0.8978291946886611
+       ]
+      }
+     },
+     "raw-model": {
+      "diff": {
+       "boot95": [
+        -0.3103527760283553,
+        -0.27763236009185477
+       ],
+       "mean": -0.2980210413056626,
+       "n": 3,
+       "sd": 0.017786011212042995,
+       "t95": [
+        -0.34220750853340154,
+        -0.25383457407792365
+       ]
+      },
+      "focus_better_seeds": 3,
+      "relative": {
+       "boot95": [
+        -0.9110432846851338,
+        -0.9061246740231012
+       ],
+       "mean": -0.909308152499437,
+       "n": 3,
+       "sd": 0.0027606997200658053,
+       "t95": [
+        -0.9161666642957029,
+        -0.902449640703171
+       ]
+      }
+     },
+     "raw-model-sgd": {
+      "diff": {
+       "boot95": [
+        -0.011474262800733007,
+        0.0008966129360959731
+       ],
+       "mean": -0.004731820832252608,
+       "n": 3,
+       "sd": 0.006260223823992772,
+       "t95": [
+        -0.02028433407085152,
+        0.010820692406346304
+       ]
+      },
+      "focus_better_seeds": 2,
+      "relative": {
+       "boot95": [
+        -0.2966536154241932,
+        0.030489710345053395
+       ],
+       "mean": -0.12285698846666758,
+       "n": 3,
+       "sd": 0.16452762251280872,
+       "t95": [
+        -0.531599247399775,
+        0.28588527046643986
+       ]
+      }
+     }
+    },
+    "mean_mse": {
+     "adapt": 0.029739453839735922,
+     "adapt-route": 0.36135295371147635,
+     "raw-factored": 0.22669435475149038,
+     "raw-forest": 0.3363317262901198,
+     "raw-key": 0.34391418118226874,
+     "raw-model": 0.3277604951453985,
+     "raw-model-sgd": 0.03447127467198854
+    }
+   }
+  }
+ }
+}
