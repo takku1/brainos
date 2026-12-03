@@ -64,22 +64,56 @@ and updates the convergence metrics and drift checks.
 
 **S1 (R2+R7): tick admission and the common hold reconciler.**
 Replaces the hand-written hold/charge/release in `Scheduler._step` with
-`spending(..., fail_cost=cost)` plus the existing cell restore. Moves
-"settle an unreconcilable live hold as spent, once" from the Observatory-only
-undo path into one kernel reconciler that Runtime resume and undo-to-cut
-both call (holds owned by an admitted `governed_job` attempt stay with
-`reconcile_job`). Authoritative: Budgets and kernel recovery. Acceptance:
-the probe above fails before and passes after; settlement is idempotent
-across repeated resumes; normal-path tick charges and the 120-cycle parity
-digest are unchanged; frozen runners untouched.
+`spending(..., fail_cost=cost)` plus the existing cell restore, and replaces
+the Observatory-only hold settlement (`kernel/recovery.py:_settle_holdings`)
+with one kernel reconciler that Runtime open and undo-to-cut both call.
+Authoritative: Budgets and kernel recovery.
+
+A holding record today is `{budget, remaining, state: HELD}`: no owner and
+no phase, so recovery cannot tell why a hold is live. S1 first makes the
+evidence durable. Each holding records the opening Store session and an
+attempt phase, `reserved` then `started` (written in the same transaction
+that begins work), plus the `governed_job` key when one owns it. The
+reconciler then decides from evidence alone, never from age or restart:
+
+| Evidence at reconciliation | Action |
+| --- | --- |
+| Owned by the current live session | Preserve |
+| Dead session, phase `reserved` (work provably never began) | Release in full |
+| Dead session, phase `started`, no terminal receipt | Settle the remainder as spent (conservative liability) |
+| Owned by a `governed_job` attempt | `reconcile_job` decides: exact cost from a durable terminal receipt, else the job's unknown-outcome rule |
+| Legacy record without phase or session | Settle as spent: no evidence, no refund |
+
+Settlement is idempotent: a reconciled hold is terminal and a second pass
+changes nothing. Acceptance tests interrupt the process before execution,
+during execution, during settlement and after terminal receipt
+publication; run reconciliation twice; and reopen through plain Runtime,
+not only Observatory recovery. Normal-path tick charges and the 120-cycle
+parity digest stay unchanged; frozen runners stay untouched.
+
+Every hold carries the evidence: `Budgets.hold` writes session and phase
+`reserved`; `spending`, `governed` and `governed_job` mark `started` in the
+transaction that begins work. Only records written before S1 are legacy.
+
+Correction to `c1ca6f6`: `tests/test_hold_recovery.py` first asserted
+`spent == 3` for a hold abandoned before any work began. That encoded a
+blanket "abandoned means spent" rule. Under this table the case is
+`reserved` in a dead session, so the correct outcome is a full release; the
+test now asserts that. The conservative outcome stays required where work
+started, and the four-case tests add it explicitly.
 
 **S2 (R2+R3): competence version from Forest.** Forest exposes a per-net
-competence version that changes exactly when weights are committed;
-Activities checks that version at dispatch and promotion instead of
-`digest(cell.params)`. Retires descriptor versioning as a competence claim
-(`runtime_bridge` keeps descriptors for display only). Acceptance: training
-between compute and commit refuses promotion; a read-only job never moves
-the version; restart restores the version with the weights.
+competence identity and version that changes exactly when weights change:
+training, growth, inheritance, distillation, structural modification and
+restoration to a different model state. Activities checks that version at
+dispatch and promotion instead of `digest(cell.params)`. No second version
+registry: the version lives with the weights. Retires descriptor versioning
+as a competence claim (`runtime_bridge` keeps descriptors for display
+only). The same version feeds Directory attribution (doc 141), lifecycle
+invalidation and retained-artifact compatibility. Acceptance: training
+between compute and commit refuses promotion; every mutation path above
+moves the version; a read-only job never moves it; restart restores the
+version with the weights.
 
 **S3 (R2): the Observatory on the Activities contract.**
 `FrameworkServices` opens Activities with the declared profile and the

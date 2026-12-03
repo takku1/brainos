@@ -1,7 +1,10 @@
 """A reservation abandoned by a crash must not strand the budget (ADR 0021, S1).
 
-Expected to fail until S1 lands one kernel reconciler for Runtime resume:
-today only the Observatory's undo-to-cut path settles such holds.
+Expected to fail until S1 lands one evidence-based kernel reconciler for
+Runtime open: today only the Observatory's undo-to-cut path settles such
+holds, and holdings carry no session or phase. This case is "reserved in a
+dead session, work never began", so the hold is released in full; holds
+whose work started are settled as spent (S1's four-case tests).
 """
 import subprocess
 import sys
@@ -32,14 +35,14 @@ class AbandonedHoldTest(unittest.TestCase):
         self.budget = Path(self.db + ".bid").read_text()
 
     @unittest.expectedFailure
-    def test_resume_settles_abandoned_hold_as_spent(self):
+    def test_resume_releases_reservation_whose_work_never_began(self):
         rt = Runtime(self.db, resume_budget_id=self.budget)
         try:
             budget = rt.store.get("budget", self.budget)
             self.assertEqual(rt.budgets.holding_counts()["live"], 0)
-            # Attempted work is expenditure: charged, never silently refunded.
-            self.assertEqual(budget["spent"]["ticks"] + budget["available"]["ticks"], 10)
-            self.assertEqual(budget["spent"]["ticks"], 3)
+            # Nothing ran, so nothing is owed: the full reservation returns.
+            self.assertEqual(budget["spent"].get("ticks", 0), 0)
+            self.assertEqual(budget["available"]["ticks"], 10)
         finally:
             rt.close()
 
