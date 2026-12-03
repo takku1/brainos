@@ -610,3 +610,36 @@ might still pay. Results across 136-138: consensus (136), phase-gated
 estimation (137) and oscillatory scheduling (H3) are all rejected;
 collective computation (H1), learned transferable organization (H2) and
 calibrated organizational memory (H4) are supported in their fixtures.
+
+## H3.1: decentralized coordination (final oscillation test)
+
+Fixture `demo/decentral_coordination_fixture.py`. No arm except the
+idealized reference G0 has free global knowledge. 32 cells (64 in large),
+asynchronous arrivals, two-stage activities whose stage-2 cell changes in
+30% of activities, every message (data or control) delayed 2 ticks and
+sharing one channel budget, temporary cell failures, hub cells. Data
+messages can be overheard by an activity's other cells; only the
+oscillators use this, as free synchronization pulses. Arms: G0 idealized
+global EDF gang; G global EDF that pays for readiness reports, completion
+notices and commands; B local earliest-deadline; D local event-driven; C
+reservation and negotiation; E pulse-coupled binding oscillators; F hybrid
+(local EDF, stage-1 sends gated by phase). Two fixes on smoke seed 1 before
+any comparison: C's handler recorded the wrong cell as ready (deadlock);
+flip hazard 0.04 -> 0.015 (at 0.04 every arm sat near 0.6 accuracy).
+
+Engineering (seeds 8000-8009, oscillator settings grid-searched), utility
+base / large: G0 0.677 / 0.668, B 0.663 / 0.653, D 0.663 / 0.653, F 0.638
+/ 0.645, E 0.644 / 0.640, C 0.453 / 0.512, G 0.032 / 0.019. Paying for
+central knowledge saturates the channel (7.5 control messages per
+activity). Explicit negotiation pays round trips in latency. Oscillators
+need no negotiation but send more data (4.0-4.7 vs 2.9 per activity) and
+wait for phase.
+
+### Frozen H3.1 confirmatory protocol (seeds 8100-8119)
+
+- V1 adoption: E or F minus B, lower bound > 0 in base or large. Predicted
+  to fail. If it fails, the oscillation research direction is closed.
+- V2 oscillators beat negotiation: E - C and F - C lower bound > 0 in both.
+- V3 central knowledge does not pay: B - G lower bound > 0 in both.
+- V4 local scheduling is near ideal: G0 - B < 0.03 in both.
+- V5 null: B, D, E and F within 0.02 of G0.
