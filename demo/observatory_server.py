@@ -27,17 +27,12 @@ Usage (from repo root):
     # then open http://localhost:8077 in a browser
 """
 import argparse
-import json
-import math
-import queue
 import signal
-import sqlite3
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -47,27 +42,14 @@ _provenance.assert_brainos_origin(
     Path(__file__).resolve().parent.parent / "src")
 
 from brainos.app.runtime import Runtime  # noqa: E402
-from brainos.kernel.authority import Authority, Scope  # noqa: E402
 from brainos.kernel.contracts import Refused  # noqa: E402
-from brainos.ecology.complement import (complementarity_index,  # noqa: E402
-                                differentiation_index, error_report,
-                                pearson)
-from brainos.ecology.controls import ENVS  # noqa: E402
-from brainos.ecology.edges import EdgeAdapter  # noqa: E402
-from brainos.ecology.nets import TinyNet  # noqa: E402
-from brainos.ecology.forest import Forest, edge_seed  # noqa: E402
-from brainos.kernel.resources import Budgets  # noqa: E402
-from brainos.ecology.seasons import QUAL_SEEDS, Seasons  # noqa: E402
-from brainos.kernel.store import Store  # noqa: E402
 
-import intent0_env as ienv  # noqa: E402  (demo-local, side-effect free)
-import telemetry as T  # noqa: E402  (demo-local telemetry overhaul)
 import cyber as CY  # noqa: E402  (demo-only SOC translation)
-from cyber_env import CyberSeasons, ProceduralCyber  # noqa: E402
+from cyber_env import ProceduralCyber  # noqa: E402
 from division import DivisionController  # noqa: E402  (demo-only)
 import tasks as TSK  # noqa: E402  (demo-only task learning)
 from creation import CreationController  # noqa: E402  (demo-only)
-from devops import OPERATIONS as DEVOP_CATALOGUE, DevOps  # noqa: E402
+from devops import DevOps  # noqa: E402
 from population_cap import AdaptiveCap  # noqa: E402  (demo-only)
 
 
@@ -78,8 +60,8 @@ CKPT_DIR = WORK / "checkpoints"
 DEMO_SEED_START = 1001
 
 from observatory._shared import (DEVELOPMENT_MODES, EDGE_MODES, ENVIRONMENTS,  # noqa: E402
-                                BURN_KEYS, HISTORY_CAP, PROBE_REFRESH, IntentService, _clean,
-                                _finite_or_none, _guard_seed, _int, _num)
+                                HISTORY_CAP, _clean,
+                                _guard_seed)
 from observatory.devops import DevopsMixin  # noqa: E402
 from observatory.development import MeasuredDevelopmentMixin  # noqa: E402
 from observatory.discovery import DiscoveryMixin  # noqa: E402
@@ -87,12 +69,13 @@ from observatory.intent import IntentMixin  # noqa: E402
 from observatory.persistence import PersistenceMixin  # noqa: E402
 from observatory.readouts import ReadoutsMixin  # noqa: E402
 from observatory.runtime_bridge import (  # noqa: E402
-    runtime_summary, sync_runtime, tick_runtime)
+    sync_runtime, tick_runtime)
 from observatory.self_regulation import OrganismRegulator  # noqa: E402
 from observatory.responsibility import ResponsibilityRouter  # noqa: E402
 from brainos.cognition.devmemory import DevelopmentalMemory  # noqa: E402
 from observatory.framework import FrameworkServices  # noqa: E402
 from observatory.treasury import Treasury  # noqa: E402
+from observatory.http_api import handler_for  # noqa: E402
 from observatory.monitor import KernelMonitor  # noqa: E402
 from observatory.journal_tally import JournalTally  # noqa: E402
 from observatory.measurement import Measurement  # noqa: E402
@@ -527,198 +510,9 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
 ENGINE = None
 
 
-WEB = ROOT / "web"   # front end: index.html, observatory.css, js/*.js
-STATIC_TYPES = {".css": "text/css; charset=utf-8",
-                ".js": "text/javascript; charset=utf-8"}
-
-
-def _static_asset(rel):
-    """Resolve a /static/ path inside WEB, or None. Only known asset
-    types are served and the resolved path must stay inside WEB (no
-    traversal, no absolute paths, no other files)."""
-    if not rel or "\\" in rel or rel.startswith("/"):
-        return None
-    path = (WEB / rel).resolve()
-    root = WEB.resolve()
-    if root not in path.parents or path.suffix not in STATIC_TYPES             or not path.is_file():
-        return None
-    return path
-
-
-class Handler(BaseHTTPRequestHandler):
-    server_version = "Observatory/0.1"
-
-    def log_message(self, *a):
-        pass
-
-    def handle_one_request(self):
-        # Browsers routinely abort idle keep-alive/SSE connections;
-        # that is not a server event worth a traceback.
-        try:
-            super().handle_one_request()
-        except (ConnectionAbortedError, ConnectionResetError,
-                BrokenPipeError):
-            self.close_connection = True
-
-    def _send(self, code, body, ctype="application/json"):
-        raw = body.encode("utf-8") if isinstance(body, str) else body
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
-
-    def do_GET(self):
-        url = urlparse(self.path)
-        try:
-            if url.path == "/":
-                self._send(200, (WEB / "index.html").read_bytes(),
-                           "text/html; charset=utf-8")
-            elif url.path.startswith("/static/"):
-                asset = _static_asset(url.path[len("/static/"):])
-                if asset is None:
-                    self._send(404, json.dumps({"error": "not found"}))
-                else:
-                    self._send(200, asset.read_bytes(),
-                               STATIC_TYPES[asset.suffix])
-            elif url.path == "/api/snapshot":
-                with ENGINE.lock:
-                    f = ENGINE.forest
-                    regime = ENGINE._regime(f)
-                    snap = ENGINE._snapshot(regime, [], {})
-                    snap["history"] = list(ENGINE.history)
-                self._send(200, json.dumps(snap))
-            elif url.path == "/api/events":
-                with ENGINE.lock:
-                    q = parse_qs(url.query)
-                    since = int(q.get("since", [ENGINE.tally.last_seq])[0])
-                    rows = ENGINE.store.db.execute(
-                        "SELECT seq, body FROM events WHERE seq > ? "
-                        "ORDER BY seq LIMIT 200", (since,)).fetchall()
-                    out = []
-                    for seq, body in rows:
-                        try:
-                            rec = json.loads(body)
-                        except ValueError:
-                            continue
-                        rec["seq"] = seq
-                        out.append(rec)
-                self._send(200, json.dumps(out))
-            elif url.path == "/api/stream":
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Connection", "keep-alive")
-                self.end_headers()
-                q = queue.Queue()
-                ENGINE.viewers.subscribe(q)
-                try:
-                    with ENGINE.lock:
-                        f = ENGINE.forest
-                        regime = ENGINE._regime(f)
-                        first = ENGINE._snapshot(regime, [], {})
-                        first["history"] = list(ENGINE.history)
-                    self.wfile.write(
-                        ("data: " + json.dumps(
-                            {"type": "snapshot", "snapshot": first}) +
-                         "\n\n").encode("utf-8"))
-                    self.wfile.flush()
-                    while True:
-                        try:
-                            raw = q.get(timeout=15)
-                            self.wfile.write(
-                                ("data: " + raw + "\n\n").encode("utf-8"))
-                        except queue.Empty:
-                            self.wfile.write(b": heartbeat\n\n")
-                        self.wfile.flush()
-                except (BrokenPipeError, ConnectionError):
-                    pass
-                finally:
-                    ENGINE.viewers.unsubscribe(q)
-            elif url.path.startswith("/api/net/"):
-                net_id = url.path.rsplit("/", 1)[-1]
-                self._send(200, json.dumps(ENGINE.net_detail(net_id)))
-            elif url.path.startswith("/api/history/"):
-                ent_id = url.path.rsplit("/", 1)[-1]
-                self._send(200, json.dumps(ENGINE.entity_history(ent_id)))
-            elif url.path == "/api/telemetry":
-                with ENGINE.lock:
-                    body = {"summary": ENGINE.monitor.telemetry.summary(),
-                            "coverage": ENGINE.monitor.coverage(),
-                            "kernel": ENGINE.monitor.kernel_extra(),
-                            "goal0_cached": ENGINE.monitor.goal0_cache is not None,
-                            "goal0_status": ENGINE.monitor.goal0_status}
-                self._send(200, json.dumps(_clean(body)))
-            elif url.path == "/api/telemetry/history":
-                q = parse_qs(url.query)
-                limit = int(q.get("limit", ["120"])[0])
-                self._send(200, json.dumps(_clean(
-                    ENGINE.monitor.telemetry.history(limit))))
-            elif url.path == "/api/telemetry/export":
-                q = parse_qs(url.query)
-                fmt = q.get("format", ["jsonl"])[0]
-                if fmt == "csv":
-                    self._send(200, ENGINE.monitor.telemetry.export_csv(),
-                               "text/csv")
-                elif fmt == "json":
-                    self._send(200, ENGINE.monitor.telemetry.export_json())
-                else:
-                    self._send(200, ENGINE.monitor.telemetry.export_jsonl(),
-                               "text/plain")
-            elif url.path == "/api/diagnostics":
-                last = ENGINE.monitor.telemetry.latest() or {}
-                self._send(200, json.dumps(_clean({
-                    "diagnostics": last.get("diagnostics") or [],
-                    "goal0": (ENGINE.monitor.goal0_cache or {}).get(
-                        "diagnostics") or [],
-                    "cycle": last.get("cycle")})))
-            elif url.path == "/api/coverage":
-                self._send(200, json.dumps(ENGINE.monitor.coverage()))
-            elif url.path == '/api/framework':
-                with ENGINE.lock:
-                    block = ENGINE.framework.block()
-                self._send(200, json.dumps(block))
-            elif url.path == "/api/goal0":
-                q = parse_qs(url.query)
-                if q.get("run", ["0"])[0] == "1":
-                    ENGINE.monitor.start_goal0_probe()
-                if ENGINE.monitor.goal0_cache is None:
-                    if ENGINE.monitor.goal0_status != "running":
-                        ENGINE.monitor.start_goal0_probe()
-                    self._send(202, json.dumps(
-                        {"status": ENGINE.monitor.goal0_status,
-                         "note": "probe running in background (~1 min); "
-                                 "poll /api/goal0"}))
-                else:
-                    probe = dict(ENGINE.monitor.goal0_cache)
-                    probe["status"] = ENGINE.monitor.goal0_status
-                    if q.get("rows", ["0"])[0] != "1":
-                        probe.pop("rows", None)  # summary by default
-                    self._send(200, json.dumps(_clean(probe)))
-            elif url.path == "/api/checkpoints":
-                names = sorted(p.stem for p in CKPT_DIR.glob("*.json"))
-                self._send(200, json.dumps(names))
-            elif url.path.startswith("/api/cycle/"):
-                cyc = int(url.path.rsplit("/", 1)[-1])
-                self._send(200, json.dumps(_clean(ENGINE.cycle_history(cyc))))
-            else:
-                self._send(404, json.dumps({"error": "not found"}))
-        except Exception as exc:  # noqa: BLE001 — demo surface, report it
-            self._send(500, json.dumps({"error": str(exc)}))
-
-    def do_POST(self):
-        url = urlparse(self.path)
-        try:
-            if url.path == "/api/control":
-                length = int(self.headers.get("Content-Length", 0))
-                args = json.loads(self.rfile.read(length) or b"{}")
-                snap = ENGINE.control(args.get("op", ""), args)
-                self._send(200, json.dumps({"ok": True, "cycle": snap["cycle"],
-                                            "result": snap.get("control_result")}))
-            else:
-                self._send(404, json.dumps({"error": "not found"}))
-        except Exception as exc:  # noqa: BLE001 — demo surface, report it
-            self._send(400, json.dumps({"error": str(exc)}))
+# The HTTP surface (demo/observatory/http_api.py) acts on whichever engine
+# is live here; tests swap ENGINE before serving.
+Handler = handler_for(lambda: ENGINE)
 
 
 def run_loop(engine, stop=None):
