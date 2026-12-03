@@ -126,6 +126,31 @@ concurrency and throughput against the current path; 24/24 recovery drills.
 admitted and settled through the same contract while keeping private-copy
 waves as their strategy. Designed after S2 fixes the version domain.
 
+## Acceptance conditions (added at `b67ffaa` review)
+
+1. **Session identity and fencing.** The session is a random ID minted when
+   the Store opens and persisted with every hold, never an OS process ID.
+   Fencing is the existing exclusive Store lock (`kernel/store.py`, released
+   when the process dies): while this Store is open, a hold from any other
+   session has no live owner. The `reserved` to `started` transition is
+   committed **before** the work runs, so a crash can never refund consumed
+   resources. Recovery charges are journaled as `settled-abandoned`,
+   separate from measured consumption, and never counted as physical work.
+2. **No competence ABA.** Forest keeps four distinct identities under one
+   owner: cell identity, availability generation, a competence revision that
+   only increases, and a model content digest. Promotion checks the revision,
+   never the content digest, so restoring older weights into a continuing
+   organism creates a new revision and pending activities cannot regain stale
+   promotion rights. An exact whole-organism checkpoint continuation restores
+   the revision counter with the weights. Directory and retained artifacts
+   may match on content digest for recognition only.
+3. **One settler per liability.** Each outstanding hold has exactly one
+   owner of its settlement: the `governed_job` attempt (`reconcile_job`) if
+   one owns it; else the kernel reconciler. Runtime open and Observatory
+   undo-to-cut call the same reconciler instead of separate passes. A
+   settled hold is terminal, so repeated or overlapping recovery is a no-op,
+   and a test runs every recovery entry point over the same liabilities.
+
 ## Consequences
 
 - S1 touches `Scheduler`, `kernel/recovery.py` and Runtime resume; S2 and
