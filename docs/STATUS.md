@@ -61,7 +61,14 @@ Ordered gates (they follow migration plan [111](current/111-brainos3-migration-p
    33666fb). Held-out verdict: A1, A3, A5, A6, A7 and A9 pass; A2 fails (2 of 15
    instances outside G1 retained a wrong in-grammar rule, 23 and 9 errors); A4
    shows no measured semantic value; the frozen semantic arm crashed on
-   h-registry (empty reformulation); A8 is mixed. Details in doc 143. The shared hold recovery the driver builds on landed
+   h-registry (empty reformulation); A8 is mixed. Details in doc 143.
+   **V2 corrective pass** (code `cdd31e8`, frozen `fe20557`, 57 fresh
+   instances): **B1-B9 all pass**. Adaptive made 1 error in 5,472 cases,
+   against 1,474 for the reader and 1,528 for direct LLM labelling.
+   Exact-declaration verification cost 2.8-5.1% of structural. The semantic
+   arm no longer crashes and showed one verified held-out contribution.
+   Deficiencies are explicit. The minimum gate for taxonomy replacement is met
+   (doc 143). The shared hold recovery the driver builds on landed
    as ADR 0021 S1: plain Runtime open now settles abandoned reservations from
    durable session/phase evidence (one settler, idempotent, drills 0 failed).
 3. **H2/H4 into existing owners.** Learned consultation (transferable
@@ -99,7 +106,7 @@ Three separate milestones per gate; passing one never implies the next.
 | Plato's Key translation | Experimental, not live communication |
 | Semantic Contracts | Standalone conformance (117 focused tests), not integrated into owners |
 | S5 adaptive instrumentation | Positive controlled result, opt-in, default off |
-| S6 unfamiliar capability acquisition | Bounded acquisition/retention loop and local semantic pilot; full comparative qualification open (143) |
+| S6 unfamiliar capability acquisition | V2 held-out qualification passed B1-B9 (143); competence limited to G1/E representations, abstains outside |
 | H1 collective computation; H2 transferable organization; H4 calibrated organizational memory | Supported in fixtures (fresh-seed confirmations) |
 | Consensus layer, phase-gated exchange, oscillatory scheduling (H3, H3.1) | Rejected; direction closed |
 | Spiral recurrent primitive (Track G, docs 88-89; `src/spiral`, torch) | Isolated, not embedded: phase-2 gate at chance for every core including Spiral; the benchmark itself is not yet validated (GRU fails fixed-hop gate) |

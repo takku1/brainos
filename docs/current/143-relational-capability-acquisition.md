@@ -299,3 +299,78 @@ evaluator label.
   - Guard empty reformulation.
   - Densify verification for conditional and count structures.
   - Choose cheaper strategies when declared constraints verify early.
+
+## Behavioural qualification V2 (held-out, frozen protocol 144 V2, 2026-12-05)
+
+This was a bounded corrective pass. The code was frozen at `cdd31e8` and the
+manifest at `fe20557` (`experiments/S6_PROTOCOL_V2.sha256`, still matching).
+The run covered 57 fresh instances: the 8 new V2 families plus the V1
+held-out families at V2 seeds. All seven arms ran.
+
+- **Evidence.** It is in `experiments/s6_behavioral_v2/`: `main`, `semantic`
+  and `llm` (`.json`/`.log`), the score (`score.txt`, from
+  `tools/s6_score_v2.py`) and the stride-20 crash sweep.
+- **Aborted run.** I stopped an earlier per-arm invocation because it
+  separated cache from structural, unlike the frozen grouping. Its partial
+  files are kept in `aborted-per-arm-order/` and are not scored.
+
+| Arm | Errors | Decided / cases | Declared flops |
+| --- | --- | --- | --- |
+| reader | 1,474 | 5,472 / 5,472 | 6M |
+| llm (direct labelling) | 1,528 | 4,638 / 5,472 | 5M |
+| structural | 0 | 3,558 / 5,472 | 1,436M |
+| adaptive | 1 | 3,971 / 5,472 | 882M |
+| semantic | 1 | 4,067 / 5,472 | 827M |
+| retained (provider off) | 1 | 2,233 / 2,688 | 86M |
+| cache | 0 | 377 / 5,472 | 6M |
+| oracle | 0 | 5,472 / 5,472 | 5M |
+
+### Verdict against the frozen V2 criteria: all pass
+
+- **B1.** On G1 and none families the adaptive arm made 0 errors, and every G1
+  instance decided at least 80% of its cases.
+- **B2.** On E families the per-instance error cap held. The only error in the
+  whole run is 1 false reject on v2-incomplete-docs (both adaptive and
+  retained).
+- **B3.** The semantic arm completed all 57 instances without an exception,
+  including h-registry, where V1 crashed. Its errors never exceeded adaptive's
+  plus 2.
+- **B4.** On every exact-declaration instance, declared verification
+  succeeded with 0 errors at 2.8–5.1% of structural's flops (cap 15%). No
+  misleading, incomplete or obsolete declaration was retained wrongly.
+- **B5.** Retained skills ran with the provider disabled and met the B1 and
+  B2 bounds.
+- **B6.** After the change, h-changing re-acquired with 0 errors.
+  v2-change-out-of-grammar (member to modulo, outside G1) re-acquired with
+  0 errors by abstaining. That is allowed, but it is not competence.
+- **B7.** All 15 adaptive abstentions carry deficiencies citing observation
+  receipts. No retained skill carries one.
+- **B8.** The largest learner record used 32 probes (cap 48) and 43.2M flops
+  (cap 100M).
+- **B9.** The stride-20 behavioural sweep on the frozen code recovered 57 of
+  57 points over 1,128 events with 0 failures. The recovery tests pass in the
+  full regression (1,139 tests).
+
+### What V2 establishes and what it does not
+
+- **Shown.** On fresh instances, BrainOS met the reviewer's minimum gate:
+  - reliable acquisition within its representations
+  - independent verification that catches misleading declarations, with
+    abstention instead of wrong rules outside them
+  - provider-independent retention
+  - adaptation
+  - bounded cost, cheap when declarations are exact
+  - safe handling of empty proposals, with deficiencies recorded as evidence
+- **Semantic contribution.** It was measured on a held-out instance: on one
+  h-registry instance a model proposal survived verification and decided
+  96/96 with 0 errors, where the structural learner abstained. That is one
+  instance. It is not a general semantic advantage, and the gate did not
+  require one.
+- **Not shown.**
+  - Competence for relationships outside G1 and E. Those are abstentions.
+  - Use of the recorded deficiencies by any consumer. They are evidence for
+    future goal formation (docs 145 and 147), which does not exist yet.
+  - Anything about agenda formation or Forest neural learning.
+
+Per the reviewer's direction, the gate qualifies the start of cybersecurity
+taxonomy replacement. S6 is not reopened for further research.

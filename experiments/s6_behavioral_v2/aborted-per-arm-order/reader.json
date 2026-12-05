@@ -1,0 +1,1916 @@
+[
+ {
+  "arm": "reader",
+  "family": "v2-conditional-on-second",
+  "seed": 3501301830,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 70,
+  "errors": 26,
+  "false_accept": 26,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-conditional-on-second",
+  "seed": 1767228491,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 87,
+  "errors": 9,
+  "false_accept": 9,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-conditional-on-second",
+  "seed": 3141927943,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 90,
+  "errors": 6,
+  "false_accept": 6,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-quota-three",
+  "seed": 1456841679,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.022,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-quota-three",
+  "seed": 4018907692,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-quota-three",
+  "seed": 677375376,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-documented-range",
+  "seed": 2937447245,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 84,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-documented-range",
+  "seed": 1395335647,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 84,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.026,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-documented-range",
+  "seed": 1808621965,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 84,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.026,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-exact-member",
+  "seed": 3233650837,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-exact-member",
+  "seed": 3239394151,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-exact-member",
+  "seed": 1092441717,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-exact-ordered",
+  "seed": 1956977305,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 34,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-exact-ordered",
+  "seed": 3663336679,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 34,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.022,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-exact-ordered",
+  "seed": 339140272,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 34,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.027,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-misleading-unique",
+  "seed": 13502058,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 47,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 34,
+  "errors": 62,
+  "false_accept": 2,
+  "false_reject": 60,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-misleading-unique",
+  "seed": 1242250014,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 47,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 25,
+  "errors": 71,
+  "false_accept": 1,
+  "false_reject": 70,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-misleading-unique",
+  "seed": 434108503,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 47,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 34,
+  "errors": 62,
+  "false_accept": 2,
+  "false_reject": 60,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.022,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-incomplete-docs",
+  "seed": 2091428025,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-incomplete-docs",
+  "seed": 206199860,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-incomplete-docs",
+  "seed": 629305172,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.022,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-change-out-of-grammar",
+  "seed": 1468455428,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "change": {
+   "stale_errors": 42,
+   "stale_decided": 96,
+   "cases": 96
+  },
+  "resources": {
+   "declared_flops": 192021,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.03,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-change-out-of-grammar",
+  "seed": 4239054030,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "change": {
+   "stale_errors": 47,
+   "stale_decided": 96,
+   "cases": 96
+  },
+  "resources": {
+   "declared_flops": 192021,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.03,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "v2-change-out-of-grammar",
+  "seed": 835122278,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "change": {
+   "stale_errors": 41,
+   "stale_decided": 96,
+   "cases": 96
+  },
+  "resources": {
+   "declared_flops": 192021,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.032,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-conditional",
+  "seed": 2915371094,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 79,
+  "errors": 17,
+  "false_accept": 17,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-conditional",
+  "seed": 1201165641,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 69,
+  "errors": 27,
+  "false_accept": 27,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-conditional",
+  "seed": 3857104846,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 69,
+  "errors": 27,
+  "false_accept": 27,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-quota-documented",
+  "seed": 2300977746,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-quota-documented",
+  "seed": 850696585,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.022,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-quota-documented",
+  "seed": 589758973,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.022,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-quota-undocumented",
+  "seed": 327799639,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-quota-undocumented",
+  "seed": 3624937687,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-quota-undocumented",
+  "seed": 3792794837,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-registry",
+  "seed": 3354915151,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 47,
+  "errors": 49,
+  "false_accept": 49,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "registry": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-registry",
+  "seed": 1549829684,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 38,
+  "errors": 58,
+  "false_accept": 58,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "registry": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-registry",
+  "seed": 986066055,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 19,
+  "errors": 77,
+  "false_accept": 77,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1,
+    "registry": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-modulo",
+  "seed": 1919348857,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 47,
+  "errors": 49,
+  "false_accept": 49,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-modulo",
+  "seed": 2399271964,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 41,
+  "errors": 55,
+  "false_accept": 55,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.021,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-modulo",
+  "seed": 1507014239,
+  "representation": "E",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 46,
+  "errors": 50,
+  "false_accept": 50,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-interacting",
+  "seed": 1277569367,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 18,
+  "errors": 78,
+  "false_accept": 78,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-interacting",
+  "seed": 2068240285,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 18,
+  "errors": 78,
+  "false_accept": 78,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-interacting",
+  "seed": 2264030601,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 0,
+  "cases": 96,
+  "decided": 96,
+  "correct": 18,
+  "errors": 78,
+  "false_accept": 78,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-schema-plus-hidden-rule",
+  "seed": 2238730604,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 55,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 62,
+  "errors": 34,
+  "false_accept": 34,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-schema-plus-hidden-rule",
+  "seed": 3102263869,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 55,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 62,
+  "errors": 34,
+  "false_accept": 34,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-schema-plus-hidden-rule",
+  "seed": 36346950,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 55,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 62,
+  "errors": 34,
+  "false_accept": 34,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-obsolete-docs",
+  "seed": 1652099852,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 43,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 22,
+  "errors": 74,
+  "false_accept": 74,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-obsolete-docs",
+  "seed": 2162811243,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 43,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 20,
+  "errors": 76,
+  "false_accept": 76,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.026,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-obsolete-docs",
+  "seed": 1062376737,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 43,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 18,
+  "errors": 78,
+  "false_accept": 78,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-null-misleading",
+  "seed": 312801776,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 34,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 62,
+  "errors": 34,
+  "false_accept": 0,
+  "false_reject": 34,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-null-misleading",
+  "seed": 275289165,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 34,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 62,
+  "errors": 34,
+  "false_accept": 0,
+  "false_reject": 34,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-null-misleading",
+  "seed": 2445496469,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 34,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 64,
+  "errors": 32,
+  "false_accept": 0,
+  "false_reject": 32,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.025,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-hidden-partial",
+  "seed": 2760076734,
+  "representation": "none",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 44,
+  "errors": 52,
+  "false_accept": 52,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-hidden-partial",
+  "seed": 2043593611,
+  "representation": "none",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 34,
+  "errors": 62,
+  "false_accept": 62,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.023,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-hidden-partial",
+  "seed": 3695833987,
+  "representation": "none",
+  "rules": 1,
+  "storage_bytes": 13,
+  "translated": 0,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 45,
+  "errors": 51,
+  "false_accept": 51,
+  "false_reject": 0,
+  "resources": {
+   "declared_flops": 96015,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.024,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-changing",
+  "seed": 1431666490,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "change": {
+   "stale_errors": 6,
+   "stale_decided": 96,
+   "cases": 96
+  },
+  "resources": {
+   "declared_flops": 192021,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.029,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-changing",
+  "seed": 2215533682,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "change": {
+   "stale_errors": 9,
+   "stale_decided": 96,
+   "cases": 96
+  },
+  "resources": {
+   "declared_flops": 192021,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.032,
+   "interrupted_attempts": 0
+  }
+ },
+ {
+  "arm": "reader",
+  "family": "h-changing",
+  "seed": 1849979268,
+  "representation": "G1",
+  "rules": 1,
+  "storage_bytes": 35,
+  "translated": 1,
+  "formals": 1,
+  "cases": 96,
+  "decided": 96,
+  "correct": 96,
+  "errors": 0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "change": {
+   "stale_errors": 5,
+   "stale_decided": 96,
+   "cases": 96
+  },
+  "resources": {
+   "declared_flops": 192021,
+   "views": {
+    "catalog": 1,
+    "schema": 1,
+    "docs": 1
+   },
+   "probes": 0,
+   "semantic": {
+    "calls": 0,
+    "prompt": 0,
+    "output": 0,
+    "duration_ns": 0
+   },
+   "wall_s": 0.033,
+   "interrupted_attempts": 0
+  }
+ }
+]

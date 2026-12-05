@@ -1,0 +1,117 @@
+{"kill_at": 1, "killed": true, "at": {"event": "epoch-cut", "stack": ["open_behavioral"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 21, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 41, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 61, "killed": true, "at": {"event": "job-admitted", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 81, "killed": true, "at": {"event": "job-failed", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 4}
+{"kill_at": 101, "killed": true, "at": {"event": "instrument-configure", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 121, "killed": true, "at": {"event": "job-admitted", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 141, "killed": true, "at": {"event": "job-completed", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 6}
+{"kill_at": 161, "killed": true, "at": {"event": "job-completed", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 181, "killed": true, "at": {"event": "job-completed", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 201, "killed": true, "at": {"event": "job-completed", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 20000}
+{"kill_at": 221, "killed": true, "at": {"event": "activity-created-binding", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 241, "killed": true, "at": {"event": "budget-held", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 261, "killed": true, "at": {"event": "budget-held", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 281, "killed": true, "at": {"event": "budget-held", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 301, "killed": true, "at": {"event": "authorized", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 321, "killed": true, "at": {"event": "instrument-observe", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 6}
+{"kill_at": 341, "killed": true, "at": {"event": "instrument-maintain", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 361, "killed": true, "at": {"event": "instrument-configure", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 381, "killed": true, "at": {"event": "job-admitted", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 401, "killed": true, "at": {"event": "job-completed", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 6}
+{"kill_at": 421, "killed": true, "at": {"event": "job-admitted", "stack": ["evaluate"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 441, "killed": true, "at": {"event": "bx-acquisition-reopened", "stack": ["reopen"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 461, "killed": true, "at": {"event": "budget-held", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 481, "killed": true, "at": {"event": "instrument-configure", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 501, "killed": true, "at": {"event": "job-completed", "stack": ["acquire", "read_views", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 521, "killed": true, "at": {"event": "activity-created-activity", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 541, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 561, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 581, "killed": true, "at": {"event": "activity-created-activity", "stack": ["_inquire", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 601, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_inquire", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 621, "killed": true, "at": {"event": "budget-charged", "stack": ["_inquire", "stage", "_stage_job"]}, "fails": [], "extra_spent": 3000000}
+{"kill_at": 641, "killed": true, "at": {"event": "activity-created-activity", "stack": ["_inquire", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 661, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_inquire", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 681, "killed": true, "at": {"event": "budget-charged", "stack": ["_inquire", "stage", "_stage_job"]}, "fails": [], "extra_spent": 20000}
+{"kill_at": 701, "killed": true, "at": {"event": "job-admitted", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 721, "killed": true, "at": {"event": "budget-held", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 741, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 6}
+{"kill_at": 761, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 781, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 801, "killed": true, "at": {"event": "budget-charged", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 20000}
+{"kill_at": 821, "killed": true, "at": {"event": "activity-created-activity", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 841, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 861, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 881, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 901, "killed": true, "at": {"event": "activity-created-job", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 921, "killed": true, "at": {"event": "job-admitted", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 941, "killed": true, "at": {"event": "job-admitted", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 961, "killed": true, "at": {"event": "job-admitted", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 981, "killed": true, "at": {"event": "budget-held", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 1001, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 6}
+{"kill_at": 1021, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 1041, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 1}
+{"kill_at": 1061, "killed": true, "at": {"event": "budget-charged", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 20000}
+{"kill_at": 1081, "killed": true, "at": {"event": "activity-created-activity", "stack": ["_verify", "stage", "_stage_job"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 1101, "killed": true, "at": {"event": "authorized", "stack": ["acquire", "_verify", "observe"]}, "fails": [], "extra_spent": 0}
+{"kill_at": 1121, "killed": true, "at": {"event": "budget-charged", "stack": ["acquire", "stage", "_stage_job"]}, "fails": [], "extra_spent": 20000}
+{
+ "events": 1128,
+ "points": 57,
+ "failed": 0,
+ "failing_nodes": {},
+ "unresolved": [],
+ "reference": {
+  "trace": [
+   [
+    -49,
+    12
+   ],
+   [
+    16,
+    16
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    0,
+    -49
+   ],
+   [
+    31,
+    52
+   ],
+   [
+    16,
+    50
+   ],
+   [
+    19,
+    40
+   ],
+   [
+    16,
+    38
+   ],
+   [
+    52,
+    12
+   ],
+   [
+    14,
+    31
+   ],
+   [
+    3,
+    16
+   ],
+   [
+    14,
+    40
+   ]
+  ],
+  "spent": 14868234
+ }
+}

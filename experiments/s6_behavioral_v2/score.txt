@@ -1,0 +1,18 @@
+instances 57
+B1 PASS
+B2 PASS
+B3 PASS
+B4 PASS
+B5 PASS
+B6 PASS
+B7 PASS
+B8 PASS
+adaptive   errors     1 decided  3971/5472 flops 882M
+cache      errors     0 decided   377/5472 flops 6M
+llm        errors  1528 decided  4638/5472 flops 5M
+oracle     errors     0 decided  5472/5472 flops 5M
+reader     errors  1474 decided  5472/5472 flops 6M
+retained   errors     1 decided  2233/2688 flops 86M
+semantic   errors     1 decided  4067/5472 flops 827M
+structural errors     0 decided  3558/5472 flops 1436M
+Counter({'no-positive-value': 22, 'declared-verified': 20, 'unsupported-representation': 15})

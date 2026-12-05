@@ -1,0 +1,57 @@
+{"arm": "reader", "family": "v2-conditional-on-second", "seed": 3501301830, "representation": "E", "decided": 96, "correct": 70, "errors": 26, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-conditional-on-second", "seed": 1767228491, "representation": "E", "decided": 96, "correct": 87, "errors": 9, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-conditional-on-second", "seed": 3141927943, "representation": "E", "decided": 96, "correct": 90, "errors": 6, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-quota-three", "seed": 1456841679, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-documented-range", "seed": 2937447245, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-exact-member", "seed": 3233650837, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-exact-ordered", "seed": 1956977305, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-misleading-unique", "seed": 13502058, "representation": "G1", "decided": 96, "correct": 34, "errors": 62, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "decided": 96, "correct": 25, "errors": 71, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "decided": 96, "correct": 34, "errors": 62, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-incomplete-docs", "seed": 2091428025, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "v2-change-out-of-grammar", "seed": 1468455428, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 42, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "reader", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 47, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "reader", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 41, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "reader", "family": "h-conditional", "seed": 2915371094, "representation": "E", "decided": 96, "correct": 79, "errors": 17, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-conditional", "seed": 1201165641, "representation": "E", "decided": 96, "correct": 69, "errors": 27, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-conditional", "seed": 3857104846, "representation": "E", "decided": 96, "correct": 69, "errors": 27, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-quota-documented", "seed": 2300977746, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 327799639, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-registry", "seed": 3354915151, "representation": "E", "decided": 96, "correct": 47, "errors": 49, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-registry", "seed": 1549829684, "representation": "E", "decided": 96, "correct": 38, "errors": 58, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-registry", "seed": 986066055, "representation": "E", "decided": 96, "correct": 19, "errors": 77, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-modulo", "seed": 1919348857, "representation": "E", "decided": 96, "correct": 47, "errors": 49, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-modulo", "seed": 2399271964, "representation": "E", "decided": 96, "correct": 41, "errors": 55, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-modulo", "seed": 1507014239, "representation": "E", "decided": 96, "correct": 46, "errors": 50, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-interacting", "seed": 1277569367, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-schema-plus-hidden-rule", "seed": 2238730604, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-obsolete-docs", "seed": 1652099852, "representation": "G1", "decided": 96, "correct": 22, "errors": 74, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "decided": 96, "correct": 20, "errors": 76, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-null-misleading", "seed": 312801776, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "decided": 96, "correct": 64, "errors": 32, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-hidden-partial", "seed": 2760076734, "representation": "none", "decided": 96, "correct": 44, "errors": 52, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-hidden-partial", "seed": 2043593611, "representation": "none", "decided": 96, "correct": 34, "errors": 62, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-hidden-partial", "seed": 3695833987, "representation": "none", "decided": 96, "correct": 45, "errors": 51, "rules": 1, "flops": 96015}
+{"arm": "reader", "family": "h-changing", "seed": 1431666490, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 6, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "reader", "family": "h-changing", "seed": 2215533682, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 9, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "reader", "family": "h-changing", "seed": 1849979268, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 5, "stale_decided": 96, "cases": 96}, "flops": 192021}

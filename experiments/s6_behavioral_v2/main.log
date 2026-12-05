@@ -1,0 +1,313 @@
+{"arm": "reader", "family": "v2-conditional-on-second", "seed": 3501301830, "representation": "E", "decided": 96, "correct": 70, "errors": 26, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-conditional-on-second", "seed": 3501301830, "representation": "E", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 21916063}
+{"arm": "adaptive", "family": "v2-conditional-on-second", "seed": 3501301830, "representation": "E", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 21916063}
+{"arm": "cache", "family": "v2-conditional-on-second", "seed": 3501301830, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 18, "flops": 96068}
+{"arm": "oracle", "family": "v2-conditional-on-second", "seed": 3501301830, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-conditional-on-second", "seed": 1767228491, "representation": "E", "decided": 96, "correct": 87, "errors": 9, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-conditional-on-second", "seed": 1767228491, "representation": "E", "status": "unsupported-representation", "probes": 12, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18996087}
+{"arm": "adaptive", "family": "v2-conditional-on-second", "seed": 1767228491, "representation": "E", "status": "unsupported-representation", "probes": 12, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18996087}
+{"arm": "cache", "family": "v2-conditional-on-second", "seed": 1767228491, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 22, "flops": 96092}
+{"arm": "oracle", "family": "v2-conditional-on-second", "seed": 1767228491, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-conditional-on-second", "seed": 3141927943, "representation": "E", "decided": 96, "correct": 90, "errors": 6, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-conditional-on-second", "seed": 3141927943, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27936069}
+{"arm": "adaptive", "family": "v2-conditional-on-second", "seed": 3141927943, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27936069}
+{"arm": "cache", "family": "v2-conditional-on-second", "seed": 3141927943, "representation": "E", "decided": 1, "correct": 1, "errors": 0, "rules": 19, "flops": 96074}
+{"arm": "oracle", "family": "v2-conditional-on-second", "seed": 3141927943, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-quota-three", "seed": 1456841679, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-quota-three", "seed": 1456841679, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 22196147}
+{"arm": "adaptive", "family": "v2-quota-three", "seed": 1456841679, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 22196147}
+{"arm": "cache", "family": "v2-quota-three", "seed": 1456841679, "representation": "E", "decided": 8, "correct": 8, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "v2-quota-three", "seed": 1456841679, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 94, "correct": 94, "errors": 0, "rules": 2, "flops": 22196147}
+{"arm": "retained", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "adaptive", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 94, "correct": 94, "errors": 0, "rules": 2, "flops": 22196147}
+{"arm": "cache", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "decided": 9, "correct": 9, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "v2-quota-three", "seed": 4018907692, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "status": "no-positive-value", "probes": 21, "decided": 78, "correct": 78, "errors": 0, "rules": 4, "flops": 19176141}
+{"arm": "retained", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 95, "correct": 95, "errors": 0, "rules": 2, "flops": 976081}
+{"arm": "adaptive", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "status": "no-positive-value", "probes": 21, "decided": 78, "correct": 78, "errors": 0, "rules": 4, "flops": 19176141}
+{"arm": "cache", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "decided": 5, "correct": 5, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "v2-quota-three", "seed": 677375376, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-documented-range", "seed": 2937447245, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-documented-range", "seed": 2937447245, "representation": "E", "status": "unsupported-representation", "probes": 13, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 34016093}
+{"arm": "adaptive", "family": "v2-documented-range", "seed": 2937447245, "representation": "E", "status": "declared-verified", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 956075}
+{"arm": "cache", "family": "v2-documented-range", "seed": 2937447245, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 23, "flops": 96098}
+{"arm": "oracle", "family": "v2-documented-range", "seed": 2937447245, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18896057}
+{"arm": "retained", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "status": "declared-verified", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 956075}
+{"arm": "adaptive", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "status": "declared-verified", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 956075}
+{"arm": "cache", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "decided": 5, "correct": 5, "errors": 0, "rules": 17, "flops": 96062}
+{"arm": "oracle", "family": "v2-documented-range", "seed": 1395335647, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 21896057}
+{"arm": "retained", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "status": "declared-verified", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 956075}
+{"arm": "adaptive", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "status": "declared-verified", "probes": 10, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 956075}
+{"arm": "cache", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "decided": 2, "correct": 2, "errors": 0, "rules": 17, "flops": 96062}
+{"arm": "oracle", "family": "v2-documented-range", "seed": 1808621965, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-exact-member", "seed": 3233650837, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-exact-member", "seed": 3233650837, "representation": "G1", "status": "no-positive-value", "probes": 26, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 34276171}
+{"arm": "adaptive", "family": "v2-exact-member", "seed": 3233650837, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "cache", "family": "v2-exact-member", "seed": 3233650837, "representation": "G1", "decided": 9, "correct": 9, "errors": 0, "rules": 36, "flops": 96176}
+{"arm": "oracle", "family": "v2-exact-member", "seed": 3233650837, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 4, "flops": 22196147}
+{"arm": "retained", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "adaptive", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "cache", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "decided": 17, "correct": 17, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "v2-exact-member", "seed": 3239394151, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "status": "no-positive-value", "probes": 25, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 31256165}
+{"arm": "retained", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "adaptive", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "cache", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "decided": 10, "correct": 10, "errors": 0, "rules": 35, "flops": 96170}
+{"arm": "oracle", "family": "v2-exact-member", "seed": 1092441717, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-exact-ordered", "seed": 1956977305, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-exact-ordered", "seed": 1956977305, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 89, "correct": 89, "errors": 0, "rules": 3, "flops": 22196147}
+{"arm": "adaptive", "family": "v2-exact-ordered", "seed": 1956977305, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "cache", "family": "v2-exact-ordered", "seed": 1956977305, "representation": "G1", "decided": 6, "correct": 6, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "v2-exact-ordered", "seed": 1956977305, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 96, "correct": 96, "errors": 0, "rules": 3, "flops": 19176141}
+{"arm": "retained", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "adaptive", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "cache", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "decided": 6, "correct": 6, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "v2-exact-ordered", "seed": 3663336679, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 85, "correct": 85, "errors": 0, "rules": 4, "flops": 19176141}
+{"arm": "retained", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "adaptive", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "cache", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "decided": 7, "correct": 7, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "v2-exact-ordered", "seed": 339140272, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-misleading-unique", "seed": 13502058, "representation": "G1", "decided": 96, "correct": 34, "errors": 62, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-misleading-unique", "seed": 13502058, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 76, "correct": 76, "errors": 0, "rules": 4, "flops": 22196147}
+{"arm": "adaptive", "family": "v2-misleading-unique", "seed": 13502058, "representation": "G1", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 22816153}
+{"arm": "cache", "family": "v2-misleading-unique", "seed": 13502058, "representation": "G1", "decided": 5, "correct": 5, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "v2-misleading-unique", "seed": 13502058, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "decided": 96, "correct": 25, "errors": 71, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 69, "correct": 69, "errors": 0, "rules": 7, "flops": 19176141}
+{"arm": "retained", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 25, "correct": 25, "errors": 0, "rules": 3, "flops": 996087}
+{"arm": "adaptive", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 79, "correct": 79, "errors": 0, "rules": 3, "flops": 19796147}
+{"arm": "cache", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "decided": 4, "correct": 4, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "v2-misleading-unique", "seed": 1242250014, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "decided": 96, "correct": 34, "errors": 62, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 90, "correct": 90, "errors": 0, "rules": 3, "flops": 19176141}
+{"arm": "retained", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 33, "correct": 33, "errors": 0, "rules": 4, "flops": 996087}
+{"arm": "adaptive", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 90, "correct": 90, "errors": 0, "rules": 3, "flops": 19796147}
+{"arm": "cache", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "decided": 6, "correct": 6, "errors": 0, "rules": 30, "flops": 96146}
+{"arm": "oracle", "family": "v2-misleading-unique", "seed": 434108503, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-incomplete-docs", "seed": 2091428025, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-incomplete-docs", "seed": 2091428025, "representation": "E", "status": "no-positive-value", "probes": 26, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 34276171}
+{"arm": "adaptive", "family": "v2-incomplete-docs", "seed": 2091428025, "representation": "E", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "cache", "family": "v2-incomplete-docs", "seed": 2091428025, "representation": "E", "decided": 6, "correct": 6, "errors": 0, "rules": 36, "flops": 96176}
+{"arm": "oracle", "family": "v2-incomplete-docs", "seed": 2091428025, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "status": "no-positive-value", "probes": 24, "decided": 91, "correct": 91, "errors": 0, "rules": 3, "flops": 28236159}
+{"arm": "retained", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 92, "correct": 91, "errors": 1, "rules": 2, "flops": 19796147}
+{"arm": "adaptive", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 92, "correct": 91, "errors": 1, "rules": 2, "flops": 19796147}
+{"arm": "cache", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "decided": 4, "correct": 4, "errors": 0, "rules": 33, "flops": 96164}
+{"arm": "oracle", "family": "v2-incomplete-docs", "seed": 206199860, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 28236159}
+{"arm": "retained", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "status": "declared-verified", "probes": 12, "decided": 92, "correct": 92, "errors": 0, "rules": 3, "flops": 996087}
+{"arm": "adaptive", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "cache", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "decided": 7, "correct": 7, "errors": 0, "rules": 33, "flops": 96164}
+{"arm": "oracle", "family": "v2-incomplete-docs", "seed": 629305172, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-change-out-of-grammar", "seed": 1468455428, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 42, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "structural", "family": "v2-change-out-of-grammar", "seed": 1468455428, "representation": "G1", "status": "no-positive-value", "probes": 26, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 42, "stale_decided": 96, "cases": 96}, "flops": 34372177}
+{"arm": "adaptive", "family": "v2-change-out-of-grammar", "seed": 1468455428, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 42, "stale_decided": 96, "cases": 96, "adapted_errors": 0, "adapted_decided": 0, "adaptation_probes": 7}, "flops": 23588150}
+{"arm": "cache", "family": "v2-change-out-of-grammar", "seed": 1468455428, "representation": "G1", "decided": 6, "correct": 6, "errors": 0, "rules": 36, "change": {"stale_errors": 1, "stale_decided": 6, "cases": 96}, "flops": 192182}
+{"arm": "oracle", "family": "v2-change-out-of-grammar", "seed": 1468455428, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 47, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "structural", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 63, "correct": 63, "errors": 0, "rules": 12, "change": {"stale_errors": 30, "stale_decided": 63, "cases": 96}, "flops": 22292153}
+{"arm": "retained", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 20568144}
+{"arm": "adaptive", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 47, "stale_decided": 96, "cases": 96, "adapted_errors": 0, "adapted_decided": 0, "adaptation_probes": 6}, "flops": 20568144}
+{"arm": "cache", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "decided": 4, "correct": 4, "errors": 0, "rules": 32, "change": {"stale_errors": 1, "stale_decided": 5, "cases": 96}, "flops": 192158}
+{"arm": "oracle", "family": "v2-change-out-of-grammar", "seed": 4239054030, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 41, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "structural", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 87, "correct": 87, "errors": 0, "rules": 3, "change": {"stale_errors": 37, "stale_decided": 86, "cases": 96}, "flops": 22292153}
+{"arm": "retained", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 11548138}
+{"arm": "adaptive", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 41, "stale_decided": 96, "cases": 96, "adapted_errors": 0, "adapted_decided": 0, "adaptation_probes": 5}, "flops": 11548138}
+{"arm": "cache", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "decided": 12, "correct": 12, "errors": 0, "rules": 32, "change": {"stale_errors": 5, "stale_decided": 12, "cases": 96}, "flops": 192158}
+{"arm": "oracle", "family": "v2-change-out-of-grammar", "seed": 835122278, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-conditional", "seed": 2915371094, "representation": "E", "decided": 96, "correct": 79, "errors": 17, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-conditional", "seed": 2915371094, "representation": "E", "status": "unsupported-representation", "probes": 11, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18976081}
+{"arm": "adaptive", "family": "h-conditional", "seed": 2915371094, "representation": "E", "status": "unsupported-representation", "probes": 11, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18976081}
+{"arm": "cache", "family": "h-conditional", "seed": 2915371094, "representation": "E", "decided": 4, "correct": 4, "errors": 0, "rules": 21, "flops": 96086}
+{"arm": "oracle", "family": "h-conditional", "seed": 2915371094, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-conditional", "seed": 1201165641, "representation": "E", "decided": 96, "correct": 69, "errors": 27, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-conditional", "seed": 1201165641, "representation": "E", "status": "unsupported-representation", "probes": 20, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 43156135}
+{"arm": "adaptive", "family": "h-conditional", "seed": 1201165641, "representation": "E", "status": "unsupported-representation", "probes": 20, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 43156135}
+{"arm": "cache", "family": "h-conditional", "seed": 1201165641, "representation": "E", "decided": 5, "correct": 5, "errors": 0, "rules": 30, "flops": 96140}
+{"arm": "oracle", "family": "h-conditional", "seed": 1201165641, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-conditional", "seed": 3857104846, "representation": "E", "decided": 96, "correct": 69, "errors": 27, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-conditional", "seed": 3857104846, "representation": "E", "status": "unsupported-representation", "probes": 14, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 31036099}
+{"arm": "adaptive", "family": "h-conditional", "seed": 3857104846, "representation": "E", "status": "unsupported-representation", "probes": 14, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 31036099}
+{"arm": "cache", "family": "h-conditional", "seed": 3857104846, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 24, "flops": 96104}
+{"arm": "oracle", "family": "h-conditional", "seed": 3857104846, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-documented", "seed": 2300977746, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-documented", "seed": 2300977746, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 95, "correct": 95, "errors": 0, "rules": 2, "flops": 22196147}
+{"arm": "adaptive", "family": "h-quota-documented", "seed": 2300977746, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "cache", "family": "h-quota-documented", "seed": 2300977746, "representation": "E", "decided": 9, "correct": 9, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "h-quota-documented", "seed": 2300977746, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "status": "no-positive-value", "probes": 21, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 19176141}
+{"arm": "retained", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "adaptive", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "cache", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "decided": 7, "correct": 7, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "h-quota-documented", "seed": 850696585, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 25216153}
+{"arm": "retained", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "adaptive", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "cache", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "decided": 10, "correct": 10, "errors": 0, "rules": 33, "flops": 96158}
+{"arm": "oracle", "family": "h-quota-documented", "seed": 589758973, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 327799639, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-undocumented", "seed": 327799639, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 22196147}
+{"arm": "adaptive", "family": "h-quota-undocumented", "seed": 327799639, "representation": "E", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 2, "flops": 22196147}
+{"arm": "cache", "family": "h-quota-undocumented", "seed": 327799639, "representation": "E", "decided": 8, "correct": 8, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "h-quota-undocumented", "seed": 327799639, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "status": "no-positive-value", "probes": 21, "decided": 86, "correct": 86, "errors": 0, "rules": 4, "flops": 19176141}
+{"arm": "retained", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 95, "correct": 95, "errors": 0, "rules": 2, "flops": 976081}
+{"arm": "adaptive", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "status": "no-positive-value", "probes": 21, "decided": 86, "correct": 86, "errors": 0, "rules": 4, "flops": 19176141}
+{"arm": "cache", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "decided": 6, "correct": 6, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "h-quota-undocumented", "seed": 3624937687, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 25216153}
+{"arm": "retained", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "status": "declared-verified", "probes": 11, "decided": 76, "correct": 76, "errors": 0, "rules": 4, "flops": 976081}
+{"arm": "adaptive", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 25216153}
+{"arm": "cache", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "decided": 13, "correct": 13, "errors": 0, "rules": 33, "flops": 96158}
+{"arm": "oracle", "family": "h-quota-undocumented", "seed": 3792794837, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-registry", "seed": 3354915151, "representation": "E", "decided": 96, "correct": 47, "errors": 49, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-registry", "seed": 3354915151, "representation": "E", "status": "unsupported-representation", "probes": 14, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 31036099}
+{"arm": "adaptive", "family": "h-registry", "seed": 3354915151, "representation": "E", "status": "unsupported-representation", "probes": 14, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 31036099}
+{"arm": "cache", "family": "h-registry", "seed": 3354915151, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 24, "flops": 96104}
+{"arm": "oracle", "family": "h-registry", "seed": 3354915151, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-registry", "seed": 1549829684, "representation": "E", "decided": 96, "correct": 38, "errors": 58, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-registry", "seed": 1549829684, "representation": "E", "status": "unsupported-representation", "probes": 10, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27956075}
+{"arm": "adaptive", "family": "h-registry", "seed": 1549829684, "representation": "E", "status": "unsupported-representation", "probes": 10, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27956075}
+{"arm": "cache", "family": "h-registry", "seed": 1549829684, "representation": "E", "decided": 6, "correct": 6, "errors": 0, "rules": 20, "flops": 96080}
+{"arm": "oracle", "family": "h-registry", "seed": 1549829684, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-registry", "seed": 986066055, "representation": "E", "decided": 96, "correct": 19, "errors": 77, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-registry", "seed": 986066055, "representation": "E", "status": "unsupported-representation", "probes": 15, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 34056105}
+{"arm": "adaptive", "family": "h-registry", "seed": 986066055, "representation": "E", "status": "unsupported-representation", "probes": 15, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 34056105}
+{"arm": "cache", "family": "h-registry", "seed": 986066055, "representation": "E", "decided": 6, "correct": 6, "errors": 0, "rules": 25, "flops": 96110}
+{"arm": "oracle", "family": "h-registry", "seed": 986066055, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-modulo", "seed": 1919348857, "representation": "E", "decided": 96, "correct": 47, "errors": 49, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-modulo", "seed": 1919348857, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24896057}
+{"arm": "adaptive", "family": "h-modulo", "seed": 1919348857, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 24896057}
+{"arm": "cache", "family": "h-modulo", "seed": 1919348857, "representation": "E", "decided": 3, "correct": 3, "errors": 0, "rules": 17, "flops": 96062}
+{"arm": "oracle", "family": "h-modulo", "seed": 1919348857, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-modulo", "seed": 2399271964, "representation": "E", "decided": 96, "correct": 41, "errors": 55, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-modulo", "seed": 2399271964, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18896057}
+{"arm": "adaptive", "family": "h-modulo", "seed": 2399271964, "representation": "E", "status": "unsupported-representation", "probes": 7, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18896057}
+{"arm": "cache", "family": "h-modulo", "seed": 2399271964, "representation": "E", "decided": 7, "correct": 7, "errors": 0, "rules": 17, "flops": 96062}
+{"arm": "oracle", "family": "h-modulo", "seed": 2399271964, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-modulo", "seed": 1507014239, "representation": "E", "decided": 96, "correct": 46, "errors": 50, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-modulo", "seed": 1507014239, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27936069}
+{"arm": "adaptive", "family": "h-modulo", "seed": 1507014239, "representation": "E", "status": "unsupported-representation", "probes": 9, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 27936069}
+{"arm": "cache", "family": "h-modulo", "seed": 1507014239, "representation": "E", "decided": 1, "correct": 1, "errors": 0, "rules": 19, "flops": 96074}
+{"arm": "oracle", "family": "h-modulo", "seed": 1507014239, "representation": "E", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-interacting", "seed": 1277569367, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-interacting", "seed": 1277569367, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 28236159}
+{"arm": "adaptive", "family": "h-interacting", "seed": 1277569367, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 28236159}
+{"arm": "cache", "family": "h-interacting", "seed": 1277569367, "representation": "G1", "decided": 10, "correct": 10, "errors": 0, "rules": 34, "flops": 96164}
+{"arm": "oracle", "family": "h-interacting", "seed": 1277569367, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 22196147}
+{"arm": "retained", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 976081}
+{"arm": "adaptive", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 22196147}
+{"arm": "cache", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "decided": 6, "correct": 6, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "h-interacting", "seed": 2068240285, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 19176141}
+{"arm": "retained", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 996087}
+{"arm": "adaptive", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 19176141}
+{"arm": "cache", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "decided": 4, "correct": 4, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "h-interacting", "seed": 2264030601, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-schema-plus-hidden-rule", "seed": 2238730604, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-schema-plus-hidden-rule", "seed": 2238730604, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 90, "correct": 90, "errors": 0, "rules": 3, "flops": 22196147}
+{"arm": "adaptive", "family": "h-schema-plus-hidden-rule", "seed": 2238730604, "representation": "G1", "status": "no-positive-value", "probes": 19, "decided": 95, "correct": 95, "errors": 0, "rules": 2, "flops": 4736129}
+{"arm": "cache", "family": "h-schema-plus-hidden-rule", "seed": 2238730604, "representation": "G1", "decided": 5, "correct": 5, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "h-schema-plus-hidden-rule", "seed": 2238730604, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "status": "no-positive-value", "probes": 21, "decided": 74, "correct": 74, "errors": 0, "rules": 4, "flops": 19176141}
+{"arm": "retained", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "status": "declared-verified", "probes": 10, "decided": 60, "correct": 60, "errors": 0, "rules": 3, "flops": 956075}
+{"arm": "adaptive", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "status": "no-positive-value", "probes": 19, "decided": 94, "correct": 94, "errors": 0, "rules": 2, "flops": 4736129}
+{"arm": "cache", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "decided": 8, "correct": 8, "errors": 0, "rules": 31, "flops": 96146}
+{"arm": "oracle", "family": "h-schema-plus-hidden-rule", "seed": 3102263869, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 87, "correct": 87, "errors": 0, "rules": 3, "flops": 22196147}
+{"arm": "retained", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "status": "declared-verified", "probes": 10, "decided": 61, "correct": 61, "errors": 0, "rules": 3, "flops": 956075}
+{"arm": "adaptive", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "status": "no-positive-value", "probes": 19, "decided": 95, "correct": 95, "errors": 0, "rules": 2, "flops": 4736129}
+{"arm": "cache", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "decided": 6, "correct": 6, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "h-schema-plus-hidden-rule", "seed": 36346950, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-obsolete-docs", "seed": 1652099852, "representation": "G1", "decided": 96, "correct": 22, "errors": 74, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-obsolete-docs", "seed": 1652099852, "representation": "G1", "status": "no-positive-value", "probes": 25, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 31256165}
+{"arm": "adaptive", "family": "h-obsolete-docs", "seed": 1652099852, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 25836159}
+{"arm": "cache", "family": "h-obsolete-docs", "seed": 1652099852, "representation": "G1", "decided": 20, "correct": 20, "errors": 0, "rules": 35, "flops": 96170}
+{"arm": "oracle", "family": "h-obsolete-docs", "seed": 1652099852, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "decided": 96, "correct": 20, "errors": 76, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 28236159}
+{"arm": "retained", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 20, "correct": 20, "errors": 0, "rules": 6, "flops": 996087}
+{"arm": "adaptive", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 25836159}
+{"arm": "cache", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "decided": 8, "correct": 8, "errors": 0, "rules": 34, "flops": 96164}
+{"arm": "oracle", "family": "h-obsolete-docs", "seed": 2162811243, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "decided": 96, "correct": 18, "errors": 78, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 28236159}
+{"arm": "retained", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 18, "correct": 18, "errors": 0, "rules": 6, "flops": 996087}
+{"arm": "adaptive", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 5, "flops": 22816153}
+{"arm": "cache", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "decided": 8, "correct": 8, "errors": 0, "rules": 34, "flops": 96164}
+{"arm": "oracle", "family": "h-obsolete-docs", "seed": 1062376737, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-null-misleading", "seed": 312801776, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-null-misleading", "seed": 312801776, "representation": "G1", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 25216153}
+{"arm": "adaptive", "family": "h-null-misleading", "seed": 312801776, "representation": "G1", "status": "no-positive-value", "probes": 19, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 4736129}
+{"arm": "cache", "family": "h-null-misleading", "seed": 312801776, "representation": "G1", "decided": 5, "correct": 5, "errors": 0, "rules": 33, "flops": 96158}
+{"arm": "oracle", "family": "h-null-misleading", "seed": 312801776, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "decided": 96, "correct": 62, "errors": 34, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "status": "no-positive-value", "probes": 24, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 28236159}
+{"arm": "retained", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 62, "correct": 62, "errors": 0, "rules": 2, "flops": 976081}
+{"arm": "adaptive", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 16796147}
+{"arm": "cache", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "decided": 7, "correct": 7, "errors": 0, "rules": 34, "flops": 96164}
+{"arm": "oracle", "family": "h-null-misleading", "seed": 275289165, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "decided": 96, "correct": 64, "errors": 32, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 22196147}
+{"arm": "retained", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "status": "declared-verified", "probes": 11, "decided": 64, "correct": 64, "errors": 0, "rules": 2, "flops": 976081}
+{"arm": "adaptive", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "status": "no-positive-value", "probes": 22, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 16796147}
+{"arm": "cache", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "decided": 9, "correct": 9, "errors": 0, "rules": 32, "flops": 96152}
+{"arm": "oracle", "family": "h-null-misleading", "seed": 2445496469, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-hidden-partial", "seed": 2760076734, "representation": "none", "decided": 96, "correct": 44, "errors": 52, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-hidden-partial", "seed": 2760076734, "representation": "none", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 21916063}
+{"arm": "adaptive", "family": "h-hidden-partial", "seed": 2760076734, "representation": "none", "status": "unsupported-representation", "probes": 8, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 21916063}
+{"arm": "cache", "family": "h-hidden-partial", "seed": 2760076734, "representation": "none", "decided": 3, "correct": 3, "errors": 0, "rules": 18, "flops": 96068}
+{"arm": "oracle", "family": "h-hidden-partial", "seed": 2760076734, "representation": "none", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-hidden-partial", "seed": 2043593611, "representation": "none", "decided": 96, "correct": 34, "errors": 62, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-hidden-partial", "seed": 2043593611, "representation": "none", "status": "unsupported-representation", "probes": 6, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18876051}
+{"arm": "adaptive", "family": "h-hidden-partial", "seed": 2043593611, "representation": "none", "status": "unsupported-representation", "probes": 6, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18876051}
+{"arm": "cache", "family": "h-hidden-partial", "seed": 2043593611, "representation": "none", "decided": 3, "correct": 3, "errors": 0, "rules": 16, "flops": 96056}
+{"arm": "oracle", "family": "h-hidden-partial", "seed": 2043593611, "representation": "none", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-hidden-partial", "seed": 3695833987, "representation": "none", "decided": 96, "correct": 45, "errors": 51, "rules": 1, "flops": 96015}
+{"arm": "structural", "family": "h-hidden-partial", "seed": 3695833987, "representation": "none", "status": "unsupported-representation", "probes": 5, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18856045}
+{"arm": "adaptive", "family": "h-hidden-partial", "seed": 3695833987, "representation": "none", "status": "unsupported-representation", "probes": 5, "decided": 0, "correct": 0, "errors": 0, "rules": 0, "flops": 18856045}
+{"arm": "cache", "family": "h-hidden-partial", "seed": 3695833987, "representation": "none", "decided": 3, "correct": 3, "errors": 0, "rules": 15, "flops": 96050}
+{"arm": "oracle", "family": "h-hidden-partial", "seed": 3695833987, "representation": "none", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-changing", "seed": 1431666490, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 6, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "structural", "family": "h-changing", "seed": 1431666490, "representation": "G1", "status": "no-positive-value", "probes": 28, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 6, "stale_decided": 96, "cases": 96}, "flops": 40412189}
+{"arm": "adaptive", "family": "h-changing", "seed": 1431666490, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 6, "stale_decided": 96, "cases": 96, "adapted_errors": 0, "adapted_decided": 96, "adaptation_probes": 20}, "flops": 5848228}
+{"arm": "cache", "family": "h-changing", "seed": 1431666490, "representation": "G1", "decided": 11, "correct": 11, "errors": 0, "rules": 38, "change": {"stale_errors": 3, "stale_decided": 11, "cases": 96}, "flops": 192194}
+{"arm": "oracle", "family": "h-changing", "seed": 1431666490, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-changing", "seed": 2215533682, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 9, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "structural", "family": "h-changing", "seed": 2215533682, "representation": "G1", "status": "no-positive-value", "probes": 23, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 9, "stale_decided": 96, "cases": 96}, "flops": 25312159}
+{"arm": "retained", "family": "h-changing", "seed": 2215533682, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 5848228}
+{"arm": "adaptive", "family": "h-changing", "seed": 2215533682, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 9, "stale_decided": 96, "cases": 96, "adapted_errors": 0, "adapted_decided": 96, "adaptation_probes": 20}, "flops": 5848228}
+{"arm": "cache", "family": "h-changing", "seed": 2215533682, "representation": "G1", "decided": 7, "correct": 7, "errors": 0, "rules": 33, "change": {"stale_errors": 1, "stale_decided": 7, "cases": 96}, "flops": 192164}
+{"arm": "oracle", "family": "h-changing", "seed": 2215533682, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
+{"arm": "reader", "family": "h-changing", "seed": 1849979268, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 5, "stale_decided": 96, "cases": 96}, "flops": 192021}
+{"arm": "structural", "family": "h-changing", "seed": 1849979268, "representation": "G1", "status": "no-positive-value", "probes": 27, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 5, "stale_decided": 96, "cases": 96}, "flops": 37392183}
+{"arm": "retained", "family": "h-changing", "seed": 1849979268, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "flops": 5848228}
+{"arm": "adaptive", "family": "h-changing", "seed": 1849979268, "representation": "G1", "status": "declared-verified", "probes": 12, "decided": 96, "correct": 96, "errors": 0, "rules": 1, "change": {"stale_errors": 5, "stale_decided": 96, "cases": 96, "adapted_errors": 0, "adapted_decided": 96, "adaptation_probes": 20}, "flops": 5848228}
+{"arm": "cache", "family": "h-changing", "seed": 1849979268, "representation": "G1", "decided": 15, "correct": 15, "errors": 0, "rules": 37, "change": {"stale_errors": 0, "stale_decided": 15, "cases": 96}, "flops": 192188}
+{"arm": "oracle", "family": "h-changing", "seed": 1849979268, "representation": "G1", "decided": 96, "correct": 96, "errors": 0, "rules": 0, "flops": 96000}
