@@ -1,8 +1,8 @@
 # ADR 0021: One execution contract, several strategies (R2/R3/R7 foundation)
 
-Status: **accepted; S1 implemented**, 2026-12-03 (proposed at `c286cfa`, design
-frozen at `bd785e4`, S6 checkpoint `a2d9d12`). S2 and S3 remain open
-([ARCHITECTURE](../ARCHITECTURE.md), R2/R3/R7).
+Status: **accepted; S1 and S2 implemented**, S2 2026-12-05 (proposed at
+`c286cfa`, design frozen at `bd785e4`, S6 checkpoint `a2d9d12`). S3 remains
+open ([ARCHITECTURE](../ARCHITECTURE.md), R2/R3/R7).
 
 ## Context
 
@@ -114,6 +114,39 @@ invalidation and retained-artifact compatibility. Acceptance: training
 between compute and commit refuses promotion; every mutation path above
 moves the version; a read-only job never moves it; restart restores the
 version with the weights.
+
+S2 as implemented. The version lives on `TinyNet`:
+`lineage.generation.revision.digest`.
+
+- **Lineage.** An owner-held token, kept out of `snapshot()` so model-state
+  digests and parity evidence are unchanged.
+- **Generation.** Moves on `Forest.add_net` and `remove_net`.
+- **Revision.** Monotonic. Moves on training (before the first update, so a
+  partial failure moves it too), growth, shrinking, a `restore` to a
+  different state, and `changed()` for writes made outside the class
+  (`Organization.mutate`, division).
+- **Rollback.** `population_state.restore` keeps the revision and generation
+  high-water marks, and A→B→A is a new version.
+- **Restart.** Restoring the weights alone (`restore`) is an import and moves
+  the version. Only continuation (`resume` in Observatory persistence,
+  `vars` adoption in `app/continuation`) brings the saved version back with
+  its weights.
+- **Activities.** `competence_version(worker)` checks the version at
+  binding, dispatch, scope and commit:
+  - A worker with an owner reports the owner's version. Otherwise the params
+    digest stands.
+  - An owner-held worker cannot be relabelled through result params.
+  - `attach` refuses weights that differ from the committed version instead
+    of overwriting them.
+  - `runtime_bridge.ForestCell` gives every Observatory runtime cell its
+    net's version, so descriptor params are display only.
+
+Evidence: `tests/test_competence_version.py` (15 tests). It covers each
+mutation path, read-only use, ABA, partial failure, rollback, availability,
+resume against import, training between compute and commit refusing
+promotion, descriptor relabelling, and attach after replaced weights.
+233 focused Forest, Activities, recovery, continuation, Observatory and
+development tests pass.
 
 **S3 (R2): the Observatory on the Activities contract.**
 `FrameworkServices` opens Activities with the declared profile and the

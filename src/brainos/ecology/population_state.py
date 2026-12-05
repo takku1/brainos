@@ -21,8 +21,15 @@ def restore(f, saved):
     for name, value in saved.items():
         if name == "_net_state":
             for net, state in value:
+                # Rollback restores weights, never an older version: the
+                # revision and generation high-water marks survive it.
+                revision, generation = net.revision, net.generation
+                before = net.weights_digest()
                 vars(net).clear()
                 vars(net).update(copy.deepcopy(state))
+                net.generation = max(generation, net.generation)
+                net.revision = max(revision, net.revision) + (
+                    net.weights_digest() != before)
             continue
         cur = getattr(f, name, None)
         if isinstance(cur, list) and isinstance(value, list):

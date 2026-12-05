@@ -16,6 +16,8 @@ deliberate changes over the 1.x micronets:
 
 Stdlib only. No frameworks.
 """
+import hashlib
+import json
 import math
 import random
 
@@ -53,6 +55,11 @@ def mask_pull(mask_l1, mask_value):
 
 
 class TinyNet:
+    # Defaults for state saved before competence versions existed.
+    lineage = "legacy"
+    generation = 0
+    revision = 0
+
     def __init__(self, net_id, n_in, n_hidden, seed, mask_l1=0.002):
         self.id = net_id
         self.n_in = n_in
@@ -69,6 +76,50 @@ class TinyNet:
         self.mask = [0.0] * n_in      # logits; gain = sigmoid(mask)
         self.experience = 0
         self.flops = 0
+        # Competence identity (ADR 0021 S2). Owner-held, kept out of
+        # snapshot() so model-state digests are unchanged. The lineage
+        # names this owner; generation moves when availability changes;
+        # revision moves whenever the weights may have changed and never
+        # decreases, so A -> B -> A is a new version, not the old one.
+        # Derived, not random: identically seeded runs stay identical.
+        self.lineage = hashlib.sha256(json.dumps(
+            [net_id, n_in, n_hidden, seed]).encode()).hexdigest()[:16]
+        self.generation = 0
+        self.revision = 0
+
+    def weights_digest(self):
+        body = json.dumps([self.n_hidden, self.w1, self.b1, self.w2, self.b2,
+                           self.mask], separators=(",", ":"))
+        return hashlib.sha256(body.encode()).hexdigest()
+
+    def competence_version(self):
+        """The version Activities checks at dispatch and promotion."""
+        return "%s.%d.%d.%s" % (self.lineage, self.generation, self.revision,
+                                self.weights_digest()[:16])
+
+    def competence_state(self):
+        """Durable identity for whole-organism continuation only."""
+        return {"lineage": self.lineage, "generation": self.generation,
+                "revision": self.revision}
+
+    def changed(self):
+        """Record a weight change made outside this class's methods."""
+        self.revision += 1
+
+    def made_available(self):
+        """Record a change of availability (registered or removed)."""
+        self.generation += 1
+
+    def resume(self, snap, competence):
+        """Continuation after restart: the saved weights AND their saved
+        version return together. Never use this to import older weights
+        into a running owner; restore() advances the version instead."""
+        self._load(snap)
+        self.experience = snap["experience"]
+        self.flops = snap["flops"]
+        self.lineage = competence["lineage"]
+        self.generation = int(competence["generation"])
+        self.revision = int(competence["revision"])
 
     def n_params(self):
         return self.n_in * self.n_hidden + 2 * self.n_hidden + 1 + self.n_in
@@ -95,6 +146,7 @@ class TinyNet:
         self.b1 = [self.b1[j] for j in keep]
         self.w2 = [self.w2[j] for j in keep]
         self.n_hidden = len(keep)
+        self.revision += 1
         return self.n_hidden
 
     def grow(self, n_new, seed):
@@ -111,6 +163,7 @@ class TinyNet:
             raise ValueError("growth must add units")
         rng = random.Random(seed)
         lim = 0.01 * (6.0 / (self.n_in + self.n_hidden)) ** 0.5
+        self.revision += 1
         for _ in range(n_new):
             self.w1.append([rng.uniform(-lim, lim)
                             for _ in range(self.n_in)])
@@ -152,6 +205,9 @@ class TinyNet:
             return float("inf")
         mlr = mask_lr if mask_lr is not None else lr * 0.5
         loss = float("inf")
+        if epochs > 0:
+            # Before the first update: a partial failure is still a move.
+            self.revision += 1
         for _ in range(epochs):
             tot = 0.0
             g_w1 = [[0.0] * self.n_in for _ in range(self.n_hidden)]
@@ -249,13 +305,21 @@ class TinyNet:
                 "flops": self.flops, "n_hidden": self.n_hidden}
 
     def restore(self, snap):
+        """Rollback, promotion or import inside a running owner. A
+        different model state is a new version; nothing goes back."""
+        before = self.weights_digest()
+        self._load(snap)
+        if self.weights_digest() != before:
+            self.revision += 1
+        # Conservation: rollback restores model state, never erases the
+        # expenditure that produced the rejected candidate.
+        self.experience = max(self.experience, snap["experience"])
+        self.flops = max(self.flops, snap["flops"])
+
+    def _load(self, snap):
         self.w1 = [list(r) for r in snap["w1"]]
         self.b1 = list(snap["b1"])
         self.w2 = list(snap["w2"])
         self.b2 = snap["b2"]
         self.n_hidden = snap.get("n_hidden", len(snap["w2"]))
         self.mask = list(snap["mask"])
-        # Conservation: rollback restores model state, never erases the
-        # expenditure that produced the rejected candidate.
-        self.experience = max(self.experience, snap["experience"])
-        self.flops = max(self.flops, snap["flops"])

@@ -30,6 +30,19 @@ def _frozen(value):
     return value
 
 
+
+def competence_version(worker):
+    """ADR 0021 S2: a worker whose competence has an owner (a Forest net)
+    reports that owner's version, which moves exactly when its weights or
+    availability change. Descriptor params are then display only. Other
+    workers keep the params digest."""
+    owned = getattr(worker, "competence_version", None)
+    return owned() if callable(owned) else digest(worker.params)
+
+
+def _owner_held(worker):
+    return callable(getattr(worker, "competence_version", None))
+
 class Activities:
     def __init__(self, runtime, handlers, *, concurrent=False, workers=4,
                  cell_capacity=1, read_only=()):
@@ -171,11 +184,11 @@ class Activities:
             saved = self.store.db.execute(
                 "SELECT 1 FROM records WHERE kind='activity-competence' AND id=?", (cell,)).fetchone()
             if saved:
-                if digest(worker.params) != self._get("competence", cell)["version"]:
+                if competence_version(worker) != self._get("competence", cell)["version"]:
                     raise Refused("uncommitted competence; explicit restart attachment required")
             else:
                 self._put("competence", dict(id=cell, params=deepcopy(worker.params),
-                                              version=digest(worker.params)))
+                                              version=competence_version(worker)))
         return self._create("binding", key, activity=activity, cell=cell,
                             status="ready", working_state=dict(working_state or {}))
 
@@ -183,6 +196,12 @@ class Activities:
     def attach(self, cell):
         """Restore an opted-in worker's durable competence after restart."""
         worker = self.runtime.scheduler.cells[cell]
+        if _owner_held(worker):
+            # The owner restores weights and version together; a mismatch
+            # means different weights, never something to relabel.
+            if competence_version(worker) != self._get("competence", cell)["version"]:
+                raise Refused("owner competence differs from the committed version")
+            return
         worker.params = deepcopy(self._get("competence", cell)["params"])
 
     @_profile_mutation
@@ -203,8 +222,9 @@ class Activities:
                        for j in self._records("job")):
                     raise Refused("active bindings prevent external competence publication")
                 params = deepcopy(worker.params)
-                self._put("competence", dict(id=cell, params=params, version=digest(params)))
-                return digest(params)
+                version = competence_version(worker)
+                self._put("competence", dict(id=cell, params=params, version=version))
+                return version
         return governed(self.store, self.runtime.budgets, self.runtime.authority,
             self.runtime.principal, self.runtime.budget_id, kind="effect", target=cell,
             operation="import-competence", cap=0, do=publish,
@@ -353,7 +373,7 @@ class Activities:
             b = self._get("binding", j["binding"])
             cell = self.runtime.scheduler.cells[b["cell"]]
             params = deepcopy(cell.params)
-            version = digest(params)
+            version = competence_version(cell)
             context = dict(params=params, version=version,
                            job_id=key,
                            working_state=b["working_state"], args=j["args"],
@@ -365,7 +385,8 @@ class Activities:
             self._profile_guard()
             current = self._get("activity", j["activity"])
             current_binding = self._get("binding", b["id"])
-            if (self.runtime.scheduler.cells.get(cell.id) is not cell or digest(cell.params) != version
+            if (self.runtime.scheduler.cells.get(cell.id) is not cell
+                    or competence_version(cell) != version
                     or self._get("competence", cell.id)["version"] != version):
                 raise Refused("stale or uncommitted competence")
             if (current["status"] in {"terminal", "suspended"}
@@ -394,7 +415,8 @@ class Activities:
         def commit(result):
             if self.concurrent:
                 scope()
-            if self.runtime.scheduler.cells.get(cell.id) is not cell or digest(cell.params) != version:
+            if (self.runtime.scheduler.cells.get(cell.id) is not cell
+                    or competence_version(cell) != version):
                 raise Refused("stale competence or unavailable worker")
             if not self.concurrent and self._get("activity", j["activity"])["status"] != "running":
                 raise Refused("activity no longer owns promotion")
@@ -406,7 +428,7 @@ class Activities:
                     result.get("working_state", b["working_state"]), dict):
                 raise Refused("staged parameters and working state must be dictionaries")
             if (self.concurrent and j["operation"] in self._config["read_only"]
-                    and digest(result.get("params", params)) != version):
+                    and digest(result.get("params", params)) != digest(params)):
                 raise Refused("read-only handler cannot change competence")
             publish = getattr(handler if self.concurrent else self.handlers[j["operation"]], "commit", None)
             if publish is not None:
@@ -416,8 +438,14 @@ class Activities:
             b["working_state"] = deepcopy(result.get("working_state", b["working_state"]))
             self._put("binding", b)
             new_params = deepcopy(result.get("params", params))
+            if _owner_held(cell):
+                if digest(new_params) != digest(params):
+                    raise Refused("owner-held competence changes only through its owner")
+                new_version = version
+            else:
+                new_version = digest(new_params)
             self._put("competence", dict(id=cell.id, params=new_params,
-                                          version=digest(new_params)))
+                                          version=new_version))
             j.update(status="completed", result=result)
             self._put("job", j)
             self._refresh()

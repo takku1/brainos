@@ -110,6 +110,7 @@ class DivisionController:
                     for row in child.w1]
         child.w2 = [w + rng.gauss(0, PERTURB) for w in child.w2]
         child.mask = [m + rng.gauss(0, PERTURB) for m in child.mask]
+        child.changed()
         # Inheritance is not experience: child must earn its own slots.
         child.experience = 0
         rec = self.register_child(forest, child, parent.id,

@@ -183,6 +183,7 @@ class Forest:
         sponsor_id to seed the two candidate lineage links."""
         if net.id in self.by_id:
             raise Refused("net already registered: %s" % net.id)
+        net.made_available()
         self.nets.append(net)
         self.by_id[net.id] = net
         self.rho[net.id] = 0.0
@@ -222,6 +223,7 @@ class Forest:
             raise Refused("no such net: %s" % net_id)
         if len(self.nets) <= 1:
             raise Refused("cannot remove the last net")
+        net.made_available()
         self.nets.remove(net)
         del self.by_id[net_id]
         for reg in (self.rho, self.last_trained, self.probe,

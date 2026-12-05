@@ -726,6 +726,7 @@ class Organization:
             for j in range(len(row)):
                 row[j] += rng.gauss(0, scale)
         net.w2 = [w + rng.gauss(0, scale) for w in net.w2]
+        net.changed()
         self.cells[new] = net
         self.lineage.append({"child": new, "parent": cid, "op": "mutate"})
         return self._record("mutate", parent=cid, cell=new)

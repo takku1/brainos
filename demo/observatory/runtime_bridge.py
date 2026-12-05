@@ -45,14 +45,25 @@ def _cell_step(state, params, msgs):
     return new_state, out
 
 
+class ForestCell(Cell):
+    """Runtime mirror of one Forest net. Its competence version is the
+    net's own (ADR 0021 S2); ``params`` stays a display descriptor."""
+    __slots__ = ("net",)
+
+    def competence_version(self):
+        return self.net.competence_version()
+
+
 def _make_cell(net, cycle):
-    return Cell(
+    cell = ForestCell(
         net.id, period=1.0, step_fn=_cell_step, kind="tinynet",
         state={"id": net.id, "mse": None, "status": "idle",
                "slots": 0, "born": getattr(net, "born_cycle", cycle),
                "inbox_processed": 0, "recent_from": []},
         params={"n_hidden": net.n_hidden, "n_params": net.n_params()},
     )
+    cell.net = net
+    return cell
 
 
 def sync_runtime(runtime, forest, statuses=None):
@@ -98,6 +109,8 @@ def sync_runtime(runtime, forest, statuses=None):
         cell.state["slots"] = forest.slot_counts.get(n.id, 0)
         cell.params["n_hidden"] = n.n_hidden
         cell.params["n_params"] = n.n_params()
+        if isinstance(cell, ForestCell):
+            cell.net = n   # another object under this id is another version
     # Mirror active Forest edges into Scheduler.edges for message routing.
     active_keys = {(e.source, e.target): e for e in forest.edges.values()
                    if e.state == "active"

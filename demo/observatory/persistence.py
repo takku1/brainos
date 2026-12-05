@@ -150,6 +150,7 @@ class PersistenceMixin:
                 "pruned": [a["id"] for a in self.devops.archive]
                           if self.devops else [],
                 "nets": {n.id: n.snapshot() for n in f.nets},
+                "competence": {n.id: n.competence_state() for n in f.nets},
                 "edges": {e.id: {"snap": e.snapshot(), "state": e.state,
                                  "a": e.a, "b": e.b, "w": e.w,
                                  "version": e.version, "sends": e.sends,
@@ -273,8 +274,11 @@ class PersistenceMixin:
                                   1000 + len(f.nets)))
         if getattr(self, "develop", None) is not None:
             self.develop.note_ids(nets_data)
+        competence = data.get("competence", {}) or {}
         for n in f.nets:
-            if n.id in nets_data:
+            if n.id in competence:
+                n.resume(nets_data[n.id], competence[n.id])
+            elif n.id in nets_data:
                 n.restore(nets_data[n.id])
         # Fresh founders may themselves have been pruned. Saved membership
         # is authoritative, including suspended children absent from nets.
