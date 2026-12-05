@@ -119,17 +119,20 @@ class TestStructure(unittest.TestCase):
         before = net.snapshot()
         spent0 = store.get("budget", bid)["spent"]["flops"]
         expected = 6 * len(train) * net.n_params()
-        orig = net.train
+        cls = type(net)
+        orig = cls.train
 
-        def boom(*a, **k):
-            net.w2[0] += 1.0
+        # Patch the class, so the partial mutation lands on whichever
+        # object is actually trained (ADR 0026: a private candidate).
+        def boom(self, *a, **k):
+            self.w2[0] += 1.0
             raise RuntimeError("mid-train failure")
-        net.train = boom
+        cls.train = boom
         try:
             with self.assertRaises(RuntimeError):
                 forest._train_slot(net, train, probe)
         finally:
-            net.train = orig
+            cls.train = orig
         self.assertEqual(net.snapshot()["w2"], before["w2"])
         rec = store.get("budget", bid)
         self.assertEqual(rec["spent"]["flops"] - spent0, expected)

@@ -4,7 +4,7 @@
 // and a renderer here. Renderers are looked up at call time, so view
 // modules may load after this file.
 const VIEWS=[...document.querySelectorAll("#views button[data-v]")].map(b=>b.dataset.v);
-const RENDER={health:()=>renderHealth(),intent:()=>renderIntent(),
+const RENDER={overview:()=>renderOverview(),work:()=>renderWork(),health:()=>renderHealth(),intent:()=>renderIntent(),
   development:()=>renderDevelopment(),forest:()=>renderForestPanel(),
   circuit:()=>renderCircuitPanel(),cell:()=>renderCellPanel(),
   science:()=>renderScience(),telemetry:()=>renderTelemetry(),
@@ -12,6 +12,7 @@ const RENDER={health:()=>renderHealth(),intent:()=>renderIntent(),
 function renderActiveTab(){const r=RENDER[S.view];if(r)r();}
 
 function setViewChrome(){
+  document.body.dataset.view=S.view;
   $("viewq").textContent=VIEWQ[S.view]||"";
   const hasCanvas=["forest","circuit","cell"].includes(S.view);
   $("canvaswrap").style.display=hasCanvas?"flex":"none";
@@ -40,6 +41,7 @@ function setViewChrome(){
 function switchTab(v){
   document.querySelectorAll("#views button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   S.view=v;
+  document.querySelectorAll("#views button[data-v]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===v)));
   if(v==="cell"&&!S.sel&&S.snap&&S.snap.nets.length){S.sel=S.snap.nets[0].id;fetchDetail(S.sel);fetchHistory(S.sel);}
   setViewChrome();
   if(v==="telemetry")fetchTelemetry().then(renderActiveTab);

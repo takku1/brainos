@@ -9,17 +9,18 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "demo")]
 
 
-def engine(env="cyber"):
+def engine(env="cyber", cyber_mode=None):
     import observatory_server as O
     t = Path(tempfile.mkdtemp(prefix="obs-disc-"))
     O.WORK, O.DB_PATH, O.CKPT_DIR = t, t / "live.db", t / "ck"
-    return O.Engine(nets=1, env_name=env, edge_mode="dynamic")
+    return O.Engine(nets=1, env_name=env, edge_mode="dynamic", cyber_mode=cyber_mode)
 
 
 class LiveDiscoveryTest(unittest.TestCase):
     def test_steps_are_governed_and_truth_stays_out_of_the_journal(self):
         import observatory.discovery as D
-        e = engine()
+        # ADR 0024 preserves the taught route in the explicit fixture control.
+        e = engine(cyber_mode="fixture")
         try:
             for _ in range(40):
                 snap = e.step_one()

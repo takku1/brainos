@@ -1,8 +1,8 @@
 "use strict";
 // Shared state, palette and HTML/number helpers.
 const $=id=>document.getElementById(id);
-const C={teal:"#5bd4bc",lav:"#b49af5",blue:"#8b9bf5",amber:"#e5b76c",mint:"#a1ffe1",red:"#eb7b7b"};
-const S={snap:null,view:"health",forestMode:"lineage",sel:null,selEdge:null,selProp:null,
+const C={teal:"#a5c8a6",lav:"#b7b7c6",blue:"#a8bcca",amber:"#d9b77e",mint:"#c6e2b9",red:"#e5a19a",muted:"#96a59d"};
+const S={snap:null,view:"overview",forestMode:"lineage",sel:null,selEdge:null,selProp:null,
   pos:{},vel:{},pulse:{},parts:[],detail:null,hist:null,feedSeen:new Set(),consAgg:null,
   liveMode:true,histCycle:null,histData:null,cellSample:0};
 

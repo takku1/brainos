@@ -1,5 +1,11 @@
 # Operational Intent & Autonomous Niches (doc 58)
 
+Historical vocabulary below is clarified by
+[145](145-purpose-drives-goals-and-intentions.md) and ADR 0022. In current usage,
+an intention is an adopted commitment, not necessarily self-generated; selecting
+an action alone does not establish it. The original audit and fixture results
+remain historical evidence under their original definitions.
+
 ## 1. Terminology (settled)
 
 Purpose (why the organism exists) > Objective (outcome sought) >

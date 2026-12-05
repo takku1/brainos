@@ -2,17 +2,18 @@
 
 Answers four questions about any cell, from execution records only:
 
-  purpose       why the organism exists (supplied by the environment)
-  objective     the outcome this cell is working toward
+  purpose       the externally authorized mission (descriptive wording here)
+  objective     the desired outcome this cell is working toward
   action        the operation it executes now, and who selected it
   contribution  measured marginal value to the purpose, with the
                 instrument named
 
-Vocabulary is doc 58's (purpose > objective > intent > activity).
-"Intent" is kept for a *selected* objective: a cell has one only when
-it chose its course itself. Forest cells do not (slot allocation
-follows the scheduler's ranking), so their records say
-``selected_by="scheduler"`` instead of claiming intent.
+Current vocabulary is in doc 145. An intention is a selected commitment,
+not any action choice and not necessarily a self-generated goal. Only an
+explicit intention reference supports the legacy textual ``intent`` field.
+``selected_by`` identifies the action selector; it neither establishes a
+commitment nor excludes an adopted one. This readout does not resolve the
+reference, grant authority, or prove endogenous motivational development.
 
 Two rules this module enforces:
 
@@ -91,8 +92,12 @@ def contribution_from_share(share):
 
 
 def record(cell_id, purpose, objective, action, selected_by,
-           contribution, objective_basis=None, status=None):
-    """Build one operational record; refuses incomplete ones."""
+           contribution, objective_basis=None, status=None, *, intention_id=None):
+    """Build a descriptive record, optionally linking an explicit commitment.
+
+    The caller owns the reference's provenance. Absence means no intention
+    is evidenced by this projection, not proof that none exists elsewhere.
+    """
     if not purpose or not objective:
         raise Refused("operational record needs purpose and objective")
     if not action:
@@ -100,20 +105,25 @@ def record(cell_id, purpose, objective, action, selected_by,
                       "activity: a record must name the current action")
     if selected_by not in SELECTORS:
         raise Refused("selected_by must be one of %s" % (SELECTORS,))
+    if intention_id is not None and (not isinstance(intention_id,str)
+            or not intention_id.strip() or len(intention_id)>256):
+        raise Refused("bounded nonempty intention reference required")
     if not contribution or contribution.get("state") not in \
             CONTRIBUTION_STATES:
         raise Refused("contribution state must be one of %s"
                       % (CONTRIBUTION_STATES,))
-    return {
+    result = {
         "cell": cell_id,
         "purpose": purpose,
         "objective": objective,
         "objective_basis": objective_basis or
         "the cell's training loss on the stream it is fed",
-        # Intent = a self-selected objective (doc 58). Only cells that
-        # chose their own course have one.
-        "intent": objective if selected_by == "cell" else None,
+        # Compatibility text; the reference is separate from the goal wording.
+        "intent": objective if intention_id is not None else None,
         "action": {"description": action, "status": status,
                    "selected_by": selected_by},
         "contribution": contribution,
     }
+    if intention_id is not None:
+        result["intention_id"]=intention_id
+    return result

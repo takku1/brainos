@@ -35,6 +35,7 @@ Arm behavior: C/F0 ignore edges; C-E/F-E learn them; F-R uses fixed
 random projections (interface w still learns); F-P has no edges but
 wider nets as the capacity control.
 """
+from copy import deepcopy
 import math
 import re
 import time
@@ -617,6 +618,8 @@ class Forest:
         reported with zero delta: the work ran and stays charged, but
         nothing usable was learned from it.
         """
+        if self.store.db.in_transaction:
+            raise Refused('serial training requires durable admission outside a caller transaction')
         xs = [x for x, _ in train]
         contrib = self._contrib(net, xs)
         resid = [(x, t - c) for (x, t), c in zip(train, contrib)]
@@ -628,32 +631,35 @@ class Forest:
         except Refused:
             self._journal("slot-skipped-budget", net=net.id)
             return 0.0, False, False
+        candidate = None
         try:
             with spending(self.budgets, hold, cost,
                            lambda: self._journal(
                                "spent", what="cell-train",
                                flops=int(cost["flops"])),
                            fail_cost=cost):
-                net.train(resid, self.epochs, self.lr)
+                candidate = deepcopy(net)
+                candidate.train(resid, self.epochs, self.lr)
         except Refused:
-            net.restore(snap)
             self._journal("slot-skipped-budget", net=net.id,
                           reason="charge-refused")
             return 0.0, False, False
         except BaseException:
             # Failed computation keeps its expenditure (fail_cost
             # charged by spending) but never keeps its weights.
-            net.restore(snap)
             self._journal("slot-failed", net=net.id,
                           flops=int(cost["flops"]))
             raise
-        after = self._eval_consult(net, probe)
+        finally:
+            if candidate is not None:
+                net.experience = max(net.experience, candidate.experience)
+                net.flops = max(net.flops, candidate.flops)
+        after = self._eval_consult(candidate, probe)
         if (not isinstance(before, float) or not isinstance(after, float)
                 or not math.isfinite(before) or not math.isfinite(after)):
             # Non-finite probe evidence (diverged weights or targets):
             # roll the candidate back. Nothing usable was learned, so
             # allocation state stays untouched; the work stays charged.
-            net.restore(snap)
             self._journal("slot-divergent", net=net.id,
                           reason="non-finite-held-probe-loss",
                           flops=int(cost["flops"]))
@@ -661,14 +667,23 @@ class Forest:
         improved = after < before
         young = net.experience < 3 * len(train) * self.epochs
         if improved or (young and self.arm in ("F0", "F-E")):
-            tok = self._permit(net.id, "promote")
-            self.authority.check(tok, self.principal, "lifecycle", net.id,
-                                 "promote")
-            self._journal("promoted", net=net.id, before=before,
-                          after=after, reason="improved" if improved
-                          else "canopy-young")
+            try:
+                with self.store.transaction():
+                    tok = self._permit(net.id, "promote")
+                    self.authority.check(tok, self.principal, "lifecycle", net.id,
+                                         "promote")
+                    net.restore(candidate.snapshot())
+                    self._journal("promoted", net=net.id, before=before,
+                                  after=after, reason="improved" if improved
+                                  else "canopy-young")
+            except Refused:
+                net.restore(snap)
+                self._journal('slot-promotion-refused', net=net.id)
+                return 0.0, False, True
+            except BaseException:
+                net.restore(snap)
+                raise
             return before - after, True, True
-        net.restore(snap)
         self._journal("held", net=net.id, before=before, after=after,
                       reason="no-improvement")
         return before - after, False, True
@@ -736,14 +751,9 @@ class Forest:
     def _train_sequential(self, picked, train, probe, regime):
         for nid in picked:
             net = self.by_id[nid]
-            # One slot = one commit. The slot's hold-refusal paths
-            # move no funds and commit no training state, so only
-            # diagnostic journal rows fold into the slot boundary.
-            # Success paths commit identical content. Teach/growth
-            # units are deliberately NOT batched: their two-budget
-            # failure semantics must not change.
-            with self.store.transaction():
-                delta, _, ran = self._train_slot(net, train, probe)
+            # Admission/started evidence must commit before computation;
+            # no enclosing transaction may refund a failed attempt.
+            delta, _, ran = self._train_slot(net, train, probe)
             if not ran:
                 continue  # refused work touches no allocation state
             self._record_training(nid, delta, train, probe, regime)

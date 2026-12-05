@@ -7,6 +7,8 @@ nothing here feeds a decision (doc 110: polling cannot change decisions).
 """
 import json
 import queue
+from copy import deepcopy
+import weakref
 
 
 class Viewers:
@@ -14,8 +16,26 @@ class Viewers:
         self.e = engine
         self.subs = []        # SSE queues of connected viewers
         self._last = None     # (cycle record, operator view) built for it
+        self._committed = None
+        self._owner = None
+        self._budget = None
+
+    def remember(self, core):
+        """Retain one disposable read model, never another execution owner."""
+        self._committed = deepcopy(core)
+        self._owner = weakref.ref(self.e.forest)
+        self._budget = self.e.runtime.budget_id
+        self.invalidate()
+
+    def committed(self):
+        if (self._owner is None or self._owner() is not self.e.forest
+                or self._budget != self.e.runtime.budget_id):
+            return None
+        return deepcopy(self._committed)
 
     def subscribe(self, q):
+        if q.maxsize == 0:
+            q.maxsize = 2
         self.subs.append(q)
 
     def unsubscribe(self, q):
@@ -43,10 +63,17 @@ class Viewers:
             self.broadcast({"type": "snapshot", "snapshot": self.view(core)})
 
     def broadcast(self, msg):
-        """Send one message to every viewer; a full queue drops it."""
+        """A slow viewer loses old snapshots, not its view of current state."""
         raw = json.dumps(msg)
         for q in list(self.subs):
             try:
                 q.put_nowait(raw)
             except queue.Full:
-                pass
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    q.put_nowait(raw)
+                except queue.Full:
+                    pass

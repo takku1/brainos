@@ -1,8 +1,10 @@
 "use strict";
 // View questions, legends, canvas sizing, node layout.
 const VIEWQ={
+  overview:"Current purpose, committed work, evidence and resource scope. Missing provenance stays visible.",
+  work:"Explicit intention records and activity attempts, separated from proposals and recent outcomes.",
   health:"HEALTH · Is the organism functioning sustainably? Separates external diagnostics from BrainOS self-recognition & regulatory action.",
-  intent:"INTENT · What is it trying to accomplish, and why? Purpose hierarchy, competing action proposals, recruitment, and outcomes.",
+  intent:"Goal candidates and legacy allocation diagnostics. These projections are not proof of adopted commitments or endogenous motivation.",
   development:"DEVELOPMENT · How does it decide its own structure? Measured pressures per window, budget-matched trials, kept changes, and who now owns each campaign.",
   forest:"FOREST · How is its intelligence organizing itself? Population lifecycle, lineage structure, specialization, and developmental trials.",
   circuit:"CIRCUIT · How does information flow and become useful? Directed flow, Medium signals, and measured edge economics.",
@@ -10,7 +12,7 @@ const VIEWQ={
   discovery:"DISCOVERY · What distinctions has it learned to make without labels? Concepts per source, how they were formed, and an operator-side check against hidden truth.",
   science:"SCIENCE · Are its developmental mechanisms actually effective? Experimental hypothesis registry separated from live probe instruments.",
   telemetry:"TELEMETRY · Is the underlying computational machinery functioning correctly? Runtime, governance, storage, diagnostics, coverage.",
-  cyber:"CYBER SOC · Is the organism accomplishing its purpose in the external world? Simulated estate state, detections, tasks, emergent skills."
+  cyber:"Simulation diagnostics: estate, scenario labels and predefined actions. This is not evidence of real incident detection or discovered domain breadth."
 };
 const LEGENDS={
   forest:`FOREST · node colour = learned input focus (<i style="background:var(--teal)"></i>g1 <i style="background:var(--blue)"></i>g2 <i style="background:var(--lav)"></i>balanced <i style="background:var(--amber)"></i>unfocused) · arrows = lineage (parent/need → child) · dashed ring = dormant/suspended · faded = retired`,

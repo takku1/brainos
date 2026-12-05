@@ -1,5 +1,10 @@
 # Hierarchical Motivational Development (working hypothesis)
 
+For current distinctions between purpose, drives, goals, intentions and actions,
+use [145](145-purpose-drives-goals-and-intentions.md). This earlier hypothesis
+and its evidence limits remain historical; it does not establish a complete
+endogenous motivational mechanism.
+
 ## Status
 
 Conceptual direction, not validated architecture. Records the

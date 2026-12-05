@@ -77,7 +77,7 @@ class GovernedExecutionTest(unittest.TestCase):
     def test_engine_executes_tasks_journaled_and_balanced(self):
         O = tmpwork()
         e = O.Engine(nets=1, capacity=8000000, env_name="cyber",
-                     edge_mode="dynamic")
+                     edge_mode="dynamic", cyber_mode="fixture")  # ADR 0024 task control
         try:
             for _ in range(8):
                 snap = e.step_one()

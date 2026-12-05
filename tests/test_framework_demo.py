@@ -18,7 +18,8 @@ class FrameworkDemoTest(unittest.TestCase):
         root = Path(self.tmp.name)
         self.paths = patch.multiple(O, WORK=root, DB_PATH=root/'live.db', CKPT_DIR=root/'ck')
         self.paths.start()
-        self.e = O.Engine(nets=2, env_name='cyber', capacity=2_000_000)
+        # ADR 0024: these tests exercise the explicit scenario-task control.
+        self.e = O.Engine(nets=2, env_name='cyber', cyber_mode='fixture', capacity=2_000_000)
         self.e.auto_regulate = False
         self.e.organ_reg.auto_regulate = False
 

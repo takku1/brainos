@@ -174,6 +174,10 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [141-organizational-knowledge-integration.md](141-organizational-knowledge-integration.md) | Gate 3 preparation: consultation, coalition, recall and signals in Directory/DevelopmentalMemory (opt-in, not qualified) |
 | [142-concurrent-staged-activities.md](142-concurrent-staged-activities.md) | Opt-in concurrent staged execution, cell capacity and nested semantic recovery |
 | [143-relational-capability-acquisition.md](143-relational-capability-acquisition.md) | Bounded S6 acquisition, independent SQLite qualification, retained recipient skill and local semantic pilot |
+| [145-purpose-drives-goals-and-intentions.md](145-purpose-drives-goals-and-intentions.md) | Canonical motivational vocabulary, BDI relationship and explicit commitment readouts |
+| [146-observatory-overhaul.md](146-observatory-overhaul.md) | Live-data audit, committed-state workbench and scoped resource projections |
+| [147-purpose-directed-development-integration.md](147-purpose-directed-development-integration.md) | Source-derived developmental integration gaps and fixture-assistance isolation |
+| [148-live-agenda-audit-and-bounded-activation.md](148-live-agenda-audit-and-bounded-activation.md) | Running-system evidence, bounded activation criteria and serial learning admission repair |
 
 ## Archive policy
 

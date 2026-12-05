@@ -1,5 +1,10 @@
 # Developmental control and inquiry: consolidated AEOD reference
 
+Motivational vocabulary is clarified in
+[145](145-purpose-drives-goals-and-intentions.md): drives propose reasons to
+consider work, goals specify desired states, and intentions are adopted
+commitments. This clarification adds no controller or new mathematical claim.
+
 Status: proposed mathematical/research reference, 2026-12-02. Consolidates
 AEOD revision 3, the inquiry-driver draft (118) and interdisciplinary draft
 (119). This clarification is not a validated architecture or complete solver.

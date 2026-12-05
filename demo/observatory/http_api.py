@@ -128,7 +128,7 @@ class ObservatoryHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
         self.end_headers()
-        sub = queue.Queue()
+        sub = queue.Queue(maxsize=2)
         e.viewers.subscribe(sub)
         try:
             with e.lock:
@@ -192,17 +192,21 @@ class ObservatoryHandler(BaseHTTPRequestHandler):
             block = e.framework.block()
         self._json(block)
 
+    def _overview(self, q):
+        with self.engine.lock:
+            block = self.engine.readouts.overview()
+        self._json(block)
+
     def _goal0(self, q):
         mon = self.engine.monitor
         if q.get("run", ["0"])[0] == "1":
-            mon.start_goal0_probe()
+            self._json({'error':'GET cannot launch work; use POST /api/control with op goal0_run'},400)
+            return
         if mon.goal0_cache is None:
-            if mon.goal0_status != "running":
-                mon.start_goal0_probe()
             self._send(202, json.dumps(
                 {"status": mon.goal0_status,
-                 "note": "probe running in background (~1 min); "
-                         "poll /api/goal0"}))
+                 "note": "No result cached. Start explicitly with the operator goal0_run command; "
+                         "GET only observes status."}))
         else:
             probe = dict(mon.goal0_cache)
             probe["status"] = mon.goal0_status
@@ -225,6 +229,7 @@ class ObservatoryHandler(BaseHTTPRequestHandler):
         "/api/diagnostics": _diagnostics,
         "/api/coverage": _coverage,
         "/api/framework": _framework,
+        "/api/overview": _overview,
         "/api/goal0": _goal0,
         "/api/checkpoints": _checkpoints,
     }
@@ -232,9 +237,15 @@ class ObservatoryHandler(BaseHTTPRequestHandler):
     # ---------------- POST ----------------
     def do_POST(self):
         url = urlparse(self.path)
+        if not self._command_origin_allowed():
+            self._json({'error':'operator commands require a same-origin loopback request'},403)
+            return
         try:
             if url.path == "/api/control":
                 length = int(self.headers.get("Content-Length", 0))
+                if not 0 <= length <= 65536:
+                    self._json({'error':'operator command exceeds body limit'},413)
+                    return
                 args = json.loads(self.rfile.read(length) or b"{}")
                 snap = self.engine.control(args.get("op", ""), args)
                 self._json({"ok": True, "cycle": snap["cycle"],
@@ -243,3 +254,22 @@ class ObservatoryHandler(BaseHTTPRequestHandler):
                 self._json({"error": "not found"}, 404)
         except Exception as exc:  # noqa: BLE001 — demo surface, report it
             self._json({"error": str(exc)}, 400)
+
+    def _command_origin_allowed(self):
+        """Browser-origin fencing; local non-browser operator clients remain supported."""
+        origin = self.headers.get('Origin')
+        if origin is None:
+            return True
+        try:
+            source = urlparse(origin)
+            target = urlparse('http://' + self.headers.get('Host',''))
+            loopback = {'localhost','127.0.0.1','::1'}
+            port = self.server.server_address[1]
+            return (source.scheme == 'http' and not source.path and not source.query
+                    and not source.fragment and source.username is None and source.password is None
+                    and target.username is None and target.password is None
+                    and source.hostname in loopback and target.hostname in loopback
+                    and source.hostname == target.hostname
+                    and source.port == target.port == port)
+        except ValueError:
+            return False

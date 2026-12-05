@@ -75,9 +75,29 @@ class RecordTest(unittest.TestCase):
         with self.assertRaises(Refused):
             self._ok(selected_by="vibes")
 
-    def test_intent_only_when_cell_selects(self):
-        self.assertIsNone(self._ok()["intent"])
-        self.assertEqual(self._ok(selected_by="cell")["intent"], "o")
+    def test_action_choice_does_not_prove_a_selected_commitment(self):
+        for selector in op.SELECTORS:
+            with self.subTest(selector=selector):
+                self.assertIsNone(self._ok(selected_by=selector)["intent"])
+
+    def test_explicit_intention_is_independent_of_action_selector(self):
+        for selector in op.SELECTORS:
+            with self.subTest(selector=selector):
+                record=self._ok(selected_by=selector,intention_id="investigate-permissions")
+                self.assertEqual(record["intention_id"],"investigate-permissions")
+                self.assertEqual(record["intent"],"o")
+                self.assertEqual(record["action"]["selected_by"],selector)
+
+    def test_invalid_commitment_reference_is_refused(self):
+        for reference in ("", "   ", True, 42, {}, "x"*257):
+            with self.subTest(reference=reference), self.assertRaises(Refused):
+                self._ok(intention_id=reference)
+
+    def test_legacy_readout_does_not_gain_an_invented_reference(self):
+        record=self._ok()
+        self.assertNotIn("intention_id",record)
+        self.assertEqual(set(record),{"cell","purpose","objective","objective_basis",
+                                     "intent","action","contribution"})
 
 
 class DemoWordingTest(unittest.TestCase):

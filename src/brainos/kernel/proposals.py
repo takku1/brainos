@@ -40,7 +40,10 @@ class Lifecycle:
 
 
 class Proposal(dict):
-    """Versioned executable intent: objective + candidate + resources.
+    """An operation candidate: objective + candidate + requested resources.
+
+    A proposal is not an adopted intention. Constructing or validating this
+    envelope does not select a commitment, authorize work, or execute it.
 
     Fields: id, objective, candidate, effects, resources, deadline,
     preconditions, rollback, idempotency_key. Stored as a dict so it

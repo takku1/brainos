@@ -106,6 +106,7 @@
 "observatory.monitor" = "environment"
 "observatory.persistence" = "environment"     # old checkpoint format stays as an import path (R7)
 "observatory.readouts" = "environment"
+"observatory.workbench" = "environment" # Read-only owner projection; ADR 0023.
 "observatory.recovery" = "environment"
 "observatory.responsibility" = "environment"
 "observatory.runtime_bridge" = "environment"  # companion-cell adapter; retire under R3

@@ -25,7 +25,10 @@ Handlers are trusted staged computations, not external-effect executors.
 
 ## Transition contract
 
-An intention supplies authorized purpose and a resolution criterion. An
+An intention references purpose and specifies a resolution criterion; its
+record does not itself grant authority. Current vocabulary and the distinction
+between pressures, goals and commitments are in
+[145](145-purpose-drives-goals-and-intentions.md). An
 activity is one attempt with created/ready/running/waiting/suspended/terminal
 state; its intention can outlive cancellation. A binding references an
 existing scheduled cell and owns independent working state. A job has a

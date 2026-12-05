@@ -1,23 +1,29 @@
 <!doctype html>
-<html><head><meta charset="utf-8">
-<title>BrainOS Observatory — Emergent Cognitive Inspection</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inspect BrainOS purpose, committed work, evidence, organization and governed expenditure.">
+<title>BrainOS — Observatory</title>
 <link rel="stylesheet" href="/static/observatory.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
+<a class="skip-link" href="#stage">Skip to current view</a>
 <header>
-  <h1>BRAINOS <span id="hdrEnv">/ …</span></h1>
-  <div class="dot" id="rundot"></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true">B/</span><div><h1>BrainOS</h1><p>Observatory <span id="hdrEnv">/ connecting</span></p></div></div>
+  <div class="dot" id="rundot" aria-hidden="true"></div>
   <div class="stat"><b id="runstate">…</b><small>Status</small></div>
   <div class="stat"><b id="mCycle">–</b><small>Cycle · Elapsed</small></div>
-  <div class="stat"><b id="mPop">–</b><small>Act / Dorm / Dev / Ret</small></div>
-  <div class="stat"><b id="mSeason">–</b><small>Environment</small></div>
-  <div class="stat"><b id="mRes">–</b><small>Reserves / Cap</small></div>
-  <div class="stat"><b id="mInc">–</b><small>Income · Burn/cyc</small></div>
-  <div class="stat"><b id="mAct">–</b><small>Intent · Actions</small></div>
-  <div class="stat"><b id="mOut">–</b><small>Outcome</small></div>
-  <div class="stat warnpill" id="mWarn" title="Jump to HEALTH"><b>0</b><small>Reg Warnings</small></div>
+  <div class="stat"><b id="mPop">–</b><small>Scheduled population</small></div>
+  <div class="stat"><b id="mSeason">–</b><small>Observed context</small></div>
+  <div class="stat"><b id="mRes">–</b><small>Training reserve / cap</small></div>
+  <div class="stat"><b id="mInc">–</b><small>Configured income</small></div>
+  <div class="stat"><b id="mAct">–</b><small>Intention records / jobs</small></div>
+  <div class="stat"><b id="mOut">–</b><small>Measured outcome</small></div>
+  <button class="stat warnpill" id="mWarn" title="Inspect findings"><b>0</b><small>Findings</small></button>
+  <div class="primary-controls"><button id="bPause">Pause</button><button id="bStep">Step once</button></div>
 </header>
+<div id="connection" role="status" aria-live="polite"><span id="connectionText">Connecting to the run…</span><span id="frameTime">No frame received</span></div>
+<div id="commandStatus" role="status" aria-live="polite" hidden></div>
 <div id="histbar">
   <button id="bLive" class="on">LIVE</button>
   <label>Inspect cycle: <input id="hScrub" type="range" min="0" max="0" value="0" style="width:200px;vertical-align:middle"> <b id="hCycLbl">live</b></label>
@@ -26,29 +32,33 @@
 <div id="freeze" style="display:none;background:#3a2a10;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px"></div>
 <div id="fault" style="display:none;background:#3a1010;border:1px solid var(--red);color:#ff9c9c;border-radius:6px;padding:6px 12px;margin:6px 0;font-size:12px"></div>
 <nav id="views">
-  <span class="vgroup"><small>PURPOSE</small>
-    <button data-v="cyber">CYBER SOC</button>
-    <button data-v="intent">INTENT</button></span>
-  <span class="vgroup"><small>ORGANIZATION</small>
-    <button data-v="development">DEVELOPMENT</button>
-    <button data-v="forest">FOREST</button>
-    <button data-v="circuit">CIRCUIT</button>
-    <button data-v="cell">CELL</button></span>
-  <span class="vgroup"><small>EVIDENCE</small>
-    <button data-v="discovery">DISCOVERY</button>
-    <button data-v="science">SCIENCE</button>
-    <button data-v="health" class="on">HEALTH</button>
-    <button data-v="telemetry">TELEMETRY</button></span>
+  <span class="vgroup"><small>Run</small>
+    <button data-v="overview" class="on">Overview</button>
+    <button data-v="work">Intentions &amp; work</button>
+    <button data-v="intent">Goal candidates</button></span>
+  <span class="vgroup"><small>Organization</small>
+    <button data-v="development">Development</button>
+    <button data-v="forest">Population</button>
+    <button data-v="circuit">Communication</button>
+    <button data-v="cell">Cell detail</button></span>
+  <span class="vgroup"><small>Evidence</small>
+    <button data-v="discovery">Concepts</button>
+    <button data-v="science">Qualification</button>
+    <button data-v="health">Health</button>
+    <button data-v="telemetry">Runtime</button>
+    <button data-v="cyber">Simulation</button></span>
 </nav>
 <div id="viewq"></div>
 <main>
-  <div id="stage">
+  <div id="stage" tabindex="-1">
     <div id="canvaswrap">
       <div id="subbar"></div>
       <canvas id="graph"></canvas>
       <div id="legend"></div>
     </div>
-    <div id="healthpanel" class="tabpane" style="display:block"></div>
+    <section id="overviewpanel" class="tabpane" style="display:block" aria-label="System overview"><p class="empty-state">Waiting for the first committed-state frame.</p></section>
+    <section id="workpanel" class="tabpane" aria-label="Intentions and work"></section>
+    <div id="healthpanel" class="tabpane"></div>
     <div id="intentpanel" class="tabpane"></div>
     <div id="developmentpanel" class="tabpane"></div>
     <div id="forestpanel" class="tabpane"></div>
@@ -59,14 +69,14 @@
     <div id="telemetrypanel" class="tabpane"></div>
     <div id="cyberpanel" class="tabpane"></div>
   </div>
-  <aside id="inspector"><h2>INSPECTOR</h2><div id="insp"><p class="note">Select a cell, relationship, or proposal to inspect.</p></div></aside>
+  <aside id="inspector"><h2>Inspector</h2><div id="insp"><p class="note">Select a cell, relationship, or proposal to inspect its evidence.</p></div></aside>
 </main>
+<details id="operatorTools"><summary>Operator controls <span>Explicit changes to this run</span></summary>
 <div id="env">
-  <button id="bPause">Pause</button><button id="bStep">Step</button>
   <label>speed <input id="bSpeed" type="range" min="0.5" max="10" step="0.5" value="1" style="width:85px"> <span id="speedv">1×</span></label>
-  <label>season <select id="bRegime"><option value="">auto</option></select></label>
+  <label>context <select id="bRegime"><option value="">auto</option></select></label>
   <button id="bTop">+1M flops</button>
-  <label>new pop: <select id="bEnv"></select><select id="bEdge"><option value="learned">learned</option><option value="dynamic">dynamic</option><option value="fixed">fixed</option><option value="none">none</option></select><label>grow <input id="bGrow" type="checkbox"></label></label>
+  <label>simulation profile <select id="bEnv"><option>Loading…</option></select></label><label>edges <select id="bEdge"><option value="learned">learned</option><option value="dynamic">dynamic</option><option value="fixed">fixed</option><option value="none">none</option></select></label><label>grow <input id="bGrow" type="checkbox"></label>
   <label>sun <input id="bSun" type="checkbox" checked></label>
   <label>income <input id="bIncome" type="number" min="0" step="50000" value="350000" style="width:85px"></label>
   <label>cap <input id="bCap" type="number" min="0" step="500000" value="8000000" style="width:95px"></label>
@@ -74,6 +84,7 @@
   <button id="bReplay">Replay</button>
   <button id="bFresh" class="warn">Fresh pop</button>
 </div>
+</details>
 <div id="res" style="background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 12px;margin:8px 0;font-size:12px">
   <b style="color:var(--hi);letter-spacing:1px;font-size:11px">RESOURCE FLOW</b>
   <span id="rFlow" style="margin-left:8px"></span>
@@ -81,11 +92,13 @@
 <div id="bottom">
   <div id="tlwrap"><canvas id="timeline"></canvas>
   <div class="note">Synchronized lanes (one scale each, ranges labeled): competence · organization (edges + promoted) · flow (msgs + trained) · availability when intent active.</div></div>
-  <div id="feedwrap"><h2>DEVELOPMENTAL EVENT STREAM</h2><label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="bDec" checked> decisions only (hide per-cycle consultation chatter)</label><ul id="feed"></ul></div>
+  <div id="feedwrap"><h2>Committed event stream</h2><label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="bDec" checked> decisions only</label><ul id="feed"></ul></div>
 </div>
+<footer class="page-footer"><span>BrainOS / Observable work, attributable evidence</span><a href="/api/snapshot" target="_blank" rel="noopener">Inspect raw state ↗</a></footer>
 <script src="/static/js/core.js"></script>
 <script src="/static/js/shell.js"></script>
 <script src="/static/js/data.js"></script>
+<script src="/static/js/workbench.js"></script>
 <script src="/static/js/views.js"></script>
 <script src="/static/js/canvas.js"></script>
 <script src="/static/js/panels.js"></script>

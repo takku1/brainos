@@ -93,7 +93,8 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
     def __init__(self, nets=7, hidden=6, capacity=8_000_000,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
                  growth=False, env_name="seasons", divide=False,
-                 development="measured", cyber_mode=None, training_workers=None):
+                 development="measured", cyber_mode=None, training_workers=None,
+                 work_dir=None):
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if development not in DEVELOPMENT_MODES:
@@ -103,7 +104,12 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # Paths are read once from the module config at construction
         # (tests point WORK/DB_PATH/CKPT_DIR at a temp dir first);
         # mixins use these attributes, never the globals.
-        self.work, self.db_path, self.ckpt_dir = WORK, DB_PATH, CKPT_DIR
+        if work_dir is None:
+            self.work, self.db_path, self.ckpt_dir = WORK, DB_PATH, CKPT_DIR
+        else:
+            self.work = Path(work_dir).expanduser().resolve()
+            self.db_path = self.work / 'live.db'
+            self.ckpt_dir = self.work / 'checkpoints'
         self.work.mkdir(parents=True, exist_ok=True)
         self.ckpt_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
@@ -283,7 +289,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         # Demo task layer (cyber only): learn to DO tasks against a
         # simulated estate. Real connectors refuse until configured.
         self.task_learner = TSK.TaskLearner() if (
-            env_name == "cyber") else None
+            env_name == "cyber" and self.cyber_mode == "fixture") else None
         self.task_connector = TSK.SimulatedConnector()
         self.division = self.creation = self.devops = self.develop = None
         if grows and getattr(self, "development", "measured") == "legacy":
@@ -468,7 +474,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                        if self.division else set())
             self.pop_cap.review(core.get("cycle") or 0,
                                 self.monitor.cap_health(core, created))
-        self.viewers.invalidate()
+        self.viewers.remember(core)
         return core
 
     def control(self, op, args):
@@ -480,7 +486,18 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
         """Operator view between cycles (polls, controls, a new viewer).
         No cycle is stepped, so per-cell statuses are carried from the
         last committed cycle."""
-        snap = self.readouts.snapshot(self._regime(self.forest), [], {})
+        core = self.viewers.committed()
+        if core is None:
+            snap = self.readouts.snapshot(self._regime(self.forest), [], {})
+        else:
+            # Refresh owner/configuration state after operator commands while
+            # retaining the measured deltas of the most recent cycle.
+            current = self.readouts.cycle_core(
+                self._regime(self.forest), core['trained'],
+                {edge['id']: edge['delta'] for edge in core['edges']},
+                core['resources']['burn'])
+            current['frame'] = core['frame']
+            snap = self.readouts.present(current)
         snap["history"] = list(self.history)
         if competence_history:
             snap["competence_history"] = list(
@@ -560,6 +577,8 @@ def main():
     global ENGINE
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8077)
+    ap.add_argument("--work-dir", type=Path, default=None,
+                    help="isolated state directory; existing state resumes, no data is deleted")
     ap.add_argument("--nets", type=int, default=1,
                     help="founder sensors; cyber populations self-divide "
                          "on measured evidence up to the division cap")
@@ -582,7 +601,7 @@ def main():
                         edge_mode=args.edge_mode, growth=args.growth,
                         divide=not args.no_divide,
                         development=args.development, cyber_mode=args.cyber_mode,
-                        training_workers=args.training_workers)
+                        training_workers=args.training_workers, work_dir=args.work_dir)
     except Refused as exc:
         if "already has an owner" not in str(exc):
             raise
@@ -592,9 +611,10 @@ def main():
               "  open:  http://localhost:%d\n"
               "  stop:  Get-NetTCPConnection -LocalPort %d -State Listen | "
               "%% { Stop-Process -Id $_.OwningProcess }  (autosaved every 25 cycles; Ctrl-C in its own window saves exactly)"
-              % (DB_PATH, args.port, args.port))
-        raise SystemExit(2)
-    latest = CKPT_DIR / "latest.json"
+              % ((args.work_dir.resolve() / 'live.db') if args.work_dir else DB_PATH,
+                 args.port, args.port))
+        raise SystemExit(2) from exc
+    latest = ENGINE.ckpt_dir / "latest.json"
     if ENGINE.recovery.cut() is not None:
         # The in-store cut is authoritative (doc 124): it recovers from an
         # interruption at any point, not only from a clean shutdown.
@@ -618,7 +638,7 @@ def main():
     worker = threading.Thread(target=run_loop, args=(ENGINE, stop), daemon=True)
     worker.start()
     print("observatory: http://localhost:%d  (Ctrl-C to stop; "
-          "state persists in demo/.observatory/)" % args.port)
+          "state persists in %s)" % (args.port, ENGINE.work))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

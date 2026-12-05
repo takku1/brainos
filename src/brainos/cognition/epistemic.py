@@ -333,9 +333,12 @@ class ResearchService:
 
     def value(self, domain, gains):
         """V(q) = c_d * aggregate(E[dU_i]) - C_research - C_maint.
-        `gains` is one expected gain or a list (one per consumer)."""
+        `gains` is one expected gain or a list (one per consumer).
+        None preserves unknown value; no numeric estimate is fabricated."""
         if not isinstance(gains, (list, tuple)):
             gains = [gains]
+        if any(gain is None for gain in gains):
+            return None
         c = self.calibration.get(domain, 1.0)
         cost = self.est_cost.get(domain, self.cost_prior)
         maint = self.kb.maintenance_per_cycle * self.maintenance_horizon
@@ -347,9 +350,17 @@ class ResearchService:
         """Ask a question. Returns a ticket: answered (payload from
         the substrate, governed retrieval), queued, coalesced (joined
         an identical pending question), or declined (not currently
-        worth its opportunity cost)."""
+        worth its opportunity cost). Unknown expected gain is admitted only
+        in an explicitly ungated exploratory profile (ADR 0025)."""
         if direction not in DIRECTIONS:
             raise Refused("unknown research direction")
+        if expected_gain is None:
+            if self.voi_gate or direction != 'exploratory':
+                raise Refused('unknown benefit requires explicitly ungated exploratory research')
+        else:
+            expected_gain = float(expected_gain)
+            if not math.isfinite(expected_gain):
+                raise Refused('finite expected gain or explicit unknown required')
         self._cycle_req += 1
         self.subscribers.setdefault(domain, set()).add(requester)
         # Substrates written against the one-argument lookup (e.g.
@@ -366,13 +377,15 @@ class ResearchService:
         self._cycle_miss += 1
         if key in self.queue:
             q = self.queue[key]
+            if expected_gain is None and q['direction'] != 'exploratory':
+                raise Refused('unknown benefit cannot join non-exploratory research')
             if requester not in q["waiters"]:
                 q["waiters"].append(requester)
-                q["gains"].append(float(expected_gain))
+                q["gains"].append(expected_gain)
             self.dups += 1
             self._cycle_dup += 1
             return {"status": "coalesced", "key": key}
-        waiters, gains = [requester], [float(expected_gain)]
+        waiters, gains = [requester], [expected_gain]
         if self.voi_gate:
             lat = self.latent.setdefault(key, {"domain": domain,
                                                "since": cycle,
@@ -412,13 +425,18 @@ class ResearchService:
         cap = self._effective_capacity()
         memo = {}
         for q in self.queue.values():
+            if any(gain is None for gain in q['gains']) and (
+                    self.voi_gate or q['direction'] != 'exploratory'):
+                raise Refused('unknown research no longer has an exploratory admission profile')
             key = (q["domain"], tuple(q["gains"]))
             if key not in memo:
                 memo[key] = self.value(q["domain"], q["gains"])
-        order = sorted(self.queue.values(), key=lambda q: (
-            _PRIORITY[q["direction"]],
-            -memo[(q["domain"], tuple(q["gains"]))],
-            q["asked"], q["key"]))
+        def priority(q):
+            value = memo[(q['domain'], tuple(q['gains']))]
+            # Unknown is a separate bucket, never a numeric benefit estimate.
+            return (_PRIORITY[q['direction']], value is None,
+                    -value if value is not None else 0, q['asked'], q['key'])
+        order = sorted(self.queue.values(), key=priority)
         delivered, notes, served = [], [], 0
         for q in order:
             if served >= cap:
@@ -486,7 +504,7 @@ class ResearchService:
         """Consumer reports what the knowledge actually delivered.
         Calibrates future valuation of this domain's questions."""
         self.kb.record_use(key, realized_gain)
-        if expected_gain > 0:
+        if expected_gain is not None and expected_gain > 0:
             ratio = max(0.0, float(realized_gain)) / float(expected_gain)
             prev = self.calibration.get(domain, 1.0)
             self.calibration[domain] = ((1 - self.ewma) * prev

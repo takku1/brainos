@@ -15,6 +15,20 @@ record; [40](current/40-module-map.md) describes modules. The HTML specs in
 
 Baseline: `main` at `122fbb9` (2026-12-03).
 
+## Motivational vocabulary
+
+Purpose is externally authorized direction; a drive is contextual pressure or
+opportunity; a goal is a desired state; an intention is an adopted commitment
+to pursue a goal. Activities are attempts, actions are operations, and competence
+is demonstrated ability. A developmental objective concerns improving the
+system itself. Action selection alone does not establish an intention, and
+endogenous goal formation never grants authority to revise purpose.
+
+[145](current/145-purpose-drives-goals-and-intentions.md) defines these terms,
+their mapping to code and their BDI/planning foundations. Endogenous Motivational
+Dynamics names the proposed generation, arbitration and revision process; it is
+not a new controller or a claim of completed implementation.
+
 ## Settled decisions
 
 Changing any of these needs new evidence and an ADR.

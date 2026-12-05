@@ -5,9 +5,9 @@ DevelopmentalAgent (src cognition.acquisition + cognition.concepts)
 acts on a label-free Estate through the metered primitive port
 (src capabilities.primitives): every query and intervention is
 permitted, held, charged and journaled by kernel governance on a
-dedicated "units" budget in the engine's own store. Supplied tasks
-(every TASK_EVERY-th step) carry an operator-taught rule; all other
-steps are the agent's own inquiries.
+dedicated "units" budget in the engine's own store. Explicit fixture mode
+supplies a taught task every TASK_EVERY-th step. Procedural mode uses only
+the existing inquiry policy; neither path establishes open semantic discovery.
 
 Operator-side truth (hidden drivers) is captured by the gates
 Evaluator for the readout only: it scores the agent's concepts
@@ -71,7 +71,7 @@ class DiscoveryMixin:
         agent, world, ev, port = d["agent"], d["world"], d["eval"], d["port"]
         for _ in range(STEPS_PER_CYCLE):
             try:
-                if agent.steps % TASK_EVERY == 0:
+                if self.cyber_mode == "fixture" and agent.steps % TASK_EVERY == 0:
                     out = agent.perform_task(port, ev.task(world.tick))
                 else:
                     out = agent.inquire(port)
@@ -123,6 +123,9 @@ class DiscoveryMixin:
             audit, units = {}, {}
         return {
             "steps": agent.steps, "routes": dict(agent.routes),
+            "assistance": {"teaching_enabled": self.cyber_mode == "fixture",
+                           "retained_taught_steps": agent.routes.get('task', 0),
+                           "scope": "synthetic primitive inquiry; not autonomous semantic agenda formation"},
             "tick": world.tick, "sources": list(world.sources),
             "concepts": by_source,
             "changes": agent.changes[-12:],

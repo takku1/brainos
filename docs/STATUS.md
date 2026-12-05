@@ -27,6 +27,18 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Working-tree integration note (2026-12-04, not a merged/qualification claim):
+[147](current/147-purpose-directed-development-integration.md) maps the
+purpose-directed developmental objective to actual source owners and gaps.
+ADR 0024 isolates fixed response tasks and periodic evaluator teaching to
+explicit fixture mode. Procedural numerical contexts are still supplied;
+autonomous agenda formation and neural acquisition remain open. Focused
+integration checks pass; final combined regression: **1,115 tests OK in
+591.957 seconds** (shared working tree; warnings and scope in doc 147).
+Explicit unknown-benefit research and isolated `--work-dir` state were also
+added without a live reset. [146](current/146-observatory-overhaul.md)
+records readout/UI repairs and the remaining visual-acceptance limitation.
+
 Ordered gates (they follow migration plan [111](current/111-brainos3-migration-plan.md) M4-M7):
 
 1. **Concurrent activity execution.** An opt-in staged path now executes

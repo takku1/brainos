@@ -1,5 +1,10 @@
 # Motivational hierarchies and endogenous goals: extension to doc 31
 
+Current vocabulary and implementation boundaries are consolidated in
+[145](145-purpose-drives-goals-and-intentions.md). In particular, a drive is
+pressure, a goal is a desired state, and an intention is an adopted commitment;
+none of the names alone establishes autonomous motivation.
+
 ## Status
 
 Extension investigation per the doc-31 brief, preserving doc 31

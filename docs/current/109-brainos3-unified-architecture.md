@@ -30,10 +30,17 @@ is governed by [114](114-brainos3-decision-criteria.md).
 
 ## Common ontology
 
+The motivational vocabulary is clarified in
+[145](145-purpose-drives-goals-and-intentions.md): drives motivate consideration,
+goals describe desired states, and intentions are adopted commitments. These
+meanings do not require separate registries for each term.
+
 | Entity | Identity and lifetime | Owner and current mapping |
 | --- | --- | --- |
-| Purpose | Authorized outcome, constraints, utility definition and horizon; outlives an attempt | Operator-authorized configuration; currently purpose strings and intent configuration, not a complete shared registry |
-| Intention | Selected objective with a resolution criterion, purpose reference and selection provenance | `Activities` intention records; a caller-created intention is not evidence of endogenous objective formation |
+| Purpose | Enduring authorized mission, operationalized through versioned outcomes, constraints, utility definition and horizon; outlives an attempt | Kernel `Purposes` for opt-in versioned authorization; legacy purpose strings remain descriptive |
+| Drive | Contextual pressure or opportunity to consider inquiry, action or development; not a commitment or authority | Existing measurements/proposal inputs; no complete motivational mechanism or additional registry implied |
+| Goal | Desired external or internal state with an evaluable outcome criterion; developmental objectives concern improving abilities or organization | Existing objective/candidate descriptions; a candidate is not yet an adopted commitment |
+| Intention | Selected, adopted commitment to pursue a goal, with resolution/reconsideration conditions and purpose/selection provenance where available | `Activities` intention records; an adopted external goal may qualify, while caller creation alone does not prove endogenous formation |
 | Activity | One resumable attempt; created through terminal, possibly with multiple bindings | `Activities`; ending it does not retire its cells |
 | Cell | Stable computational participant identity, availability generation and competence references | Existing Scheduler attachments and Forest population through explicit adapters; neither owns the other's parameter representation today |
 | Binding | Participation of a cell in one activity, with isolated working state and expected competence version | `Activities` binding records; many bindings may reference one cell |

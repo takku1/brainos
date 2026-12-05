@@ -14,6 +14,7 @@ from ._shared import (_clean, _finite_or_none, _guard_seed,  # noqa: F401
                       _int, _num)
 from .runtime_bridge import runtime_summary
 from .science_registry import hypothesis_registry
+from .workbench import current_pools, project
 
 
 class Readouts:
@@ -221,6 +222,8 @@ class Readouts:
         health_block = _clean(self.health(nets, resources))
         return {
             "cycle": f.cycle, "regime": regime, "running": self.e.running,
+            "frame": {"source": "committed-cycle" if committed else "initial-or-restored",
+                      "cycle": f.cycle, "deltas_available": committed},
             "fault": self.e.fault, "fail_streak": self.e.fail_streak,
             "env": self.e.env_name, "discovery": disc,
             "nets": nets, "edges": edges, "metrics": metrics,
@@ -265,7 +268,7 @@ class Readouts:
             regime, nets, intent_block, health_block, tasks_block))
         metrics, resources = core["metrics"], core["resources"]
         edges = core["edges"]
-        return {"net_status_basis": (
+        out = {"net_status_basis": (
                     "stepped cycle: status from this cycle's training"
                     if trained else
                     "poll snapshot: no cycle was stepped for this "
@@ -362,6 +365,19 @@ class Readouts:
                     if getattr(self.e, "discovery", None) is None else []) + [
                     "research value calibration, full learning-artifact "
                     "versioning, and collective reliability routing remain open"]}
+        out['controls'] = dict(environments=list(ENVIRONMENTS),edge_modes=list(EDGE_MODES),
+                               development_modes=list(DEVELOPMENT_MODES))
+        out['frame'] = dict(core.get('frame') or {})
+        out['frame']['journal_seq'] = self.e.store.db.execute(
+            'SELECT COALESCE(MAX(seq),0) FROM events').fetchone()[0]
+        out['run'] = dict(id=self.e.runtime.budget_id,seed=self.e.seed_start,
+                          profile=self.e.env_name)
+        out['observatory'] = project(out,activities=self.e.framework.activities.snapshot(),
+            pools=current_pools(self.e,resources.get('audit') or {}))
+        return out
+
+    def overview(self):
+        return self.e.operator_snapshot()['observatory']
 
     def health(self, nets, resources=None, window=120):
         """What the run is telling us, from committed measurements only.

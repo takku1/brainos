@@ -131,6 +131,8 @@ class FrameworkServices:
                              self.engine.auth, 'operator', self.engine.budget_id, bindings)
 
     def execute_task(self, task, regime, detection):
+        if self.engine.task_learner is None:
+            raise Refused('scenario task catalogue is available only in fixture mode')
         self.skill_executor.budget_id = self.engine.budget_id
         p = float(self.engine.task_learner.stats[task]['skill'])
         result = self.skill_executor.execute(task, dict(
@@ -168,7 +170,7 @@ class FrameworkServices:
             raise Refused('research queue at capacity')
         self.descriptors[key] = descriptor
         self.research.budget_id = self.engine.budget_id
-        ticket = self.research.request(requester, key, regime, 0.0,
+        ticket = self.research.request(requester, key, regime, None,
                                        self.engine.forest.cycle, direction='exploratory')
         self.recent.append(dict(cycle=self.engine.forest.cycle, key=key,
                                 requester=requester, status=ticket['status']))
