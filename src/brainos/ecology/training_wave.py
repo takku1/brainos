@@ -79,7 +79,8 @@ def train_wave(forest, ids, train, probe):
             item = dict(net=net, hold=hold, cost=cost, before=before,
                         probe_contrib=probe_contrib, future=None)
             pending.append(item)
-            item.update(candidate=deepcopy(net), residuals=residuals)
+            item.update(candidate=deepcopy(net), residuals=residuals,
+                        base=net.competence_version())
 
         for item in pending:
             item['future'] = _submit(f.training_workers, len(pending), _compute,
@@ -109,6 +110,12 @@ def train_wave(forest, ids, train, probe):
                 improved = after < before
                 young = candidate.experience < 3 * len(train) * f.epochs
                 if improved or (young and f.arm in ("F0", "F-E")):
+                    if net.competence_version() != item['base']:
+                        # Publication revalidates the authoritative base.
+                        f._journal("slot-stale-base", net=net.id,
+                                   flops=int(cost['flops']))
+                        results.append((net.id, 0.0, True))
+                        continue
                     tok = f._permit(net.id, "promote")
                     f.authority.check(tok, f.principal, "lifecycle", net.id, "promote")
                     net.restore(candidate.snapshot())

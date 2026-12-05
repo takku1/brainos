@@ -136,6 +136,64 @@ class ForestVersionTest(unittest.TestCase):
         self.assertTrue(ran)
         self.assertEqual(promoted, n.competence_version() != v)
 
+    def test_replacement_with_identical_arguments_is_a_new_lineage(self):
+        f = self.forest
+        old = f.nets[1]
+        stale = old.competence_version()
+        f.remove_net(old.id)
+        twin = TinyNet(old.id, old.n_in, old.n_hidden, 0)
+        twin.restore(old.snapshot())            # same id, args and weights
+        clone = TinyNet(old.id, old.n_in, old.n_hidden, 0)
+        self.assertEqual(clone.lineage, twin.lineage)   # before registration
+        f.add_net(twin)
+        self.assertNotEqual(twin.lineage, clone.lineage)
+        self.assertNotEqual(twin.competence_version(), stale)
+
+    def _journal_kinds(self):
+        import json
+        return [json.loads(b).get("kind") for (b,) in
+                self.store.db.execute("SELECT body FROM events")]
+
+    def test_serial_publication_refuses_a_moved_base(self):
+        f = self.forest
+        live = f.nets[0]
+        train, probe = f.seasons.train_block("stationary", 11)
+        cls, orig = type(live), type(live).train
+
+        def racing(self_, *a, **k):
+            live.w2[0] += 1.0                   # the owner moves meanwhile
+            live.changed()
+            return orig(self_, *a, **k)
+        cls.train = racing
+        try:
+            _, promoted, ran = f._train_slot(live, train, probe)
+        finally:
+            cls.train = orig
+        moved = live.snapshot()["w2"][0]
+        self.assertTrue(ran)
+        self.assertFalse(promoted)
+        self.assertIn("slot-stale-base", self._journal_kinds())
+        self.assertEqual(live.snapshot()["w2"][0], moved)  # change kept
+
+    def test_wave_publication_refuses_a_moved_base(self):
+        from unittest.mock import patch
+        from brainos.ecology import training_wave
+        f = self.forest
+        live = f.nets[0]
+        train, probe = f.seasons.train_block("stationary", 11)
+        compute = training_wave._compute
+
+        def racing(candidate, *a):
+            live.w2[0] += 1.0
+            live.changed()
+            return compute(candidate, *a)
+        with patch.object(training_wave, "_compute", racing):
+            out = list(training_wave.train_wave(f, [live.id], train, probe))
+        moved = live.w2[0]
+        self.assertEqual(out[0][1], 0.0)
+        self.assertIn("slot-stale-base", self._journal_kinds())
+        self.assertEqual(live.w2[0], moved)
+
     def test_structural_mutation_moves_the_version(self):
         org = Organization(lambda i, n, h, s: TinyNet(i, n, h, s),
                            lambda key, tag, k: DATA, 4)

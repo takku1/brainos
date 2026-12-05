@@ -7,6 +7,7 @@ from copy import deepcopy
 import math
 
 from brainos.capabilities.skills import SkillExecutor, SkillRegistry, SkillSpec
+from brainos.cognition.activities import competence_version
 from brainos.cognition.control import CycleGate
 from brainos.cognition.epistemic import KnowledgeBase, ResearchService
 from brainos.cognition.reliability import ReliabilityLedger
@@ -91,7 +92,7 @@ class FrameworkServices:
             except Refused:
                 stored = None
             current = self.engine.runtime.scheduler.cells[worker]
-            if stored is not None and stored['version'] != digest(current.params):
+            if stored is not None and stored['version'] != competence_version(current):
                 self.activities.import_competence(worker, stored['version'])
             self.activities.bind(key, key, worker)
             self.activities.submit(key, key, 'summarize-validation',

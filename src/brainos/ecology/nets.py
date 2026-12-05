@@ -106,6 +106,13 @@ class TinyNet:
         """Record a weight change made outside this class's methods."""
         self.revision += 1
 
+    def incarnate(self, ordinal):
+        """Give a never-registered net a lineage unique to its owner's
+        allocation order, so a replacement built from identical arguments
+        is a different competence, not the retired one resurrected."""
+        self.lineage = hashlib.sha256(
+            ("%s/%d" % (self.lineage, ordinal)).encode()).hexdigest()[:16]
+
     def made_available(self):
         """Record a change of availability (registered or removed)."""
         self.generation += 1

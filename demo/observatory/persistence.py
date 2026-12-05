@@ -151,6 +151,7 @@ class PersistenceMixin:
                           if self.devops else [],
                 "nets": {n.id: n.snapshot() for n in f.nets},
                 "competence": {n.id: n.competence_state() for n in f.nets},
+                "lineages_issued": getattr(f, "lineages_issued", 0),
                 "edges": {e.id: {"snap": e.snapshot(), "state": e.state,
                                  "a": e.a, "b": e.b, "w": e.w,
                                  "version": e.version, "sends": e.sends,
@@ -274,6 +275,8 @@ class PersistenceMixin:
                                   1000 + len(f.nets)))
         if getattr(self, "develop", None) is not None:
             self.develop.note_ids(nets_data)
+        f.lineages_issued = max(getattr(f, "lineages_issued", 0),
+                                _int(data.get("lineages_issued", 0)))
         competence = data.get("competence", {}) or {}
         for n in f.nets:
             if n.id in competence:

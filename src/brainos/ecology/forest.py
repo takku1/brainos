@@ -183,6 +183,12 @@ class Forest:
         sponsor_id to seed the two candidate lineage links."""
         if net.id in self.by_id:
             raise Refused("net already registered: %s" % net.id)
+        if net.generation == 0:
+            # First registration: allocate a lineage. The counter is
+            # monotone and outside rollback registries, so it never
+            # reissues an allocation inside this owner's lifetime.
+            self.lineages_issued = getattr(self, "lineages_issued", 0) + 1
+            net.incarnate(self.lineages_issued)
         net.made_available()
         self.nets.append(net)
         self.by_id[net.id] = net
@@ -626,6 +632,7 @@ class Forest:
         contrib = self._contrib(net, xs)
         resid = [(x, t - c) for (x, t), c in zip(train, contrib)]
         snap = net.snapshot()
+        base = net.competence_version()
         before = self._eval_consult(net, probe)
         cost = {"flops": self.epochs * len(train) * net.n_params()}
         try:
@@ -669,21 +676,31 @@ class Forest:
         improved = after < before
         young = net.experience < 3 * len(train) * self.epochs
         if improved or (young and self.arm in ("F0", "F-E")):
+            if net.competence_version() != base:
+                # The live net moved since the candidate's base: publishing
+                # would erase that change. The work stays charged.
+                self._journal("slot-stale-base", net=net.id,
+                              flops=int(cost["flops"]))
+                return 0.0, False, True
+            published = False
             try:
                 with self.store.transaction():
                     tok = self._permit(net.id, "promote")
                     self.authority.check(tok, self.principal, "lifecycle", net.id,
                                          "promote")
                     net.restore(candidate.snapshot())
+                    published = True
                     self._journal("promoted", net=net.id, before=before,
                                   after=after, reason="improved" if improved
                                   else "canopy-young")
             except Refused:
-                net.restore(snap)
+                if published:
+                    net.restore(snap)
                 self._journal('slot-promotion-refused', net=net.id)
                 return 0.0, False, True
             except BaseException:
-                net.restore(snap)
+                if published:
+                    net.restore(snap)
                 raise
             return before - after, True, True
         self._journal("held", net=net.id, before=before, after=after,
