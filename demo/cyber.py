@@ -43,6 +43,11 @@ SIGNAL_FAMILIES = ("auth anomaly", "traffic spike",
 
 
 def formed_identity(net, competence=None):
+    if net.get('functional_role'):
+        role = net['functional_role']
+        return dict(state='evidence-backed', description=role['description'],
+                    basis=role['status'], evidence=role.get('evidence', []),
+                    focus=None, best_campaign=None, worst_campaign=None)
     """Describe what a blank node has BECOME, from measurements
     only. Returns {state, focus, best_campaign, worst_campaign,
     evidence}. state is 'blank' until mask focus or campaign

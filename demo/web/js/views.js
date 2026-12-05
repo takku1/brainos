@@ -14,16 +14,17 @@ function renderActiveTab(){const r=RENDER[S.view];if(r)r();}
 function setViewChrome(){
   document.body.dataset.view=S.view;
   $("viewq").textContent=VIEWQ[S.view]||"";
-  const hasCanvas=["forest","circuit","cell"].includes(S.view);
+  const specialization=S.view==="forest"&&S.forestMode==="spec";
+  const hasCanvas=["forest","circuit","cell"].includes(S.view)&&!specialization;
   $("canvaswrap").style.display=hasCanvas?"flex":"none";
   if(hasCanvas)sizeCanvas();
   const lg=$("legend");
-  lg.innerHTML=LEGENDS[S.view]||"";lg.style.display=LEGENDS[S.view]?"block":"none";
+  lg.innerHTML=specialization?"Rows = tasks · columns = cells · lower error is better · highlighted = lowest measured error in that row · — = unmeasured":(LEGENDS[S.view]||"");lg.style.display=(specialization||LEGENDS[S.view])?"block":"none";
   const sb=$("subbar");
   if(S.view==="forest"){
     sb.innerHTML=`View mode: <button id="fmLin" class="${S.forestMode==="lineage"?"on":""}">Lineage & Lifecycle</button><button id="fmSpec" class="${S.forestMode==="spec"?"on":""}">Functional Specialization</button><span class="note" style="margin:0 0 0 8px">Structural organization only (message traffic lives in CIRCUIT).</span>`;
-    $("fmLin").onclick=()=>{S.forestMode="lineage";setViewChrome();};
-    $("fmSpec").onclick=()=>{S.forestMode="spec";setViewChrome();};
+    $("fmLin").onclick=()=>{S.forestMode="lineage";setViewChrome();renderActiveTab();};
+    $("fmSpec").onclick=()=>{S.forestMode="spec";setViewChrome();renderActiveTab();};
   }else if(S.view==="circuit"){
     sb.innerHTML=`<span>${S.sel?`Filtered to <b>${esc(S.sel.toUpperCase())}</b> neighborhood <button id="clrSel">Show all</button>`:"Click a cell to isolate its connections, or an edge to inspect economics."}</span>`;
     if($("clrSel"))$("clrSel").onclick=()=>{S.sel=null;setViewChrome();renderInspector();};

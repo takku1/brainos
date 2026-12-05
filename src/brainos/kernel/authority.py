@@ -95,7 +95,7 @@ class Authority:
           check() refuses it and reclaim() deletes it).
         """
         now = self.clock()
-        active, revoked, expired, foreign = self.store.db.execute(
+        active, revoked, expired, foreign = self.store.read_one(
             "SELECT"
             " COALESCE(SUM(r = 0 AND e > ? AND e <= ?), 0),"
             " COALESCE(SUM(r = 1), 0),"
@@ -104,7 +104,7 @@ class Authority:
             " FROM (SELECT COALESCE(json_extract(body,'$.revoked'),0) AS r,"
             "              COALESCE(json_extract(body,'$.expires'),0) AS e"
             "       FROM records WHERE kind='permit')",
-            (now, now + MAX_TTL, now, now + MAX_TTL)).fetchone()
+            (now, now + MAX_TTL, now, now + MAX_TTL))
         return {"active": active, "revoked": revoked, "expired": expired,
                 "foreign": foreign}
 

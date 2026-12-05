@@ -163,7 +163,7 @@ class Exchange:
         sql = ("SELECT body FROM records WHERE kind='comm-message'"
                + (" AND " + where if where else ""))
         return [json.loads(b) for (b,) in
-                self.store.db.execute(sql, tuple(params))]
+                self.store.read_rows(sql, tuple(params))]
 
     _OPEN_SQL = "json_extract(body,'$.status') IN (%s)" % ",".join(
         "'%s'" % s for s in OPEN)
@@ -257,12 +257,12 @@ class Exchange:
         rrec = self._identity(recipient)
         if rrec is None or not rrec["active"]:
             raise Refused("recipient is not active: %s" % recipient)
-        queued = self.store.db.execute(
+        queued = self.store.read_one(
             "SELECT COUNT(*) FROM records WHERE kind='comm-message'"
             " AND json_extract(body,'$.recipient')=?"
             " AND json_extract(body,'$.recipient_generation')=?"
             " AND json_extract(body,'$.status')='queued'",
-            (recipient, rrec["generation"])).fetchone()[0]
+            (recipient, rrec["generation"]))[0]
         # Responses are exempt: each request admits at most one, so they
         # are already bounded, and blocking them on a full queue could
         # deadlock two busy cells waiting on each other's replies.
@@ -427,10 +427,10 @@ class Exchange:
     def snapshot(self):
         """Read-only counts for observers. Never expires, delivers or
         advances anything (observer purity)."""
-        rows = self.store.db.execute(
+        rows = self.store.read_rows(
             "SELECT json_extract(body,'$.status'), COUNT(*),"
             " SUM(json_extract(body,'$.cost')) FROM records"
-            " WHERE kind='comm-message' GROUP BY 1").fetchall()
+            " WHERE kind='comm-message' GROUP BY 1")
         ids = self.store.find("comm-identity")
         return {"messages": {st: n for st, n, _ in rows},
                 "active": sorted(r["id"] for r in ids if r["active"]),

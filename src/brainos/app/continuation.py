@@ -139,9 +139,9 @@ class Continuation:
                 raise
 
     def _head(self):
-        row = self.store.db.execute(
+        row = self.store.read_one(
             "SELECT seq,checksum FROM events ORDER BY seq DESC LIMIT 1"
-        ).fetchone()
+        )
         return list(row) if row else [0, "genesis"]
 
     def restore_committed(self):
@@ -262,9 +262,9 @@ def register_execution(profile, clock, cell_factories, edge_factory, *, durable_
         cells = {cid: cell.checkpoint() for cid, cell in sch.cells.items()}
         if durable_competence and sch.activities is not None:
             for cid, snap in cells.items():
-                if rt.store.db.execute(
+                if rt.store.read_one(
                     "SELECT 1 FROM records WHERE kind='activity-competence' AND id=?", (cid,)
-                ).fetchone():
+                ):
                     snap["params"] = deepcopy(sch.activities._get("competence", cid)["params"])
         return {
             "cells": cells,

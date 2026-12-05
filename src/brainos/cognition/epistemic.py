@@ -68,12 +68,16 @@ class KnowledgeBase:
     KIND = "knowledge"
     EPOCH_KIND = "knowledge-epoch"
 
-    def __init__(self, store, maintenance_per_cycle=1.0, max_entries=None):
+    def __init__(self, store, maintenance_per_cycle=1.0, max_entries=None,
+                 retention='recent'):
         if max_entries is not None and (type(max_entries) is not int or max_entries < 1):
             raise Refused("positive active knowledge capacity required")
         self.store = store
         self.maintenance_per_cycle = float(maintenance_per_cycle)
         self.max_entries = max_entries
+        if retention not in ('recent', 'verified-first'):
+            raise Refused('unknown knowledge retention policy')
+        self.retention = retention
         self._entries = {r["key"]: r for r in store.find(self.KIND)}
         if max_entries is not None:
             self._entries = {k: v for k, v in self._entries.items() if v["status"] != "retired"}
@@ -85,7 +89,12 @@ class KnowledgeBase:
     def _trim(self):
         if self.max_entries is None or len(self._entries) <= self.max_entries:
             return
-        ranked = sorted(self._entries, key=lambda k: (self._entries[k]["cycle"], k))
+        def rank(key):
+            entry = self._entries[key]
+            protected = (self.retention == 'verified-first' and entry.get('verified', True)
+                         and entry['status'] == 'valid' and entry['epoch'] == self.epoch(entry['domain']))
+            return (protected, entry['cycle'], key)
+        ranked = sorted(self._entries, key=rank)
         gone = ranked[:len(ranked) - self.max_entries]
         with self.store.transaction():
             for key in gone:

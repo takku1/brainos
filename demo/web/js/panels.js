@@ -79,6 +79,10 @@ function renderIntent(){
   const iv=s.intent_view||{},I=s.intent;
   const hRows=(iv.hierarchy||[]).map(h=>[[tag(h.level,"info"),""],[`<b>${esc(h.title)}</b>`,""],[tag(h.status,h.status==="active"?"ok":"warn"),""],[esc(h.source),""]]);
   const props=iv.proposals||[];
+  const graph=iv.objective_graph||{},goals=graph.nodes||[];
+  const goalRows=goals.map(g=>[[esc(g.id)+" / r"+g.revision,""],[esc(g.desired),""],[esc(g.state),""],[esc((g.participants||[]).join(", ")),""],[esc(g.criteria),""],[esc(g.originator),""],[esc(JSON.stringify(g.evidence)),""]]);
+  const edgeRows=(graph.relations||[]).map(r=>[[esc(r.source)+" / r"+r.source_revision,""],[esc(r.relation),""],[esc(r.target)+" / r"+r.target_revision,""],[r.current?"current":"requires reconsideration",""],[esc(r.reason),""]]);
+  const objectiveHtml=goals.length?`<h2>COMMITTED OBJECTIVES</h2>${tbl(["Identity / revision","Desired outcome","State","Participants","Resolution criterion","Origin","Evidence"],goalRows)}<h3>Objective relationships</h3>${tbl(["Source","Relation","Target","Validity","Reason"],edgeRows)}<details><summary>Objective revision history</summary><pre>${esc(JSON.stringify(graph.revisions||[],null,2))}</pre></details>`:"";
   const stTag=st=>tag(st,["committed","completed","executing"].includes(st)?"ok":["blocked","failed"].includes(st)?"crit":["waiting-authority","waiting-resources"].includes(st)?"warn":"info");
   const pRows=props.length?props.map(p=>[
     [esc(p.originator),""],[esc(p.action),""],[esc(p.trigger),""],[esc(p.intended_outcome),""],
@@ -108,6 +112,7 @@ function renderIntent(){
   }
   el.innerHTML=`<h2>PURPOSE → OBJECTIVE HIERARCHY</h2>
   ${tbl(["Level","Description","State","Source"],hRows)}
+  ${objectiveHtml}
   ${liveIntentHtml}
   <h2>COMPETING INTENTIONS & ACTION ECONOMY ${tag(iv.self_selected_count+" self-selected","info")}</h2>
   <p class="note">All candidate actions evaluated by BrainOS (Regulator, CreationController, DevOps, TaskLearner, IntentService). Click any row to inspect.</p>
@@ -122,13 +127,40 @@ function renderIntent(){
   el.querySelectorAll("[data-prop]").forEach(tr=>{tr.onclick=()=>{S.selProp=props.find(x=>x.id===tr.dataset.prop)||null;S.sel=null;S.selEdge=null;renderInspector();};});
 }
 
+function specializationHTML(s){
+  const nets=s.nets||[],comp=(s.science&&s.science.competence)||{};
+  const tasks=[...new Set([...(s.schedule||[]),...Object.values(comp).flatMap(row=>Object.keys(row))])];
+  const measured=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
+  const rows=tasks.map(task=>{
+    const values=nets.map(n=>(comp[n.id]||{})[task]).filter(measured);
+    const best=values.length?Math.min(...values):null;
+    const label=(s.context_labels||{})[task];
+    return `<tr><th scope="row">${esc(label||task)}${label?`<div class="note">${esc(task)}</div>`:""}</th>`+nets.map(n=>{
+      const v=(comp[n.id]||{})[task],known=measured(v),lowest=known&&v===best;
+      return `<td class="num"${lowest?' style="color:var(--mint);background:#20362d"':''}>${known?v.toFixed(3):'<span class="note">—</span>'}${lowest?' ★':''}</td>`;
+    }).join("")+`</tr>`;
+  }).join("");
+  const roles=nets.map(n=>`<tr><td><a href="#" data-cell="${esc(n.id)}">${esc(n.id.toUpperCase())}</a></td><td>${n.functional_role?esc(n.functional_role.description):'No evidence-backed responsibility reported'}</td><td>${n.functional_role?esc(n.functional_role.status||'reported'): 'Unqualified'}</td></tr>`).join("");
+  return `<h2>FUNCTIONAL SPECIALIZATION · MEASURED TASK PROFILES</h2>
+    <p class="note">Compare each cell across tasks. Lower held-probe MSE is better; ★ marks the lowest measured error for that task, including ties. A relative lead does not establish qualified competence. Similar columns indicate similar measured profiles.</p>
+    <p class="note">Last science refresh: ${s.science_cycle==null?'not reported':'cycle '+esc(s.science_cycle)}. Entries retain each task's last measurement and can predate subsequent learning. — means unmeasured, not failure. Errors across different tasks may have different scales.</p>
+    ${nets.length&&tasks.length?`<div style="overflow-x:auto"><table><thead><tr><th scope="col">Task / context</th>${nets.map(n=>`<th scope="col"><a href="#" data-cell="${esc(n.id)}">${esc(n.id.toUpperCase())}</a></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">No task profiles available yet.</p>'}
+    <h3>Evidence-backed responsibilities</h3><p class="note">Descriptions come from retained research or measured role evidence. Training ownership alone does not assign a specialist name.</p>
+    <table><tr><th>Cell</th><th>Responsibility</th><th>Evidence status</th></tr>${roles}</table>`;
+}
+
 function renderForestPanel(){
   const s=S.snap,el=$("forestpanel");if(!s){el.innerHTML="";return;}
+  if(S.forestMode==="spec"){
+    el.innerHTML=specializationHTML(s);
+    el.querySelectorAll("[data-cell]").forEach(link=>{link.onclick=ev=>{ev.preventDefault();S.sel=link.dataset.cell;S.selEdge=null;S.selProp=null;fetchDetail(S.sel);fetchHistory(S.sel);renderInspector();};});
+    return;
+  }
   const dv=s.devops||{},lin=s.lineage||[],cr=s.creations||{};
   const popRows=(s.nets||[]).map(n=>[
     [`<b>${esc(n.id.toUpperCase())}</b>`,""],
-    [n.parent?esc(n.parent.toUpperCase()):(n.lineage_reason?"created":"founder"),""],
-    [n.born!=null?"c"+n.born:"c0","num"],
+    [esc(cellLineage(s,n).origin),""],
+    [cellLineage(s,n).born!=null?"c"+cellLineage(s,n).born:"not recorded","num"],
     [esc(n.status),""],
     [n.cell_runtime?String(n.cell_runtime.ticks):"–","num"],
     [n.params+" (h="+n.hidden+")","num"],
@@ -199,8 +231,8 @@ function renderCellPanel(){
   }
   el.innerHTML=`<div class="grid2">
     <div class="card"><h3>1. Identity & Lineage</h3>
-      <div class="kv"><span>cell ID · born</span><b>${esc(n.id.toUpperCase())} · cycle ${n.born??0}</b></div>
-      <div class="kv"><span>origin / parentage</span><b>${n.parent?esc(n.parent.toUpperCase()):(n.lineage_reason||"founder")}</b></div>
+      <div class="kv"><span>cell ID · born</span><b>${esc(n.id.toUpperCase())} · ${cellLineage(s,n).born!=null?'cycle '+esc(cellLineage(s,n).born):'birth not recorded'}</b></div>
+      <div class="kv"><span>origin / parentage</span><b>${esc(cellLineage(s,n).origin)}</b></div>
       <div class="kv"><span>lifecycle · status</span><b>active · ${esc(n.status)}</b></div>
       <div class="kv"><span>architecture · flops share</span><b>4–${n.hidden}–1 (${n.params}p) · ${pct(n.flops_share)}</b></div>
       <div class="kv"><span>runtime ticks · inbox · drops</span><b>${cr.ticks??"–"} · ${cr.inbox_len??0} · ${cr.dropped??0}</b></div>

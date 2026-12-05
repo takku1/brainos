@@ -310,8 +310,8 @@ def open_behavioral(path, spec, seed, *, resume=None, pin=None, transport=None):
 
 
 def stage(c, operation, args=None, key=None, cost=None):
-    job = _stage_job(c, operation, args or {}, 'learner', key,
-                     cost or {'flops': COSTS.get(operation, 20000)})
+    job = _stage_job(c, operation, args or {}, c.get('cell', 'learner'), key,
+                     cost or c.get('stage_cost') or {'flops': COSTS.get(operation, 20000)})
     if job['status'] != 'completed':
         raise Refused('stage %s did not complete: %s' % (operation, job.get('reason')))
     return job['result']['value']
@@ -433,7 +433,7 @@ def _inquire(c, trace, rounds, start, max_probes, cost, semantic, prefix, asked)
 def _reformulate(c, trace, key):
     """Ask for bounded expression proposals; verified only by evidence."""
     activities, store = c['activities'], c['runtime'].store
-    params = c['runtime'].scheduler.cells['learner'].params
+    params = learner_state(c)
     user = _semantic_prompt(c, params, trace)
     system = ('You propose candidate validation rules for an unfamiliar application. '
               'Return up to 4 proposals, kind "hypothesis", payload exactly {"expr": RULE}. '
@@ -473,8 +473,15 @@ def close(c):
 
 def learner_view(c):
     """What the learner itself observed (catalog, registry) for applying a skill."""
-    params = c['runtime'].scheduler.cells['learner'].params
+    params = learner_state(c)
     return params['catalog'], params['registry']
+
+
+def learner_state(c):
+    """A live Forest worker uses Activities working state, not weight descriptors."""
+    if c.get('working_state'):
+        return c['working_state']()
+    return c['runtime'].scheduler.cells[c.get('cell', 'learner')].params
 
 
 def evaluate(c, predictor, rows, *, key):

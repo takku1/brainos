@@ -22,11 +22,12 @@
 "brainos.capabilities.primitives" = "active-core"
 "brainos.capabilities.skills" = "active-core"
 "brainos.capabilities.instruments" = "optional-capability"   # S5 positive controlled result, default off
-"brainos.capabilities.semantic" = "integration-candidate"     # S6 proposer, doc 140
+"brainos.capabilities.semantic" = "optional-capability"       # bounded S6 V2; opt-in live bridge, ADR 0027
 "brainos.capabilities.ollama" = "integration-candidate"       # loopback transport for semantic
 "brainos.cognition" = "active-core"
 "brainos.cognition.acquisition" = "active-core"
 "brainos.cognition.activities" = "active-core"
+"brainos.cognition.objectives" = "integration-candidate" # Activities-owned objective records
 "brainos.cognition.concepts" = "active-core"
 "brainos.cognition.control" = "active-core"
 "brainos.cognition.development" = "active-core"
@@ -35,9 +36,9 @@
 "brainos.cognition.regulation" = "active-core"
 "brainos.cognition.reliability" = "active-core"
 "brainos.cognition.directory" = "integration-candidate"       # Gate 3, doc 141
-"brainos.cognition.inquiry" = "integration-candidate"         # S1, doc 132
-"brainos.cognition.modelset" = "integration-candidate"        # S3, ADR 0013
-"brainos.cognition.viability" = "integration-candidate"       # S2, doc 133
+"brainos.cognition.inquiry" = "optional-capability"           # S6 V2 / ADR 0027
+"brainos.cognition.modelset" = "optional-capability"          # S6 V2 / ADR 0027
+"brainos.cognition.viability" = "optional-capability"         # S6 V2 / ADR 0027
 "brainos.cognition.goal0_seq" = "experimental-control"        # Goal-0 evidence; live-reachable only for readouts
 "brainos.ecology" = "active-core"
 "brainos.ecology.admission" = "active-core"
@@ -87,8 +88,8 @@
 "brainos.kernel.recovery" = "active-core"
 "brainos.kernel.resources" = "active-core"
 "brainos.kernel.store" = "active-core"
-"brainos.kernel.artifacts" = "integration-candidate"          # common artifact reference (doc 109)
-"brainos.kernel.purposes" = "integration-candidate"           # ADR 0015
+"brainos.kernel.artifacts" = "optional-capability"            # S6 reference helpers; opt-in live reachability
+"brainos.kernel.purposes" = "optional-capability"             # ADR 0015 / opt-in live purpose guard
 
 [demo]
 # Observatory, worlds and evaluators
@@ -145,6 +146,11 @@
 "behavioral_families" = "integration-candidate"
 "behavioral_inquiry" = "integration-candidate"
 "behavioral_development" = "integration-candidate"
+"origin_development" = "integration-candidate"
+"origin_estate" = "environment"
+"origin_server" = "integration-candidate"
+"observatory.domain_learning" = "optional-capability"
+"observatory.learned_contexts" = "optional-capability"
 "unfamiliar_estate" = "integration-candidate"
 "governed_ops" = "integration-candidate"
 # Frozen fixtures, pilots and runners

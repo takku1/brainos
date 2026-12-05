@@ -27,6 +27,44 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Objective graph direction (2026-12-05):
+[151](current/151-endogenous-objective-graph-development.md) and
+[ADR 0028](adr/0028-objectives-evolve-through-existing-owners.md) specify durable
+goal revisions and typed relationships through existing owners, beginning in O1
+in core and demo. The current research-question path is partial evidence, not
+independent objective lifecycle or cell deliberation. This is design only;
+implementation and new acceptance checks remain pending.
+
+2026-12-05 working-tree checkpoint (not a deployment or scientific qualification
+claim): S1-S3 landed through `8613004`, and S6 V2 passed B1-B9 in its bounded
+representations. The S3 full-suite regression was a shared SQLite connection
+`InterfaceError`, not an established harmless timeout. The Store locking repair
+passes the full 1,151-test regression (690.211 seconds, exit 0) and 200 stress
+checks across 50 repetitions under suite load. Doc
+[149](current/149-minimal-origin-application.md) incorporates the ten reviewer
+refinements and records the new opt-in single-generalist O1 reference-frontier
+slice. Research results can ground later research objectives without incidents;
+retained inference survives restart. Value-directed agenda qualification, a
+Forest neural founder and recursive functional organization remain open.
+At the operator's request the old fixture is now archived under
+`demo/preserved/live-run-pre-origin-20261205` (2.2 GB SQLite backup, integrity and
+recovery-payload checksum verified, saved cut cycle 75,876). Original files are
+retained. An interim O1 monitor was started at `http://localhost:8077`, using
+`demo/.observatory-origin-20261205`, one generalist and an observation-derived
+frontier; this startup is superseded by the operator correction below.
+Its HTTP/control/O1/architecture checks pass (16 tests); browser visual
+inspection was unavailable. Older tables below retain their
+original checkpoint scope where they have not yet been reconciled.
+
+**Operator correction (2026-12-05):** retain the existing Observatory UI and
+reset persisted run data, rather than substitute the separate Origin monitor.
+The monitor has been stopped. The complete former `demo/.observatory` directory
+(DB, SQLite side files, logs and JSON checkpoints) was moved to
+`demo/preserved/live-run-pre-origin-20261205/original-state`. An empty default
+directory was created, then `py demo/observatory_server.py` was launched with
+no arguments. This uses the current Observatory implementation and its default
+single founder / procedural profile; O1 integration remains separate work.
+
 Working-tree integration note (2026-12-04, not a merged/qualification claim):
 [147](current/147-purpose-directed-development-integration.md) maps the
 purpose-directed developmental objective to actual source owners and gaps.

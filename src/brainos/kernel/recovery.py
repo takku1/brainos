@@ -127,9 +127,9 @@ class RecoveryLog:
     def cut(self):
         """The committed cut's metadata (``seq``, ``sha256``, ``meta``),
         or None. Never decodes the payload."""
-        row = self.store.db.execute(
+        row = self.store.read_one(
             "SELECT schema, seq, meta, sha256 FROM recovery_cut WHERE id = 1"
-        ).fetchone()
+        )
         if row is None:
             return None
         return {"schema": row[0], "seq": row[1], "meta": json.loads(row[2]),
@@ -138,9 +138,9 @@ class RecoveryLog:
     def load(self):
         """(cut, payload text) after checking the payload against both its
         stored hash and the hash the journal recorded at that sequence."""
-        row = self.store.db.execute(
+        row = self.store.read_one(
             "SELECT schema, seq, meta, payload, sha256 FROM recovery_cut"
-            " WHERE id = 1").fetchone()
+            " WHERE id = 1")
         if row is None:
             raise Refused("no recovery cut")
         schema, seq, meta, payload, sha = row
@@ -148,8 +148,8 @@ class RecoveryLog:
             raise Refused("recovery cut schema mismatch")
         if hashlib.sha256(payload.encode("utf-8")).hexdigest() != sha:
             raise Refused("recovery cut payload checksum mismatch")
-        anchor = self.store.db.execute(
-            "SELECT body FROM events WHERE seq = ?", (seq,)).fetchone()
+        anchor = self.store.read_one(
+            "SELECT body FROM events WHERE seq = ?", (seq,))
         body = json.loads(anchor[0]) if anchor else {}
         if body.get("kind") != "recovery-cut" or body.get("sha256") != sha:
             raise Refused("recovery cut is not anchored in the journal")
@@ -167,8 +167,8 @@ class RecoveryLog:
                 " VALUES (1, ?)", (text,))
 
     def progress(self):
-        row = self.store.db.execute(
-            "SELECT body FROM recovery_progress WHERE id = 1").fetchone()
+        row = self.store.read_one(
+            "SELECT body FROM recovery_progress WHERE id = 1")
         return json.loads(row[0]) if row else None
 
     # ---------------- the tail ----------------
@@ -179,8 +179,8 @@ class RecoveryLog:
         if cut is None:
             return None
         head = self.store.event_count()
-        touched = self.store.db.execute(
-            "SELECT COUNT(*) FROM recovery_undo").fetchone()[0]
+        touched = self.store.read_one(
+            "SELECT COUNT(*) FROM recovery_undo")[0]
         return {"cut_seq": cut["seq"], "events": head - cut["seq"],
                 "records": touched}
 

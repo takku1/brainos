@@ -4,7 +4,7 @@ function drawGrid(W,H){ctx.strokeStyle="#263647";ctx.lineWidth=0.5;ctx.globalAlp
 function tickLayout(){
   const s=S.snap;if(!s)return;const W=cv.getBoundingClientRect().width||800,H=340,ids=s.nets.map(n=>n.id);
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=S.pos[ids[i]],b=S.pos[ids[j]];if(!a||!b)continue;let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||1;const f=Math.min(4,700/(d*d));S.vel[ids[i]].x+=dx/d*f;S.vel[ids[i]].y+=dy/d*f;S.vel[ids[j]].x-=dx/d*f;S.vel[ids[j]].y-=dy/d*f;}
-  s.edges.forEach(e=>{const a=S.pos[e.source],b=S.pos[e.target];if(!a||!b)return;const rest=e.state==="active"?135:190;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;const f=(d-rest)*0.004;S.vel[e.source].x+=dx/d*f*9;S.vel[e.source].y+=dy/d*f*9;S.vel[e.target].x-=dx/d*f*9;S.vel[e.target].y-=dy/d*f*9;});
+  s.edges.filter(e=>e.state==="active").forEach(e=>{const a=S.pos[e.source],b=S.pos[e.target];if(!a||!b)return;const rest=135;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;const f=(d-rest)*0.004;S.vel[e.source].x+=dx/d*f*9;S.vel[e.source].y+=dy/d*f*9;S.vel[e.target].x-=dx/d*f*9;S.vel[e.target].y-=dy/d*f*9;});
   ids.forEach(id=>{const p=S.pos[id],v=S.vel[id];if(!p||!v)return;v.x+=(W/2-p.x)*0.002;v.y+=(H/2-p.y)*0.002;v.x*=0.85;v.y*=0.85;p.x=Math.max(40,Math.min(W-40,p.x+v.x));p.y=Math.max(36,Math.min(H-36,p.y+v.y));});
 }
 function drawArrow(x1,y1,x2,y2,r2,col,lw,alpha){
@@ -16,44 +16,20 @@ function drawArrow(x1,y1,x2,y2,r2,col,lw,alpha){
 }
 
 function drawForest(W,H,s){
-  const dv=s.devops||{},lin=s.lineage||[];
-  const byId={};s.nets.forEach(n=>byId[n.id]=n);
-  if(S.forestMode==="spec"){
-    // 2D map: X = g1-g2 input focus, Y = MSE competence
-    ctx.strokeStyle="#2a3d52";ctx.beginPath();ctx.moveTo(W/2,20);ctx.lineTo(W/2,H-26);ctx.stroke();
-    ctx.fillStyle=C.muted;ctx.font="10px sans-serif";
-    ctx.fillText("← g2/endpoint focus",30,H-10);ctx.fillText("g1/auth focus →",W-120,H-10);
-    ctx.fillText("low MSE (better)",12,24);
-    const mses=s.nets.map(n=>n.mse).filter(v=>v!=null&&isFinite(v));
-    const maxM=Math.max(0.5,...mses);
-    s.nets.forEach((n,i)=>{
-      const g=n.gains||[0.5,0.5,0.5,0.5],g1=(g[0]||0)+(g[1]||0),g2=(g[2]||0)+(g[3]||0);
-      const x=W/2+Math.max(-1,Math.min(1,g1-g2))*(W*0.38);
-      const y=n.mse==null?H*0.5:38+(Math.min(maxM,n.mse)/maxM)*(H-85);
-      S.pos[n.id]={x,y};
-      const col=specColor(g),r=14+10*(n.flops_share||0);
-      ctx.fillStyle=col;ctx.globalAlpha=0.25;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.globalAlpha=1;
-      ctx.strokeStyle=col;ctx.lineWidth=S.sel===n.id?2.5:1.2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
-      ctx.fillStyle=C.hi;ctx.font="10px sans-serif";ctx.textAlign="center";
-      ctx.fillText(n.id.toUpperCase()+(n.mse!=null?" ("+n.mse.toFixed(2)+")":""),x,y+r+13);
-    });ctx.textAlign="left";return;
-  }
+  ensureNodes(s);S.pos=S.populationPos;
+  const dv=s.devops||{};
   // Lineage & Lifecycle tree layout
-  const childrenMap={};s.nets.forEach(n=>{const p=n.parent||"__root__";(childrenMap[p]=childrenMap[p]||[]).push(n);});
-  const depthOf={};
-  function setDepth(id,d){depthOf[id]=d;(childrenMap[id]||[]).forEach(c=>setDepth(c.id,d+1));}
-  (childrenMap["__root__"]||[]).forEach(n=>setDepth(n.id,0));
-  const cols={};s.nets.forEach(n=>{const d=depthOf[n.id]||0;(cols[d]=cols[d]||[]).push(n);});
+  const layout=populationColumns(s),cols=layout.columns;
   const maxD=Math.max(0,...Object.keys(cols).map(Number));
   Object.entries(cols).forEach(([d,arr])=>{
-    const x=90+(W-260)*(Number(d)/Math.max(1,maxD+0.5));
+    const x=maxD===0?(W-160)/2:60+Math.max(100,W-240)*(Number(d)/maxD);
     arr.forEach((n,idx)=>{const y=45+(H-90)*((idx+0.5)/arr.length);S.pos[n.id]={x,y};});
   });
   // Lineage edges
-  lin.forEach(r=>{
-    const c=S.pos[r.child];if(!c)return;
-    const p=r.parent?S.pos[r.parent]:null;
-    if(p)drawArrow(p.x,p.y,c.x,c.y,18,C.teal,1.6,0.75);
+  s.nets.forEach(n=>{
+    const c=S.pos[n.id],p=S.pos[layout.parents[n.id]];if(!p)return;
+    ctx.save();if(n.parent!==layout.parents[n.id])ctx.setLineDash([3,4]);
+    drawArrow(p.x,p.y,c.x,c.y,18,C.teal,1.6,0.75);ctx.restore();
   });
   s.nets.forEach(n=>{
     const p=S.pos[n.id],col=specColor(n.gains),r=16;
@@ -74,12 +50,15 @@ function drawForest(W,H,s){
 }
 
 function drawCircuit(W,H,s){
+  ensureNodes(s);S.pos=S.circuitPos;S.vel=S.circuitVel;
   tickLayout();
+  if(!s.edges.some(e=>e.state==="active")){ctx.fillStyle=C.muted;ctx.font="11px sans-serif";ctx.fillText("No active communication edges in this frame",16,22);}
   const vis=new Set();
   if(S.sel){vis.add(S.sel);s.edges.forEach(e=>{if(e.source===S.sel)vis.add(e.target);if(e.target===S.sel)vis.add(e.source);});}
   else s.nets.forEach(n=>vis.add(n.id));
   const maxC=Math.max(...s.edges.map(e=>e.contrib||0),1e-9);
   s.edges.forEach(e=>{
+    delete e._x1;delete e._y1;delete e._x2;delete e._y2;
     if(!vis.has(e.source)||!vis.has(e.target))return;
     const a=S.pos[e.source],b=S.pos[e.target];if(!a||!b)return;
     e._x1=a.x;e._y1=a.y;e._x2=b.x;e._y2=b.y;
@@ -141,7 +120,8 @@ function drawCell(W,H){
 function draw(){
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(draw);
   const s=S.snap;if(!s||!["forest","circuit","cell"].includes(S.view))return;
-  const W=cv.getBoundingClientRect().width||800,H=340;
+  if(S.view==="forest"&&S.forestMode==="spec")return;
+  sizeCanvas();const W=cv.getBoundingClientRect().width||800,H=graphHeight();
   ctx.clearRect(0,0,W,H);drawGrid(W,H);
   if(S.view==="forest")drawForest(W,H,s);
   else if(S.view==="circuit")drawCircuit(W,H,s);

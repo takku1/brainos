@@ -29,6 +29,14 @@ their mapping to code and their BDI/planning foundations. Endogenous Motivationa
 Dynamics names the proposed generation, arbitration and revision process; it is
 not a new controller or a claim of completed implementation.
 
+Objective development uses a versioned dependency graph through existing
+owners ([ADR 0028](adr/0028-objectives-evolve-through-existing-owners.md),
+[design 151](current/151-endogenous-objective-graph-development.md)). Activities
+owns durable goals and their links to explicit intentions; local policies
+propose revisions from evidence. Shared goals and competence references do not
+imply shared authority or automatic cell creation. This is an O1 architectural
+requirement; implementation and O1-O4 qualification remain pending.
+
 ## Settled decisions
 
 Changing any of these needs new evidence and an ADR.

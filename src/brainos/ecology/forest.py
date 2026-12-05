@@ -960,8 +960,8 @@ class Forest:
         """
         import json
         out = []
-        rows = self.store.db.execute(
-            "SELECT body FROM events ORDER BY seq").fetchall()
+        rows = self.store.read_rows(
+            "SELECT body FROM events ORDER BY seq")
         for (body,) in rows:
             try:
                 rec = json.loads(body)

@@ -53,6 +53,13 @@ def block(net, env, regime, competence=None, tactics=None,
         contrib = op.contribution_from_competence(net.get("id"),
                                                   competence, leads)
         purpose = PURPOSES.get(env, DEFAULT_PURPOSE)
+    role = net.get('functional_role')
+    if role:
+        record = op.record(net.get('id'), purpose, role['description'], action,
+                           'scheduler', contrib, status=status)
+        record['objective_basis'] = role['status']
+        record['role_evidence'] = role.get('evidence', [])
+        return record
     return op.record(net.get("id"), purpose,
                      objective(env, regime, tactics, operator_intent),
                      action, "scheduler", contrib, status=status)

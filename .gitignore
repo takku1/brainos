@@ -27,3 +27,6 @@ src/models/
 
 # Local-only end state of the pre-overhaul live run (5.9 MB checkpoint)
 demo/preserved/live-run-pre-overhaul-*/
+demo/preserved/live-run-pre-origin-*/
+demo/.observatory-origin-*/
+demo/.observatory-fresh-*/

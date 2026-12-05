@@ -21,18 +21,48 @@ const LEGENDS={
 };
 
 const cv=$("graph"),ctx=cv.getContext("2d");
-function sizeCanvas(){const r=cv.getBoundingClientRect();cv.width=(r.width||800)*devicePixelRatio;cv.height=340*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+function populationColumns(snap){
+  const nets=snap.nets||[],ids=new Set(nets.map(n=>n.id)),history={};
+  (snap.lineage||[]).forEach(r=>history[r.child]=r.parent);
+  const parents={},depth={},columns={};
+  nets.forEach(n=>{let p=n.parent??history[n.id],seen=new Set([n.id]);
+    while(p&&!ids.has(p)&&!seen.has(p)){seen.add(p);p=history[p];}
+    parents[n.id]=p&&ids.has(p)&&!seen.has(p)?p:null;
+  });
+  function level(id,seen=new Set()){
+    if(depth[id]!=null)return depth[id];
+    if(seen.has(id))return 0;
+    seen.add(id);return depth[id]=parents[id]?level(parents[id],seen)+1:0;
+  }
+  nets.forEach(n=>{const d=level(n.id);(columns[d]=columns[d]||[]).push(n);});
+  return {parents,columns};
+}
+function graphHeight(){
+  if(S.view!=="forest"||S.forestMode!=="lineage"||!S.snap)return 340;
+  const rows=Math.max(1,...Object.values(populationColumns(S.snap).columns).map(c=>c.length));
+  return Math.max(340,rows*58+90);
+}
+function sizeCanvas(){const h=graphHeight();cv.style.height=h+"px";const r=cv.getBoundingClientRect();
+  const w=Math.round((r.width||800)*devicePixelRatio),height=Math.round(h*devicePixelRatio);
+  if(cv.width!==w)cv.width=w;if(cv.height!==height)cv.height=height;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
 if(typeof addEventListener==="function")addEventListener("resize",sizeCanvas);
 sizeCanvas();
 
 function ensureNodes(snap){
   const W=cv.getBoundingClientRect().width||800,H=340;
+  S.populationPos=S.populationPos||{};S.circuitPos=S.circuitPos||{};S.circuitVel=S.circuitVel||{};
+  const ids=new Set((snap.nets||[]).map(n=>n.id));
+  for(const map of [S.populationPos,S.circuitPos,S.circuitVel])for(const id of Object.keys(map))if(!ids.has(id))delete map[id];
   (snap.nets||[]).forEach((n,i)=>{
-    if(!S.pos[n.id]){
+    if(!S.circuitPos[n.id]){
       const a=2*Math.PI*i/Math.max(1,snap.nets.length)-Math.PI/2;
-      S.pos[n.id]={x:W/2+150*Math.cos(a),y:H/2+95*Math.sin(a)};
-      S.vel[n.id]={x:0,y:0};S.pulse[n.id]=0;
+      S.circuitPos[n.id]={x:W/2+150*Math.cos(a),y:H/2+95*Math.sin(a)};
+      S.pulse[n.id]=0;
     }
+    if(!S.circuitVel[n.id])S.circuitVel[n.id]={x:0,y:0};
+    if(!S.populationPos[n.id])S.populationPos[n.id]={...S.circuitPos[n.id]};
   });
+  S.pos=S.view==="circuit"?S.circuitPos:S.populationPos;S.vel=S.circuitVel;
 }
 

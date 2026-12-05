@@ -43,7 +43,7 @@ def _has_budget(path):
 
 
 def _exists(store,kind,key):
-    return bool(store.db.execute('SELECT 1 FROM records WHERE kind=? AND id=?',(kind,key)).fetchone())
+    return bool(store.read_one('SELECT 1 FROM records WHERE kind=? AND id=?',(kind,key)))
 
 
 def _attempt(store,kind,key,limit=4):
@@ -289,11 +289,12 @@ def _stage_job(composition,operation,args,cell,key,cost,*,retry=True):
         key=_attempt(store,'activity-job',key)
     activity,binding='stage:'+key,'binding:'+key
     if not _exists(store,'activity-activity',activity):
-        activities.activity(activity,'inquiry')
+        activities.activity(activity,composition.get('intention','inquiry'))
     if not _exists(store,'activity-binding',binding):
-        activities.bind(binding,activity,cell)
+        initial=composition['working_state']() if composition.get('working_state') else None
+        activities.bind(binding,activity,cell,working_state=initial)
     if not _exists(store,'activity-job',key):
-        activities.submit(key,binding,operation,args=args,cost=cost)
+        activities.submit(key,binding,composition.get('operation_prefix','')+operation,args=args,cost=cost)
     return activities.execute(key)
 
 

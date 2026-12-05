@@ -175,10 +175,13 @@ class LifecycleLab:
         return hashed('brainos.idempotency.v1', dict(sender=request['sender'], key=request['idempotency_key']))
 
     def _request(self,key):
-        kind='semantic-contract-request'
-        if self.store.db.execute('SELECT 1 FROM records WHERE kind=? AND id=?',(kind,key)).fetchone():
-            return self.store.get(kind,key)
-        return self.store.get('semantic-contract-history',key)
+        # The existence check and lookup share one snapshot, including callers
+        # outside commit's transaction (concurrent attempts and recovery).
+        with self.store.mutex:
+            kind='semantic-contract-request'
+            if self.store.db.execute('SELECT 1 FROM records WHERE kind=? AND id=?',(kind,key)).fetchone():
+                return self.store.get(kind,key)
+            return self.store.get('semantic-contract-history',key)
 
     def reclaim(self):
         """Trusted maintenance: reclaim only expired replay tombstones.

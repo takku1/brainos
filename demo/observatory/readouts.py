@@ -55,9 +55,11 @@ class Readouts:
                 "retired": len(getattr(f, "_retired", set()))}
         intent = self.e.intent
         ticks = intent["ticks"] if intent else 0
+        durable_lineage = (list(self.e.division.lineage) if self.e.division else
+                           self.e._lineage_records())
         lin_by_child = {
             r.get("child"): r
-            for r in (list(self.e.division.lineage) if self.e.division else [])
+            for r in durable_lineage
         }
         eu_map = (self.e.measurement.science or {}).get("edge_utility") or {}
         unavailable_list = [
@@ -98,8 +100,9 @@ class Readouts:
                 "in_msgs": in_delta.get(n.id, 0),
                 "out_msgs": out_delta.get(n.id, 0),
                 "lift": self.e.measurement.lift.get(n.id, 0.0),
-                "parent": getattr(n, "parent", None),
-                "born": getattr(n, "born_cycle", None),
+                "parent": getattr(n, "parent", None) or (lrec or {}).get("parent"),
+                "born": (getattr(n, "born_cycle", None) if getattr(n, "born_cycle", None) is not None
+                         else (lrec or {}).get("born")),
                 "lineage_reason": lrec.get("reason") if lrec else None,
                 "unavailable": unavailable_list,
                 "selects": (intent["selects"].get(n.id, 0)
@@ -111,6 +114,10 @@ class Readouts:
                                if f.cycle - f.last_trained[n.id] >= 4
                                else "rank-only"),
             })
+        domain = getattr(self.e.framework, 'domain_learning', None)
+        if domain is not None:
+            for row in nets:
+                row['functional_role'] = domain.role(row['id'])
         edges = []
         for e in f.edges.values():
             eu_e = eu_map.get(e.id) or {}
@@ -162,6 +169,7 @@ class Readouts:
             "budget_spent_measure": budget_measure,
             "compute_pct": 100.0 * spent / self.e.capacity,
             "diversity": diversity, "concentration": concentration,
+            "diversity_basis": "variance of sigmoid input-mask gains; not functional competence diversity",
             "total_params": sum(n["params"] for n in nets),
             "measured_flops": f.measure_flops,
         }
@@ -283,6 +291,8 @@ class Readouts:
                 "fault": core["fault"], "fail_streak": core["fail_streak"],
                 "arm": f.arm, "seed_start": self.e.seed_start,
                 "env": self.e.env_name, "schedule": f.seasons.schedule(),
+                "context_labels": {key: task['label'] for key, task in
+                                   getattr(f.seasons, 'tasks', {}).items()},
                 "config": {"env": self.e.env_name,
                            "cyber_mode": self.e.cyber_mode,
                            "training_workers": f.training_workers,
@@ -996,6 +1006,14 @@ class Readouts:
              "status": "executing" if ops else "idle",
              "source": "per-cell operational record (doc 72)"},
         ]
+        framework = getattr(self.e, 'framework', None)
+        objective_graph = (framework.activities.objective_graph() if framework is not None
+                           else dict(nodes=[], relations=[], revisions=[]))
+        if objective_graph['nodes']:
+            hierarchy = [hierarchy[0]] + [
+                dict(level=g['category'], title=g['desired'], status=g['state'],
+                     source=g['originator'], objective_id=g['id'], revision=g['revision'])
+                for g in objective_graph['nodes']]
         recruitment = {
             "cells_active": len(nets),
             "cells_dormant": len(self.e.devops.suspended) if self.e.devops else 0,
@@ -1013,6 +1031,7 @@ class Readouts:
             "self_selected_count": self_intent_count,
             "cell_count": len(ops),
             "hierarchy": hierarchy,
+            "objective_graph": objective_graph,
             "proposals": proposals[:24],
             "recruitment": recruitment,
         }

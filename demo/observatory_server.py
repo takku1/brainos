@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import _provenance  # noqa: E402
 _provenance.assert_brainos_origin(
@@ -94,10 +95,11 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
                  growth=False, env_name="seasons", divide=False,
                  development="measured", cyber_mode=None, training_workers=None,
-                 work_dir=None, activity_profile="serial"):
+                 work_dir=None, activity_profile="serial", domain_research=False):
         if activity_profile not in ("serial", "concurrent"):
             raise ValueError("unknown activity profile")
         self.activity_profile = activity_profile
+        self.domain_research = bool(domain_research)
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if development not in DEVELOPMENT_MODES:
@@ -195,6 +197,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 "edge_mode": self.edge_mode, "growth": self.growth,
                 "env": self.env_name, "divide": self.divide_flag,
                 "cyber_mode": self.cyber_mode,
+                "domain_research": self.domain_research,
                 "training_workers": self.training_workers}
 
     def _regime(self, f=None):
@@ -598,6 +601,8 @@ def main():
                     help="procedural for measured runs; fixed fixture for legacy comparisons")
     ap.add_argument("--activity-profile", choices=("serial", "concurrent"), default="serial",
                     help="staged-job execution profile (ADR 0021 S3); serial is the reference")
+    ap.add_argument('--domain-research', action='store_true',
+                    help='opt in to receipt-backed domain acquisition and neural rehearsal')
     ap.add_argument("--training-workers", type=int, default=None,
                     help="bounded private-copy training workers (1..32; live cyber default 2)")
     args = ap.parse_args()
@@ -639,6 +644,9 @@ def main():
     # Every run, fresh, imported or recovered, starts from a committed cut,
     # so no step is ever outside recovery's reach (doc 124).
     ENGINE.recovery.commit()
+    if args.domain_research:
+        ENGINE.framework.enable_domain_research()
+        ENGINE.recovery.commit()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     stop = threading.Event()
     worker = threading.Thread(target=run_loop, args=(ENGINE, stop), daemon=True)

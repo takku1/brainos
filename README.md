@@ -83,7 +83,18 @@ py -m unittest discover -s tests -v
 py -m unittest tests.test_architecture   # boundaries, inventory, frozen evidence
 py tools/architecture.py reach           # live module reachability
 py demo/observatory_server.py   # live observatory (see doc 42)
+py -m demo.origin_development --work-dir results/origin-demo --steps 3  # opt-in O1 slice
 ```
+
+The O1 slice starts one generalist and follows research-derived component
+references without supplied threat departments. Its scope, continuation command
+and remaining qualification gates are in [doc 149](docs/current/149-minimal-origin-application.md).
+It uses isolated state. The previous fixture run is archived in
+`demo/preserved/live-run-pre-origin-20261205`; its complete original data
+directory is retained there as `original-state`. The live demo keeps the
+existing Observatory UI and starts with `py demo/observatory_server.py`, using
+fresh state in `demo/.observatory`. The separate Origin monitor is an unused
+prototype; its O1 acquisition loop is not yet wired into the Observatory.
 
 The core package is stdlib only, with no torch and no arbitrary-code
 execution in the kernel. Network access is limited to the optional local

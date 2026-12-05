@@ -202,6 +202,7 @@ class PersistenceMixin:
         self.divide_flag = init.get("divide", self.divide_flag)
         # Historical checkpoints retain their original fixture semantics.
         self.cyber_mode = init.get("cyber_mode", "fixture")
+        self.domain_research = bool(init.get('domain_research', False))
         self.training_workers = init.get("training_workers", 1)
         if self.cyber_mode not in ("procedural", "fixture"):
             raise ValueError("unknown checkpoint cyber mode")

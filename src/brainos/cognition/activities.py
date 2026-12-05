@@ -9,6 +9,7 @@ from types import MappingProxyType
 
 from ..kernel.contracts import Refused, digest, encode, finite_number, quantities
 from ..kernel.governance import governed, governed_job, reconcile_job
+from .objectives import ObjectiveRecords
 
 TERMINAL = frozenset({"completed", "cancelled", "invalidated", "failed", "unknown"})
 
@@ -43,7 +44,7 @@ def competence_version(worker):
 def _owner_held(worker):
     return callable(getattr(worker, "competence_version", None))
 
-class Activities:
+class Activities(ObjectiveRecords):
     def __init__(self, runtime, handlers, *, concurrent=False, workers=4,
                  cell_capacity=1, read_only=()):
         self.runtime, self.store = runtime, runtime.store
@@ -100,8 +101,8 @@ class Activities:
         return self._config["workers"]
 
     def _profile_guard(self):
-        saved = self.store.db.execute("SELECT 1 FROM records WHERE kind=? AND id=?",
-            ("activity-execution-profile", self._profile_id)).fetchone()
+        saved = self.store.read_one("SELECT 1 FROM records WHERE kind=? AND id=?",
+            ("activity-execution-profile", self._profile_id))
         if self.concurrent:
             if not saved or encode(self.store.get("activity-execution-profile", self._profile_id)) != encode(self._config):
                 raise Refused("activity execution profile changed")
@@ -164,12 +165,21 @@ class Activities:
             self.store.event("activity-created-" + kind, entity=key)
         return deepcopy(record)
 
-    def intention(self, key, *, purpose, resolution):
+    def intention(self, key, *, purpose, resolution, objective=None, objective_revision=None):
+        if objective is not None:
+            with self.store.transaction():
+                goal = self.objective_ready(objective, objective_revision)
+                if goal['purpose'] != purpose:
+                    raise Refused('intention objective purpose mismatch')
+                return self._create('intention', key, purpose=purpose, resolution=resolution,
+                    status='ready', objective=objective, objective_revision=objective_revision)
+        if objective_revision is not None:
+            raise Refused('objective revision requires an objective')
         return self._create("intention", key, purpose=purpose, resolution=resolution,
                             status="ready")
 
     def activity(self, key, intention):
-        self._get("intention", intention)
+        self._intention_objective_guard(intention)
         extra = {"generation": 0} if self.concurrent else {}
         return self._create("activity", key, intention=intention, status="created",
                             last_dispatch=0, reason=None, **extra)
@@ -232,10 +242,11 @@ class Activities:
 
     def submit(self, key, binding, operation, *, args=None, cost=None,
                depends=(), deadline=None):
-        if self.store.db.execute("SELECT 1 FROM records WHERE kind='governed-job' AND id=?", (key,)).fetchone():
+        if self.store.read_one("SELECT 1 FROM records WHERE kind='governed-job' AND id=?", (key,)):
             raise Refused("job key already has an execution receipt")
         b = self._get("binding", binding)
         a = self._get("activity", b["activity"])
+        self._intention_objective_guard(a['intention'])
         if a["status"] == "terminal":
             raise Refused("terminal activity cannot accept jobs")
         if deadline is not None and not finite_number(deadline):
@@ -267,6 +278,13 @@ class Activities:
                     continue
                 b = self._get("binding", j["binding"])
                 a = activities[j["activity"]]
+                try:
+                    self._intention_objective_guard(a['intention'])
+                except Refused:
+                    j.update(status='invalidated', reason='objective-stale-or-blocked')
+                    self._put('job', j)
+                    changed = True
+                    continue
                 if (a["status"] == "terminal" or b["status"] != "ready"
                         or b["cell"] not in self.runtime.scheduler.cells):
                     status, reason = "invalidated", "participant-unavailable"
@@ -371,6 +389,7 @@ class Activities:
                     return dict(j, reason="not-ready")
                 raise Refused("job is not ready")
             b = self._get("binding", j["binding"])
+            self._intention_objective_guard(self._get('activity', j['activity'])['intention'])
             cell = self.runtime.scheduler.cells[b["cell"]]
             params = deepcopy(cell.params)
             version = competence_version(cell)
@@ -384,6 +403,7 @@ class Activities:
         def scope():
             self._profile_guard()
             current = self._get("activity", j["activity"])
+            self._intention_objective_guard(current['intention'])
             current_binding = self._get("binding", b["id"])
             if (self.runtime.scheduler.cells.get(cell.id) is not cell
                     or competence_version(cell) != version
@@ -413,6 +433,7 @@ class Activities:
             return (handler if self.concurrent else self.handlers[j["operation"]])(_frozen(context))
 
         def commit(result):
+            self._intention_objective_guard(self._get('activity', j['activity'])['intention'])
             if self.concurrent:
                 scope()
             if (self.runtime.scheduler.cells.get(cell.id) is not cell

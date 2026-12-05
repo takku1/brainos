@@ -77,10 +77,10 @@ class Store:
             if self.closed:
                 return
             self.closed = True
-        try:
-            self.db.close()
-        finally:
-            self.lock.close()
+            try:
+                self.db.close()
+            finally:
+                self.lock.close()
 
     @contextmanager
     def transaction(self):
@@ -128,34 +128,33 @@ class Store:
         in-place edit of an older event is caught only by a full
         verify. Returns the number of events hashed.
         """
-        start, prev = 0, "genesis"
-        if not full:
-            mark = self.db.execute(
-                "SELECT seq, checksum FROM journal_marks WHERE id=1").fetchone()
-            if mark is not None:
-                row = self.db.execute(
-                    "SELECT seq, body, previous, checksum FROM events WHERE seq=?",
-                    (mark[0],)).fetchone()
-                if row is None or row[3] != mark[1] or digest(
-                        {"seq": row[0], "body": row[1], "previous": row[2]}) != row[3]:
-                    raise Refused("journal diverged from its verified tip")
-                start, prev = mark[0], mark[1]
-        hashed, tip = 0, None
-        for seq, body, previous, checksum in self.db.execute(
-                "SELECT seq, body, previous, checksum FROM events"
-                " WHERE seq > ? ORDER BY seq", (start,)):
-            if previous != prev:
-                raise Refused("journal chain broken")
-            if digest({"seq": seq, "body": body, "previous": previous}) != checksum:
-                raise Refused("journal checksum mismatch")
-            prev, tip, hashed = checksum, seq, hashed + 1
-        if tip is not None:
-            with self.mutex:
-                if not self.db.in_transaction:
-                    self.db.execute(
-                        "INSERT OR REPLACE INTO journal_marks(id, seq, checksum)"
-                        " VALUES (1, ?, ?)", (tip, prev))
-        return hashed
+        with self.mutex:
+            start, prev = 0, "genesis"
+            if not full:
+                mark = self.db.execute(
+                    "SELECT seq, checksum FROM journal_marks WHERE id=1").fetchone()
+                if mark is not None:
+                    row = self.db.execute(
+                        "SELECT seq, body, previous, checksum FROM events WHERE seq=?",
+                        (mark[0],)).fetchone()
+                    if row is None or row[3] != mark[1] or digest(
+                            {"seq": row[0], "body": row[1], "previous": row[2]}) != row[3]:
+                        raise Refused("journal diverged from its verified tip")
+                    start, prev = mark[0], mark[1]
+            hashed, tip = 0, None
+            for seq, body, previous, checksum in self.db.execute(
+                    "SELECT seq, body, previous, checksum FROM events"
+                    " WHERE seq > ? ORDER BY seq", (start,)):
+                if previous != prev:
+                    raise Refused("journal chain broken")
+                if digest({"seq": seq, "body": body, "previous": previous}) != checksum:
+                    raise Refused("journal checksum mismatch")
+                prev, tip, hashed = checksum, seq, hashed + 1
+            if tip is not None and not self.db.in_transaction:
+                self.db.execute(
+                    "INSERT OR REPLACE INTO journal_marks(id, seq, checksum)"
+                    " VALUES (1, ?, ?)", (tip, prev))
+            return hashed
 
     def _event_tx(self, event_kind, **fields):
         row = self.db.execute("SELECT checksum FROM events ORDER BY seq DESC LIMIT 1").fetchone()
@@ -179,20 +178,37 @@ class Store:
     def store_closed(self):
         return self.closed
 
+    def read_one(self, sql, parameters=()):
+        """Materialize an owner query under the shared connection mutex.
+
+        Callers needing several reads/writes in one snapshot must also hold
+        transaction() or mutex around the whole operation. Never return a live
+        cursor that could be stepped after releasing the connection lock.
+        """
+        with self.mutex:
+            return self.db.execute(sql, parameters).fetchone()
+
+    def read_rows(self, sql, parameters=()):
+        """Materialize every result row before releasing the connection lock."""
+        with self.mutex:
+            return self.db.execute(sql, parameters).fetchall()
+
     def put(self, kind, key, record):
-        body = encode(record)
-        self.db.execute("INSERT OR REPLACE INTO records(kind,id,body,checksum) VALUES(?,?,?,?)",
-                        (kind, key, body, digest(record)))
+        with self.mutex:
+            body = encode(record)
+            self.db.execute("INSERT OR REPLACE INTO records(kind,id,body,checksum) VALUES(?,?,?,?)",
+                            (kind, key, body, digest(record)))
 
     def get(self, kind, key):
-        row = self.db.execute("SELECT body,checksum FROM records WHERE kind=? AND id=?",
-                              (kind, key)).fetchone()
-        if row is None:
-            raise Refused(f"no such record: {kind}/{key}")
-        record = json.loads(row[0])
-        if digest(record) != row[1]:
-            raise Refused("record checksum mismatch")
-        return record
+        with self.mutex:
+            row = self.db.execute("SELECT body,checksum FROM records WHERE kind=? AND id=?",
+                                  (kind, key)).fetchone()
+            if row is None:
+                raise Refused(f"no such record: {kind}/{key}")
+            record = json.loads(row[0])
+            if digest(record) != row[1]:
+                raise Refused("record checksum mismatch")
+            return record
 
     def find(self, kind, **equals):
         """Records of one kind, optionally filtered on top-level fields.
@@ -202,36 +218,40 @@ class Store:
         Booleans compare as SQLite integers, matching json_extract.
         None is not a filter value (SQL equality never matches NULL).
         """
-        sql, args = "SELECT body FROM records WHERE kind=?", [kind]
-        for field, value in equals.items():
-            if value is None:
-                raise Refused("record filters cannot match None")
-            # Path inlined (identifier-checked) so expression indexes on
-            # json_extract(body, '$.field') can serve the filter.
-            sql += f" AND json_extract(body, '$.{_field(field)}') = ?"
-            args.append(int(value) if isinstance(value, bool) else value)
-        return [json.loads(b) for (b,) in self.db.execute(sql, args)]
+        with self.mutex:
+            sql, args = "SELECT body FROM records WHERE kind=?", [kind]
+            for field, value in equals.items():
+                if value is None:
+                    raise Refused("record filters cannot match None")
+                # Path inlined (identifier-checked) so expression indexes on
+                # json_extract(body, '$.field') can serve the filter.
+                sql += f" AND json_extract(body, '$.{_field(field)}') = ?"
+                args.append(int(value) if isinstance(value, bool) else value)
+            return [json.loads(b) for (b,) in self.db.execute(sql, args)]
 
     def count(self, kind=None):
         """Record count for one kind, or {kind: count} for every kind."""
-        if kind is not None:
-            return self.db.execute("SELECT COUNT(*) FROM records WHERE kind=?",
-                                   (kind,)).fetchone()[0]
-        return dict(self.db.execute(
-            "SELECT kind, COUNT(*) FROM records GROUP BY kind").fetchall())
+        with self.mutex:
+            if kind is not None:
+                return self.db.execute("SELECT COUNT(*) FROM records WHERE kind=?",
+                                       (kind,)).fetchone()[0]
+            return dict(self.db.execute(
+                "SELECT kind, COUNT(*) FROM records GROUP BY kind").fetchall())
 
     def event_count(self):
         """Journal length. Events are append-only and never deleted, so the
         highest sequence number equals the count without a table scan."""
-        return self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM events").fetchone()[0]
+        with self.mutex:
+            return self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM events").fetchone()[0]
 
     def effect_counts(self):
         """Effect reconciliation backlog: {"pending": journaled but not yet
         acknowledged, "total": every journaled effect}. Counted in SQLite."""
-        pending, total = self.db.execute(
-            "SELECT COALESCE(SUM(state = 'PENDING'), 0), COUNT(*)"
-            " FROM effects").fetchone()
-        return {"pending": pending, "total": total}
+        with self.mutex:
+            pending, total = self.db.execute(
+                "SELECT COALESCE(SUM(state = 'PENDING'), 0), COUNT(*)"
+                " FROM effects").fetchone()
+            return {"pending": pending, "total": total}
 
     def delete(self, kind, key):
         """Remove one record. Callers must ensure the record is terminal:

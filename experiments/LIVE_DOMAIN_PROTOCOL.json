@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "status": "frozen-before-pilot",
+  "scope": "bounded engineering integration screen, not S6/O3/O4 scientific qualification",
+  "seeds": [2301, 2302, 2303],
+  "cycles": 80,
+  "arms": ["research-off", "research-on"],
+  "initial_cells": 1,
+  "training_capacity_flops": 8000000,
+  "income_flops_per_cycle": 350000,
+  "evaluation_rows_per_component": 16,
+  "evaluation_policy_off": "abstain without retained domain competence",
+  "evaluation_policy_on": "retained receipt-backed procedural competence; no research during evaluation",
+  "criteria": {
+    "engine_faults": 0,
+    "unbalanced_training_pools": 0,
+    "research_on_minimum_retained_per_instance": 1,
+    "retained_wrong_decisions": 0,
+    "research_off_retained": 0
+  },
+  "required_reporting": ["all cases", "errors", "abstentions", "retained", "known", "cells", "charged training FLOPs", "purpose event outcomes"],
+  "limitations": ["equal resource ceilings, not equal realized spend", "baseline is no-research abstention, not a strong ordinary learner", "finite generated exact-declaration estate", "does not qualify semantic security labels or recursive organization"]
+}

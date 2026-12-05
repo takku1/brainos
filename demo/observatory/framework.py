@@ -43,7 +43,8 @@ class FrameworkServices:
     def __init__(self, engine):
         self.engine = engine
         self.gate = CycleGate()
-        self.kb = KnowledgeBase(engine.store, maintenance_per_cycle=0, max_entries=64)
+        self.kb = KnowledgeBase(engine.store, maintenance_per_cycle=0, max_entries=64,
+                               retention='verified-first')
         self.research = ResearchService(
             engine.store, engine.budgets, engine.auth, 'operator', engine.budget_id,
             self.kb, self._investigate, capacity=1, cost_cap=100_000,
@@ -66,6 +67,17 @@ class FrameworkServices:
         # the profile durable and refuses a silent switch.
         self.profile = getattr(engine, 'activity_profile', 'serial')
         handlers = {'summarize-validation': self._analyze}
+        self.domain_learning = None
+        # A cold open first creates a placeholder Runtime, then recovery
+        # reopens the saved funding identities. Instruments must not be
+        # rebound to that placeholder budget before the cut is recovered.
+        domain_requested = getattr(engine, 'domain_research', False) and engine.cyber_mode == 'procedural'
+        domain_owner_ready = (not domain_requested or engine.recovery.cut() is None
+                              or engine.runtime.budget_id in engine.recovery.budget_ids())
+        if domain_requested and domain_owner_ready:
+            from .domain_learning import DomainLearning
+            self.domain_learning = DomainLearning(self)
+            handlers.update(self.domain_learning.handlers())
         if self.profile == 'concurrent':
             self.activities = engine.runtime.open_activities(
                 handlers, concurrent=True, workers=self.WORKERS, cell_capacity=1,
@@ -83,6 +95,19 @@ class FrameworkServices:
         except Refused:
             self.activities.intention(self.analysis_intention, purpose='analyze paid validation evidence',
                                       resolution='measurement summaries delivered to the regulator')
+        if self.domain_learning is not None:
+            self.domain_learning.bootstrap()
+
+    def enable_domain_research(self):
+        if self.domain_learning is not None:
+            return
+        if self.engine.env_name != 'cyber' or self.engine.cyber_mode != 'procedural':
+            raise Refused('domain research requires the procedural cyber environment')
+        from .domain_learning import DomainLearning
+        self.domain_learning = DomainLearning(self)
+        self.activities.handlers.update(self.domain_learning.handlers())
+        self.domain_learning.bootstrap()
+        self.engine.domain_research = True
 
     @staticmethod
     def _analyze(context):
@@ -246,6 +271,10 @@ class FrameworkServices:
 
     def _investigate(self, key, domain):
         d = self.descriptors[key]
+        if d.get('kind') == 'domain':
+            if self.domain_learning is None:
+                raise Refused('domain learning is not enabled')
+            return self.domain_learning.investigate(key, d)
         if d['versions'] != self._versions():
             raise Refused('measurement assumptions changed')
         errors = {n.id: n.evaluate(d['probe'])['mse'] for n in self.engine.forest.nets}
@@ -262,7 +291,7 @@ class FrameworkServices:
         versions = self._versions() if self.research.queue else None
         for key in list(self.research.queue):
             d = self.descriptors.get(key)
-            if d is None or d['versions'] != versions:
+            if d is None or (d.get('kind') != 'domain' and d['versions'] != versions):
                 del self.research.queue[key]
                 self.descriptors.pop(key, None)
                 self.engine.store.event('research-invalidated', key=key,
@@ -275,10 +304,20 @@ class FrameworkServices:
             self.blocked = str(exc)
             delivery = dict(delivered=[], served=0)
         if delivery['delivered']:
-            self.last_delivery = deepcopy(delivery['delivered'][-1][2])
-            unique = {key: payload for _, key, payload in delivery['delivered']}
-            self._analyze_deliveries(list(unique.values()))
-            self._send_deliveries(delivery['delivered'], unique)
+            validation = []
+            accepted = set()
+            for waiter, key, payload in delivery['delivered']:
+                if payload.get('kind') == 'domain':
+                    if key not in accepted:
+                        self.domain_learning.accept(payload)
+                        accepted.add(key)
+                else:
+                    validation.append((waiter, key, payload))
+            if validation:
+                self.last_delivery = deepcopy(validation[-1][2])
+                unique = {key: payload for _, key, payload in validation}
+                self._analyze_deliveries(list(unique.values()))
+                self._send_deliveries(validation, unique)
         self.descriptors = {k: v for k, v in self.descriptors.items() if k in self.research.queue}
         del self.research.history[:-200]
         del self.research.latency[:-200]
@@ -333,6 +372,10 @@ class FrameworkServices:
             filtered_gap_flops=filter_pressure(self.pressure['filtered_gap_flops'], gap, 4),
             shadow_price=shadow_price_step(self.pressure['shadow_price'],
                 max(0, sum(burn.values())), max(0, e.income), eta=1.0/(cap*cap), lam_max=1.0))
+        if self.domain_learning is not None:
+            self.domain_learning.observe_event(e.forest.cycle)
+            self.domain_learning.request(e.forest.cycle)
+            self.domain_learning.assess(e.forest.cycle)
 
     def block(self):
         scores = [{'context': ctx, 'n': self.reliability.n(node, ctx),
@@ -350,9 +393,12 @@ class FrameworkServices:
                              verified_events=self.task_scores, scores=scores),
             interoception=dict(self.pressure, unit='flops',
                 shadow_price_unit='declared utility/flop; uncalibrated diagnostic', role='diagnostic'),
-            activities=dict(role='validation analysis on companion cells; Forest training unchanged',
+            activities=dict(role=('validation and acquisition in bindings; Forest rehearses verified experience'
+                                 if self.domain_learning else
+                                 'validation analysis on companion cells; Forest training unchanged'),
                             profile=self.profile,
-                            recent=deepcopy(self.analysis_recent)))
+                            recent=deepcopy(self.analysis_recent)),
+            domain_learning=self.domain_learning.block() if self.domain_learning else dict(enabled=False))
 
     def _exchange_block(self):
         """Read-only: counts and the last deliveries, with evidence age
@@ -375,6 +421,7 @@ class FrameworkServices:
 
     def snapshot_state(self):
         return dict(version=1, last_cycle=self.gate.last_cycle,
+            domain_learning=deepcopy(self.domain_learning.state) if self.domain_learning else None,
             research=self.research.snapshot_state(), descriptors=deepcopy(self.descriptors),
             recent=deepcopy(self.recent), last_delivery=deepcopy(self.last_delivery),
             pressure=dict(self.pressure), task_scores=self.task_scores,
@@ -398,3 +445,7 @@ class FrameworkServices:
         self.reliability.rows = {(node, ctx): list(rows)[-40:]
                                  for node, ctx, rows in state.get('reliability_rows', [])}
         self.reliability.base = deepcopy(state.get('reliability_base', {}))
+        if state.get('domain_learning'):
+            self.enable_domain_research()
+            self.domain_learning.state = deepcopy(state['domain_learning'])
+            self.domain_learning.rebuild_contexts()

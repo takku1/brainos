@@ -132,7 +132,7 @@ class Budgets:
 
     def _subtree_records(self, root_bid):
         return [json.loads(body) for (body,) in
-                self.store.db.execute(SUBTREE_SQL, (root_bid,))]
+                self.store.read_rows(SUBTREE_SQL, (root_bid,))]
 
     def fund(self, budget, principal, amount, *, issued_by="operator"):
         """Operator income into an EXISTING budget (no new record).
@@ -253,8 +253,8 @@ class Budgets:
         return settled
 
     def _attempt_running(self, key):
-        row = self.store.db.execute(
-            "SELECT 1 FROM records WHERE kind='governed-job' AND id=?", (key,)).fetchone()
+        row = self.store.read_one(
+            "SELECT 1 FROM records WHERE kind='governed-job' AND id=?", (key,))
         return bool(row) and self.store.get("governed-job", key).get("status") == "running"
 
     def charge(self, hold_id, amount):
@@ -325,9 +325,9 @@ class Budgets:
     def holding_counts(self):
         """Stored holdings: {"live": HELD reservations, "terminal": SPENT
         or RELEASED, kept until reclaim()}. Counted in SQLite."""
-        live, total = self.store.db.execute(
+        live, total = self.store.read_one(
             "SELECT COALESCE(SUM(json_extract(body,'$.state') = 'HELD'), 0),"
-            " COUNT(*) FROM records WHERE kind='holding'").fetchone()
+            " COUNT(*) FROM records WHERE kind='holding'")
         return {"live": live, "terminal": total - live}
 
     def reclaim(self):
