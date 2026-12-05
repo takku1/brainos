@@ -20,6 +20,37 @@ def engine(**kw):
 
 
 class HealthTest(unittest.TestCase):
+    def test_learning_health_labels_owner_denominator_and_keeps_zero(self):
+        e = engine()
+        try:
+            e.router.enabled = True
+            e.router.owner_cycles = 10
+            for trained, expected_status, text in (
+                    (9, 'ok', '90% owner opportunities learning'),
+                    (0, 'warn', '0% owner opportunities learning')):
+                with self.subTest(trained=trained):
+                    e.router.owner_trained = trained
+                    health = e.readouts.health([])
+                    row = next(r for r in health['functional_health']
+                               if r['key'] == 'learning_starvation')
+                    self.assertEqual(row['status'], expected_status)
+                    self.assertIn(text, row['evidence'])
+                    self.assertIsNone(health['activity']['all_cells_fraction'])
+        finally:
+            e.store.close()
+
+    def test_learning_health_without_measurements_stays_unknown(self):
+        e = engine()
+        try:
+            e.router.enabled = False
+            health = e.readouts.health([])
+            row = next(r for r in health['functional_health']
+                       if r['key'] == 'learning_starvation')
+            self.assertEqual(row['status'], 'not_measured')
+            self.assertIn('not measured', row['evidence'])
+        finally:
+            e.store.close()
+
     def test_forest_default_is_unlimited(self):
         e = engine()
         try:

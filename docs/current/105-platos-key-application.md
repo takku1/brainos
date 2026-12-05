@@ -7,6 +7,13 @@ Consolidated findings: [106 final engineering report](106-platos-key-final-repor
 
 ## Why it matters here
 
+Current research framing: [152 DRCF](152-developmental-reentrant-cognitive-field.md)
+places Plato's Key within contextual representational interoperability. The hub
+proposal below is a historical engineering option, not a universal latent space
+or system mind. Recipient-specific recurrent reasoning and persistent collective
+contexts require separate implementation and qualification. Results in docs
+106 and 136-138 retain their original scope.
+
 Rev2 Section 04 lists a `representational` message family and Section
 07 "latent encoder/decoder versioning"; doc 101 deferred both behind
 G1-G4, and doc 103 has now passed G1-G6 for symbolic messages. The

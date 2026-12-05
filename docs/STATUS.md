@@ -27,13 +27,27 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+DRCF framing (2026-12-05): [152](current/152-developmental-reentrant-cognitive-field.md)
+and [ADR 0029](adr/0029-drcf-as-a-deferred-research-framework.md) connect contextual
+interoperability, recurrent collective cognition and developmental identity.
+This is a deferred hypothesis after O1-O4 prerequisites. No live field,
+consciousness mechanism or new controller is implemented. The offline
+`tools/drcf_compare.py` checks paired receipt matching and full-cost utility
+arithmetic; no DRCF comparative experiments or scientific qualification exist.
+Negative hub/oscillator evidence and frozen runners remain unchanged.
+
 Objective graph direction (2026-12-05):
 [151](current/151-endogenous-objective-graph-development.md) and
 [ADR 0028](adr/0028-objectives-evolve-through-existing-owners.md) specify durable
 goal revisions and typed relationships through existing owners, beginning in O1
 in core and demo. The current research-question path is partial evidence, not
-independent objective lifecycle or cell deliberation. This is design only;
-implementation and new acceptance checks remain pending.
+independent objective lifecycle or cell deliberation. The Activities-owned
+record/intention bridge is partially implemented; full O1-O4 acceptance remains
+pending. [153](current/153-live-review-and-objective-prerequisite-repair.md)
+records the read-only live review, fail-closed prerequisite/cycle repairs and
+health-denominator/zero/unknown corrections. The objectives helper classification
+now reflects its actual Activities import. The 75 focused checks pass; changes
+have not been loaded into the existing live process.
 
 2026-12-05 working-tree checkpoint (not a deployment or scientific qualification
 claim): S1-S3 landed through `8613004`, and S6 V2 passed B1-B9 in its bounded

@@ -5,6 +5,11 @@ Not a claim about consciousness; it tests the functional, measurable part.
 
 ## Hypothesis (owner, informal)
 
+Later framing: [152 DRCF](152-developmental-reentrant-cognitive-field.md) studies
+recurrent, contextual collective state without requiring an averaged hub or
+permanent main mind. It does not overturn the negative results below or qualify
+a replacement. This report preserves the original hypothesis and experiment.
+
 The "harmonic layer" of the earlier Mizuki designs and the Plato's-key hub
 in BrainOS may be the same kind of thing: a shared representation that is
 not stored explicitly in any cell's data but emerges from all the cells'

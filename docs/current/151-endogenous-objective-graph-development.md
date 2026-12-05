@@ -1,12 +1,29 @@
 # 151 Endogenous objective graph development
 
-Status: architectural design, 2026-12-05. Implementation and qualification are
-pending. Decision: [ADR 0028](../adr/0028-objectives-evolve-through-existing-owners.md).
+Status: architectural design with a partial implemented record/commitment slice,
+2026-12-05. Full integration and scientific qualification remain pending.
+Decision: [ADR 0028](../adr/0028-objectives-evolve-through-existing-owners.md).
 Extends [145](145-purpose-drives-goals-and-intentions.md),
 [149](149-minimal-origin-application.md) and
 [150](150-live-domain-learning-integration.md) in both core and live demo.
 
 ## Decision and current evidence
+
+Implementation checkpoint (2026-12-05): `Activities` now mixes in
+`ObjectiveRecords`, with scoped durable revisions, typed relations, exact
+intention references, bounded records and execution-time revalidation.
+`DomainLearning` has a record bridge and the Observatory has graph projections.
+These narrower implementation facts supersede the missing-code observations
+below; they do not establish independent local deliberation or O1-O4 acceptance.
+The helper is classified active-core because Activities imports it directly;
+this classification does not qualify autonomous objective development.
+
+Prerequisites fail closed across revisions: changing either endpoint makes
+the relation stale and blocks pursuit until the same dependency is revalidated
+against both current revisions. Historical `requires` edges remain obligations
+and participate in cycle rejection. Revising wording or priority does not
+withdraw a prerequisite. Explicit dependency withdrawal is not implemented;
+use a distinct successor objective when changing the dependency structure.
 
 Use a persistent, versioned objective graph, revised through the existing
 evidence-to-action feedback loop. A graph is the representation; feedback is

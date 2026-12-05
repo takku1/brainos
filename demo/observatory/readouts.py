@@ -442,16 +442,18 @@ class Readouts:
         cs = sum(status.values())
         out["activity"] = {"counts": status,
                            "learning_fraction": (status.get("learning", 0)
-                                                 / cs if cs else None)}
+                                                 / cs if cs else None),
+                           "fraction_basis": "cell-cycles"}
         rt = getattr(self.e, "router", None)
         if rt is not None and rt.enabled and rt.owner_cycles:
             # Routing mode (doc 90): a non-owner idling on another
             # campaign's cycle is by design, not starvation. Learning is
             # measured over the owners who were offered the cycle.
-            out["activity"]["all_cells_fraction"] =                 out["activity"]["learning_fraction"]
+            out["activity"]["all_cells_fraction"] = out["activity"]["learning_fraction"]
             out["activity"]["learning_fraction"] = (rt.owner_trained
                                                     / rt.owner_cycles)
             out["activity"]["basis"] = "owners of the cycle's campaign"
+            out["activity"]["fraction_basis"] = "owner opportunities"
         half = len(recs) // 2
         reg, population = {}, {}
         for i, r in enumerate(recs):
@@ -583,6 +585,14 @@ class Readouts:
                       and (g.get("change") is None or g["change"] > -0.05))
         skips_sum = sum(c.get("skips", 0) for c in nets)
         conc = recs[-1].get("concentration") if recs else None
+        learning_fraction = out["activity"]["learning_fraction"]
+        learning_status = ("crit" if "learning_frozen" in last_diag_codes else
+                           "warn" if starving_n or (learning_fraction is not None
+                                                    and learning_fraction < 0.5) else
+                           "not_measured" if learning_fraction is None else "ok")
+        learning_evidence = ("not measured" if learning_fraction is None else
+                             "%.0f%% %s learning" % (
+                                 learning_fraction * 100, out["activity"]["fraction_basis"]))
         out["functional_health"] = [
             {"key": "unmet_objectives", "label": "Persistent unmet objectives",
              "status": ("warn" if stuck_n or "intent_below_target" in last_diag_codes else "ok"),
@@ -611,8 +621,8 @@ class Readouts:
                         else ("warn" if out["communication"]["no_value"] > 0 else "ok")),
              "evidence": "%d/%d edges delta<=0" % (out["communication"]["no_value"], out["communication"]["valued"]) if out["communication"]["valued"] else "no edges measured"},
             {"key": "learning_starvation", "label": "Learning starvation",
-             "status": ("crit" if "learning_frozen" in last_diag_codes else ("warn" if (out["activity"]["learning_fraction"] or 1.0) < 0.5 or starving_n else "ok")),
-             "evidence": "%.0f%% cell-cycles learning · %d starving" % ((out["activity"]["learning_fraction"] or 0) * 100, starving_n)},
+             "status": learning_status,
+             "evidence": "%s · %d starving" % (learning_evidence, starving_n)},
             {"key": "competence_loss", "label": "Loss of acquired competence (retention)",
              "status": ("not_measured" if not ret_vals else ("warn" if ret_loss else "ok")),
              "evidence": ("%d cell(s) regressed vs last visit (worst %+.3f MSE, threshold -0.02)"
@@ -688,7 +698,8 @@ class Readouts:
             poor = b["fraction"] is not None and b["fraction"] < 0.05
             add("high" if poor else "medium",
                 "Cells are mostly not learning",
-                "only %.0f%% of cell-cycles trained" % (lf * 100),
+                "only %.0f%% of %s trained" % (
+                    lf * 100, h["activity"].get("fraction_basis", "cell-cycles")),
                 "free training budget (see communication and budget)"
                 if poor else "budget is fine: the scheduler grants few "
                 "training slots per cycle (slot allocation, not money)")

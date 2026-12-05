@@ -133,7 +133,9 @@ class ObjectiveRecords:
             if relation == 'requires':
                 adjacency = {}
                 for r in existing:
-                    if r['relation'] == 'requires' and self._relation_current(r):
+                    # Revision makes an edge stale, not withdrawn. Otherwise
+                    # updating either endpoint could hide a dependency cycle.
+                    if r['relation'] == 'requires':
                         adjacency.setdefault(r['source'], []).append(r['target'])
                 pending, seen = [target], set()
                 while pending:
@@ -158,12 +160,17 @@ class ObjectiveRecords:
             raise Refused('objective is stale or inactive')
         requirements = {}
         for r in self._records('objective-relation'):
-            if r['source'] == key and r['relation'] == 'requires' and r['source_revision'] == revision:
-                requirements.setdefault(r['target'], []).append(r['target_revision'])
+            if r['source'] == key and r['relation'] == 'requires':
+                # Historical dependencies remain obligations until explicitly
+                # revalidated at both current endpoint revisions. A parent
+                # priority/wording change must not silently unblock pursuit.
+                requirements.setdefault(r['target'], []).append(
+                    (r['source_revision'], r['target_revision']))
         for target, versions in requirements.items():
             dependency = self._get('objective', target)
             self._objective_purpose(dependency)
-            if dependency['revision'] not in versions or dependency['state'] != 'resolved':
+            if ((revision, dependency['revision']) not in versions
+                    or dependency['state'] != 'resolved'):
                 raise Refused('objective prerequisite unresolved or stale')
         return goal
 

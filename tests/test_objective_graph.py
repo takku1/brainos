@@ -74,6 +74,36 @@ class ObjectiveGraphTest(unittest.TestCase):
         with self.assertRaisesRegex(Refused, 'stale'):
             self.revise(g, state='suspended')
 
+    def test_parent_revision_cannot_silently_drop_prerequisites(self):
+        parent, dependency = self.goal('parent'), self.goal('dependency')
+        self.a.objective_relation('parent', 'requires', 'dependency',
+            evidence=self.evidence, reason='necessary competence')
+        revised = self.revise(parent, priority_reason='more urgent')
+        with self.assertRaisesRegex(Refused, 'prerequisite'):
+            self.a.objective_ready('parent', revised['revision'])
+        with self.assertRaisesRegex(Refused, 'prerequisite'):
+            self.a.intention('bypass', purpose='protect', resolution=revised['criteria'],
+                objective='parent', objective_revision=revised['revision'])
+        resolved = self.revise(dependency, state='resolved', outcome=dict(
+            criterion=dependency['criteria'], satisfied=True, evaluator='probe'))
+        # Both endpoint revisions need explicit, evidence-backed revalidation.
+        with self.assertRaisesRegex(Refused, 'prerequisite'):
+            self.a.objective_ready('parent', revised['revision'])
+        self.a.objective_relation('parent', 'requires', resolved['id'],
+            evidence=self.evidence, reason='revalidated both endpoints')
+        self.assertEqual(self.a.objective_ready('parent', revised['revision']), revised)
+
+    def test_parent_revision_cannot_hide_a_prerequisite_cycle(self):
+        parent, dependency = self.goal('parent'), self.goal('dependency')
+        self.a.objective_relation('parent', 'requires', 'dependency',
+            evidence=self.evidence, reason='necessary competence')
+        revised = self.revise(parent, priority_reason='more urgent')
+        with self.assertRaisesRegex(Refused, 'cyclic'):
+            self.a.objective_relation('dependency', 'requires', 'parent',
+                evidence=self.evidence, reason='would close stale-edge cycle')
+        self.assertEqual(self.a._get('objective', 'parent'), revised)
+        self.assertEqual(self.a._get('objective', 'dependency'), dependency)
+
     def test_revision_stops_queued_work_and_does_not_infer_adoption(self):
         g = self.goal('investigate')
         self.assertFalse(self.a.snapshot()['intention'])

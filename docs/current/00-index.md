@@ -180,6 +180,13 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [148-live-agenda-audit-and-bounded-activation.md](148-live-agenda-audit-and-bounded-activation.md) | Running-system evidence, bounded activation criteria and serial learning admission repair |
 | [149-minimal-origin-application.md](149-minimal-origin-application.md) | Minimal-origin design: one founder, hidden-frontier estate, purpose-driven agenda, phases O1-O4 |
 
+## Deferred collective cognition research
+
+| Document | Scope |
+| --- | --- |
+| [152-developmental-reentrant-cognitive-field.md](152-developmental-reentrant-cognitive-field.md) | DRCF synthesis, mathematical framing, existing-owner mapping and deferred matched-control experiments; ADR 0029 |
+| [153-live-review-and-objective-prerequisite-repair.md](153-live-review-and-objective-prerequisite-repair.md) | Read-only live observations, prerequisite revision/cycle repair and accurate health denominators |
+
 ## Archive policy
 
 Objective development: [151](151-endogenous-objective-graph-development.md)

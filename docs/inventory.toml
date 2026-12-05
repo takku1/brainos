@@ -27,7 +27,7 @@
 "brainos.cognition" = "active-core"
 "brainos.cognition.acquisition" = "active-core"
 "brainos.cognition.activities" = "active-core"
-"brainos.cognition.objectives" = "integration-candidate" # Activities-owned objective records
+"brainos.cognition.objectives" = "active-core" # Activities-owned record helpers; not DRCF qualification
 "brainos.cognition.concepts" = "active-core"
 "brainos.cognition.control" = "active-core"
 "brainos.cognition.development" = "active-core"

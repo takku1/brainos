@@ -37,6 +37,18 @@ propose revisions from evidence. Shared goals and competence references do not
 imply shared authority or automatic cell creation. This is an O1 architectural
 requirement; implementation and O1-O4 qualification remain pending.
 
+## Collective cognition research boundary
+
+[DRCF](current/152-developmental-reentrant-cognitive-field.md) unifies the
+proposed research on Plato's Key interoperability, developmental organization
+and persistent collective identity ([ADR 0029](adr/0029-drcf-as-a-deferred-research-framework.md)).
+Collective contexts would arise through selective recurrent interactions and
+affect subsequent local cognition, without requiring a permanent central mind
+or universal latent vector. This is a deferred research hypothesis, not a
+qualified runtime layer. Existing owners and authorized purpose remain binding;
+O1-O4 integration takes priority. Closed consensus/oscillator implementations
+remain closed. Offline receipt comparison is not mechanism qualification.
+
 ## Settled decisions
 
 Changing any of these needs new evidence and an ADR.

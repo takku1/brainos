@@ -19,6 +19,12 @@ organization must demonstrate their value against simpler
 alternatives. Emergent intelligence is the research hypothesis,
 not an assumed property of the implementation.
 
+[Developmental Reentrant Cognitive Field (DRCF)](docs/current/152-developmental-reentrant-cognitive-field.md)
+is the proposed synthesis of Plato's Key interoperability, developmental
+organization and persistent collective identity through recurrent interaction.
+It remains a research hypothesis; O1-O4 integration and local competence take
+priority over implementing collective workspaces.
+
 ADNE (Asynchronous Developmental Neural Ecology) is the current
 architectural approach — one package (`src/brainos`) holding the
 trusted kernel and the ecology — not the definition of the whole
