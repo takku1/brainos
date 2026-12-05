@@ -178,6 +178,7 @@ own reproducibility requirements. Source and declared controls govern claims.
 | [146-observatory-overhaul.md](146-observatory-overhaul.md) | Live-data audit, committed-state workbench and scoped resource projections |
 | [147-purpose-directed-development-integration.md](147-purpose-directed-development-integration.md) | Source-derived developmental integration gaps and fixture-assistance isolation |
 | [148-live-agenda-audit-and-bounded-activation.md](148-live-agenda-audit-and-bounded-activation.md) | Running-system evidence, bounded activation criteria and serial learning admission repair |
+| [149-minimal-origin-application.md](149-minimal-origin-application.md) | Minimal-origin design: one founder, hidden-frontier estate, purpose-driven agenda, phases O1-O4 |
 
 ## Archive policy
 
