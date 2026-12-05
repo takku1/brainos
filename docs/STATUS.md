@@ -27,6 +27,20 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Post-reboot audit (2026-12-05):
+[154](current/154-post-reboot-developmental-audit.md) verifies continued run
+identity, balanced training accounting and the corrected live health label.
+Domain learning remains off. All 56 retained peer edges are retired, and recent
+measured-development windows refuse for insufficient per-window reserve. The
+generic pressure scalar is a churn count; developmental need and opportunity
+are now defined separately from that diagnostic. A reproduced pending-handoff
+bug is repaired in the working tree (21 developmental-memory and seven temporal
+checks pass), awaiting later activation. Broad regression plus dependency-correct
+semantic rerun cover 1,185 passing tests and one skip; the system-Python broad
+command had five dependency import errors, so this is composite coverage, not
+a single green full-suite command (exact evidence in doc 154). No reset, added
+funding, forced communication or cap change was performed.
+
 DRCF framing (2026-12-05): [152](current/152-developmental-reentrant-cognitive-field.md)
 and [ADR 0029](adr/0029-drcf-as-a-deferred-research-framework.md) connect contextual
 interoperability, recurrent collective cognition and developmental identity.
@@ -46,8 +60,9 @@ record/intention bridge is partially implemented; full O1-O4 acceptance remains
 pending. [153](current/153-live-review-and-objective-prerequisite-repair.md)
 records the read-only live review, fail-closed prerequisite/cycle repairs and
 health-denominator/zero/unknown corrections. The objectives helper classification
-now reflects its actual Activities import. The 75 focused checks pass; changes
-have not been loaded into the existing live process.
+now reflects its actual Activities import. The 75 focused checks pass. At that
+checkpoint changes were not loaded; the later operator reboot and scoped
+activation evidence are recorded in doc 154.
 
 2026-12-05 working-tree checkpoint (not a deployment or scientific qualification
 claim): S1-S3 landed through `8613004`, and S6 V2 passed B1-B9 in its bounded

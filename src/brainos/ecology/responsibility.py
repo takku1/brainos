@@ -313,7 +313,12 @@ class ResponsibilityRouter:
             if shared and not self._blocked("dedicate", r, cycle):
                 keeper = shared[0]
                 others = [q for q, o in self.owners.items()
-                          if keeper in o and q != r]
+                          if keeper in o and q != r and q not in busy]
+                # The trigger campaign r is not the one being moved. Protect
+                # q's existing trial too, so another stuck owner cannot hand
+                # it back before its actual verification visits arrive.
+                if not others:
+                    continue
                 q = others[0]
                 cands = [c for c in live if c != keeper]
                 if not cands:

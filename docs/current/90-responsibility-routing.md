@@ -1,5 +1,12 @@
 # Responsibility Routing (doc 90)
 
+Later correctness note (2026-12-05): [154](154-post-reboot-developmental-audit.md)
+records a live pending-handoff reversal and its regression repair. Dedication
+must protect the campaign being moved as well as the stuck trigger campaign;
+an outgoing campaign awaiting verification cannot be moved again by dedication.
+The live widening heuristic and routed training-floor limitations are audited
+there separately from the historical engineering smoke below.
+
 Status: IMPLEMENTED (core + live demo, on by default). Core:
 `src/brainos/ecology/responsibility.py` (domain-free; the caller
 supplies a WORLD with `live()` and `err(key, cell)`). Demo adapter:

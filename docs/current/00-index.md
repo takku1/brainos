@@ -186,6 +186,7 @@ own reproducibility requirements. Source and declared controls govern claims.
 | --- | --- |
 | [152-developmental-reentrant-cognitive-field.md](152-developmental-reentrant-cognitive-field.md) | DRCF synthesis, mathematical framing, existing-owner mapping and deferred matched-control experiments; ADR 0029 |
 | [153-live-review-and-objective-prerequisite-repair.md](153-live-review-and-objective-prerequisite-repair.md) | Read-only live observations, prerequisite revision/cycle repair and accurate health denominators |
+| [154-post-reboot-developmental-audit.md](154-post-reboot-developmental-audit.md) | Verified run/resource/communication findings, pending-handoff repair and developmental need/opportunity framing |
 
 ## Archive policy
 

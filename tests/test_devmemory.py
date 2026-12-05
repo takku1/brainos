@@ -199,6 +199,28 @@ class World:
 
 
 class RouterTest(unittest.TestCase):
+    def test_dedication_cannot_move_a_campaign_awaiting_verification(self):
+        w = World(['a', 'b'], {(r, c): 0.3 for r in ('x', 'y', 'z')
+                              for c in ('a', 'b')})
+        router = ResponsibilityRouter(rebalance_every=1, verify_visits=2)
+        router.owners = {'x': ['a'], 'y': ['a'], 'z': ['b']}
+        router.visits = {'x': [0.3] * 3, 'z': [0.3] * 3}
+        first = router.rebalance(w, ['x', 'y', 'z'], 1)
+        self.assertEqual((first['op'], first['regime']), ('dedicate', 'y'))
+        # z is also stuck; it must not hand y straight back to a before
+        # the first trial has received its two actual campaign visits.
+        for cycle in (2, 3):
+            router.rebalance(w, ['x', 'y', 'z'], cycle)
+            router.reconcile(w, cycle)
+            self.assertEqual(router.owners['y'], ['b'])
+            self.assertEqual(len(router.pending), 1)
+        restored = ResponsibilityRouter()
+        restored.restore_state(json.loads(json.dumps(router.snapshot_state())))
+        for cycle in (4, 5):
+            restored.observe(w, 'y', cycle, {'b'})
+        self.assertFalse(restored.pending)
+        self.assertEqual(restored.log[-1]['op'], 'confirm')
+
     def test_retest_confirmation_is_linked_across_checkpoint(self):
         mem = DevelopmentalMemory(explore_every=1)
         mem.record_failure('route-reassign', ['x'], 0)

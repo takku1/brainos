@@ -37,6 +37,15 @@ propose revisions from evidence. Shared goals and competence references do not
 imply shared authority or automatic cell creation. This is an O1 architectural
 requirement; implementation and O1-O4 qualification remain pending.
 
+Developmental need denotes evidence of a purpose-relevant shortfall or
+uncertainty. A developmental opportunity is a feasible proposed change with a
+causal hypothesis, matched alternative and independently checked net value over
+a declared horizon. These extend existing valuation and owner contracts; they
+do not introduce a scalar global drive. Churn, idleness, error and model size
+are diagnostics whose causes require investigation. Unknown value remains
+unknown. [154](current/154-post-reboot-developmental-audit.md) defines this
+framing and separates it from the legacy churn-based pressure readout.
+
 ## Collective cognition research boundary
 
 [DRCF](current/152-developmental-reentrant-cognitive-field.md) unifies the
