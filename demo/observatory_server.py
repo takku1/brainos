@@ -94,7 +94,10 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                  seed_start=DEMO_SEED_START, edge_mode="learned",
                  growth=False, env_name="seasons", divide=False,
                  development="measured", cyber_mode=None, training_workers=None,
-                 work_dir=None):
+                 work_dir=None, activity_profile="serial"):
+        if activity_profile not in ("serial", "concurrent"):
+            raise ValueError("unknown activity profile")
+        self.activity_profile = activity_profile
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if development not in DEVELOPMENT_MODES:
@@ -593,6 +596,8 @@ def main():
                          "demo DevOps controllers (comparison arm)")
     ap.add_argument("--cyber-mode", choices=("procedural", "fixture"), default=None,
                     help="procedural for measured runs; fixed fixture for legacy comparisons")
+    ap.add_argument("--activity-profile", choices=("serial", "concurrent"), default="serial",
+                    help="staged-job execution profile (ADR 0021 S3); serial is the reference")
     ap.add_argument("--training-workers", type=int, default=None,
                     help="bounded private-copy training workers (1..32; live cyber default 2)")
     args = ap.parse_args()
@@ -601,7 +606,8 @@ def main():
                         edge_mode=args.edge_mode, growth=args.growth,
                         divide=not args.no_divide,
                         development=args.development, cyber_mode=args.cyber_mode,
-                        training_workers=args.training_workers, work_dir=args.work_dir)
+                        training_workers=args.training_workers, work_dir=args.work_dir,
+                        activity_profile=args.activity_profile)
     except Refused as exc:
         if "already has an owner" not in str(exc):
             raise

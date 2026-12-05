@@ -1,0 +1,62 @@
+[
+ {
+  "profile": "serial",
+  "cycles": 120,
+  "nets": 1,
+  "total_s": 6.665,
+  "dispatch_s": 0.1837,
+  "dispatch_calls": 41,
+  "jobs": 41,
+  "max_wave": 1,
+  "jobs_per_call": 1.0,
+  "statuses": {
+   "completed": 41
+  },
+  "balanced": true
+ },
+ {
+  "profile": "concurrent",
+  "cycles": 120,
+  "nets": 1,
+  "total_s": 6.052,
+  "dispatch_s": 0.1485,
+  "dispatch_calls": 41,
+  "jobs": 41,
+  "max_wave": 1,
+  "jobs_per_call": 1.0,
+  "statuses": {
+   "completed": 41
+  },
+  "balanced": true
+ },
+ {
+  "profile": "serial",
+  "cycles": 120,
+  "nets": 1,
+  "total_s": 5.974,
+  "dispatch_s": 0.1152,
+  "dispatch_calls": 41,
+  "jobs": 41,
+  "max_wave": 1,
+  "jobs_per_call": 1.0,
+  "statuses": {
+   "completed": 41
+  },
+  "balanced": true
+ },
+ {
+  "profile": "concurrent",
+  "cycles": 120,
+  "nets": 1,
+  "total_s": 6.013,
+  "dispatch_s": 0.1383,
+  "dispatch_calls": 41,
+  "jobs": 41,
+  "max_wave": 1,
+  "jobs_per_call": 1.0,
+  "statuses": {
+   "completed": 41
+  },
+  "balanced": true
+ }
+]

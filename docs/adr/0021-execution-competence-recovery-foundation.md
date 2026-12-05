@@ -1,8 +1,9 @@
 # ADR 0021: One execution contract, several strategies (R2/R3/R7 foundation)
 
-Status: **accepted; S1 and S2 implemented**, S2 2026-12-05 (proposed at
-`c286cfa`, design frozen at `bd785e4`, S6 checkpoint `a2d9d12`). S3 remains
-open ([ARCHITECTURE](../ARCHITECTURE.md), R2/R3/R7).
+Status: **accepted; S1, S2 and S3 implemented**, S2 and S3 2026-12-05
+(proposed at `c286cfa`, design frozen at `bd785e4`, S6 checkpoint `a2d9d12`).
+Neural training as staged work remains a later slice
+([ARCHITECTURE](../ARCHITECTURE.md), R2/R3/R7).
 
 ## Context
 
@@ -154,6 +155,47 @@ Observatory's staged work dispatches through `step_jobs`; serialized
 `execute` remains the reference control. Acceptance: parity digest
 unchanged under the serialized control; measured overhead, useful
 concurrency and throughput against the current path; 24/24 recovery drills.
+
+S3 as implemented.
+
+- **Profile.** `Engine(activity_profile=...)` (CLI `--activity-profile`)
+  declares the execution profile, and `FrameworkServices` opens Activities
+  with it. Activities keeps the profile durable and refuses a mismatched
+  owner when it is constructed.
+- **Reference control.** `serial` is the reference and its path is
+  unchanged.
+- **Concurrent profile.** `concurrent` (4 workers, per-cell capacity 1,
+  analysis declared read-only) admits each cycle's analysis jobs. It binds
+  them round-robin over the runtime cells and dispatches them in one
+  `step_jobs` wave through the Scheduler's bounded dispatcher.
+- **Competence version.** Both profiles check the Forest-owned competence
+  version (S2).
+
+Evidence is in `experiments/s3/`.
+
+- **Parity.** The 120-cycle digest is `a57be0cf56d2bdb9` under both profiles.
+  It equals pre-S3 HEAD. That digest changed from `d563c22e8301725a` at
+  `9844e2c` (fixture isolation): treasury reserves differ, while every net,
+  edge, probe and metric is identical to `768a84f` across all 120 cycles.
+  S2 did not move it.
+- **Overhead, concurrency and throughput** (`tools/s3_dispatch_measure.py`,
+  120 cycles, two runs per profile):
+  - The same 41 jobs completed with the same results under both profiles,
+    with budgets balanced.
+  - The largest wave was 1. Research capacity is 1, so the current workload
+    never has two analysis jobs ready together, and useful concurrency is 0.
+  - Dispatch costs 0.12–0.18 s per 120 cycles under serial and 0.14–0.15 s
+    under concurrent, within noise. Total cycle time is unchanged.
+  - The concurrent profile is qualified as correct and available. It earns
+    nothing until the workload offers parallel staged work, so serial stays
+    the default.
+- **Recovery drills.** The new `concurrent` drill configuration ran 24
+  trials: 21 checked, 3 skipped by the drill's own applicability rules,
+  0 failed. The default configurations also ran 24 trials (21 checked,
+  0 failed). This matches the S1 record.
+- **Tests.** `tests/test_s3_observatory_activities.py` checks profile
+  equivalence, refusal of an unknown profile, the durable profile against a
+  switch, and the Forest version on runtime cells.
 
 **Later (after S1-S3): neural training as staged work.** Training jobs
 admitted and settled through the same contract while keeping private-copy

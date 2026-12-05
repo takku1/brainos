@@ -56,6 +56,8 @@ KILLED = 77
 MONEY = ("budget", "holding")
 CONFIGS = {
     "live": dict(nets=1, env_name="cyber", edge_mode="dynamic"),
+    "concurrent": dict(nets=3, env_name="cyber", edge_mode="dynamic",
+                       activity_profile="concurrent"),
     "legacy": dict(nets=3, env_name="cyber", development="legacy",
                    growth=True, divide=True),
     "intent": dict(nets=3, env_name="intent"),

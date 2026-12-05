@@ -1,0 +1,4451 @@
+{
+"elapsed_s": 5.127009599993471,
+"per": [
+{
+"cycle": 1,
+"regime": "context-0",
+"nets": {
+"n0": "4ba16ba64946735e"
+},
+"edges": [],
+"probe": {
+"n0": 0.237712324554
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.2377123245543626,
+"best_mse": 0.2377123245543626,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 41328
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 2,
+"regime": "context-0",
+"nets": {
+"n0": "5dfd1d2e8798290f"
+},
+"edges": [],
+"probe": {
+"n0": 0.196574221
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.19657422100011968,
+"best_mse": 0.19657422100011968,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 82656
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 3,
+"regime": "context-0",
+"nets": {
+"n0": "be5629d7a7baa2d5"
+},
+"edges": [],
+"probe": {
+"n0": 0.236398198483
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.2363981984829313,
+"best_mse": 0.2363981984829313,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 123984
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 4,
+"regime": "context-0",
+"nets": {
+"n0": "23cbaa9942ef9383"
+},
+"edges": [],
+"probe": {
+"n0": 0.155946724926
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.15594672492572256,
+"best_mse": 0.15594672492572256,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 165312
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 5,
+"regime": "context-0",
+"nets": {
+"n0": "95a2f0daf0eb2afe"
+},
+"edges": [],
+"probe": {
+"n0": 0.093149243559
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.09314924355901057,
+"best_mse": 0.09314924355901057,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 206640
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 6,
+"regime": "context-0",
+"nets": {
+"n0": "947fef538eaa0664"
+},
+"edges": [],
+"probe": {
+"n0": 0.08179056612
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.08179056611954896,
+"best_mse": 0.08179056611954896,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 247968
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 7,
+"regime": "context-0",
+"nets": {
+"n0": "4bc5fffd635f8621"
+},
+"edges": [],
+"probe": {
+"n0": 0.099602965075
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.09960296507533409,
+"best_mse": 0.09960296507533409,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 289296
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 8,
+"regime": "context-0",
+"nets": {
+"n0": "3f09c94ac60a175a"
+},
+"edges": [],
+"probe": {
+"n0": 0.08828911358
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.08828911358048672,
+"best_mse": 0.08828911358048672,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 330624
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 9,
+"regime": "context-0",
+"nets": {
+"n0": "e041c70f1330c86c"
+},
+"edges": [],
+"probe": {
+"n0": 0.099519837973
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.09951983797305328,
+"best_mse": 0.09951983797305328,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 371952
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 10,
+"regime": "context-0",
+"nets": {
+"n0": "ff70f2eb478059de"
+},
+"edges": [],
+"probe": {
+"n0": 0.05236230018
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.05236230018020876,
+"best_mse": 0.05236230018020876,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 413280
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 11,
+"regime": "context-0",
+"nets": {
+"n0": "e9ae3fe6bf0855d5"
+},
+"edges": [],
+"probe": {
+"n0": 0.093021652572
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.0930216525724264,
+"best_mse": 0.0930216525724264,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 454608
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 12,
+"regime": "context-0",
+"nets": {
+"n0": "beb610051b677ade"
+},
+"edges": [],
+"probe": {
+"n0": 0.090311034251
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.0903110342506934,
+"best_mse": 0.0903110342506934,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 495936
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 13,
+"regime": "context-0",
+"nets": {
+"n0": "45a5e36d349708d2"
+},
+"edges": [],
+"probe": {
+"n0": 0.101479463836
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.10147946383558126,
+"best_mse": 0.10147946383558126,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 537264
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 14,
+"regime": "context-0",
+"nets": {
+"n0": "5335a415fd1beb44"
+},
+"edges": [],
+"probe": {
+"n0": 0.059849596352
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.05984959635241227,
+"best_mse": 0.05984959635241227,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 578592
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 15,
+"regime": "context-0",
+"nets": {
+"n0": "d9615b4470d0bad6"
+},
+"edges": [],
+"probe": {
+"n0": 0.066736677508
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.06673667750849427,
+"best_mse": 0.06673667750849427,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 619920
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 16,
+"regime": "context-0",
+"nets": {
+"n0": "0c4e95f79a04822a"
+},
+"edges": [],
+"probe": {
+"n0": 0.079394090743
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.07939409074278521,
+"best_mse": 0.07939409074278521,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 661248
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 17,
+"regime": "context-0",
+"nets": {
+"n0": "2b9cbf8fcd823930"
+},
+"edges": [],
+"probe": {
+"n0": 0.065876759857
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.0658767598565087,
+"best_mse": 0.0658767598565087,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 702576
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 18,
+"regime": "context-0",
+"nets": {
+"n0": "1ac9d8e63e798798"
+},
+"edges": [],
+"probe": {
+"n0": 0.056742640805
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.05674264080479078,
+"best_mse": 0.05674264080479078,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 743904
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 19,
+"regime": "context-0",
+"nets": {
+"n0": "456d04e3c77c0e43"
+},
+"edges": [],
+"probe": {
+"n0": 0.063412059028
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.06341205902825892,
+"best_mse": 0.06341205902825892,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 785232
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 20,
+"regime": "context-0",
+"nets": {
+"n0": "d6a724f9b041f0d1"
+},
+"edges": [],
+"probe": {
+"n0": 0.072080791707
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.07208079170715492,
+"best_mse": 0.07208079170715492,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 826560
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 21,
+"regime": "context-0",
+"nets": {
+"n0": "9cbd72bec1803904"
+},
+"edges": [],
+"probe": {
+"n0": 0.063426699497
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.06342669949731417,
+"best_mse": 0.06342669949731417,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 867888
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 22,
+"regime": "context-0",
+"nets": {
+"n0": "8a993fc7cdb574b7"
+},
+"edges": [],
+"probe": {
+"n0": 0.066252554912
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.06625255491160746,
+"best_mse": 0.06625255491160746,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 909216
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 23,
+"regime": "context-0",
+"nets": {
+"n0": "139acf1c9b179055"
+},
+"edges": [],
+"probe": {
+"n0": 0.043331142517
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.04333114251678169,
+"best_mse": 0.04333114251678169,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 950544
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 24,
+"regime": "context-0",
+"nets": {
+"n0": "9fb0e8e239a371a9"
+},
+"edges": [],
+"probe": {
+"n0": 0.068825269331
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.06882526933108785,
+"best_mse": 0.06882526933108785,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 991872
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 25,
+"regime": "context-1",
+"nets": {
+"n0": "969cd30460fbcd47"
+},
+"edges": [],
+"probe": {
+"n0": 0.151365992403
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.15136599240336646,
+"best_mse": 0.15136599240336646,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1033200
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 26,
+"regime": "context-1",
+"nets": {
+"n0": "29257df32717314b"
+},
+"edges": [],
+"probe": {
+"n0": 0.1014462267
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.10144622669996457,
+"best_mse": 0.10144622669996457,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1074528
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 27,
+"regime": "context-1",
+"nets": {
+"n0": "4d81d7af34fa96cd"
+},
+"edges": [],
+"probe": {
+"n0": 0.086203968514
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.08620396851410618,
+"best_mse": 0.08620396851410618,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1115856
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 28,
+"regime": "context-1",
+"nets": {
+"n0": "be64b5398c3118ff"
+},
+"edges": [],
+"probe": {
+"n0": 0.051807886223
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.05180788622293624,
+"best_mse": 0.05180788622293624,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1157184
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 29,
+"regime": "context-1",
+"nets": {
+"n0": "cc28cf55c00b4e6e"
+},
+"edges": [],
+"probe": {
+"n0": 0.047864219738
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.04786421973759008,
+"best_mse": 0.04786421973759008,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1198512
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 30,
+"regime": "context-1",
+"nets": {
+"n0": "b08c7df6bb439cba"
+},
+"edges": [],
+"probe": {
+"n0": 0.03538056961
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.035380569609612694,
+"best_mse": 0.035380569609612694,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1239840
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 31,
+"regime": "context-1",
+"nets": {
+"n0": "656296009d5daa38"
+},
+"edges": [],
+"probe": {
+"n0": 0.026408806506
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.026408806505706862,
+"best_mse": 0.026408806505706862,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1281168
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 32,
+"regime": "context-1",
+"nets": {
+"n0": "5460c9689cbd9579"
+},
+"edges": [],
+"probe": {
+"n0": 0.016354713333
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.016354713332622103,
+"best_mse": 0.016354713332622103,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1322496
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 33,
+"regime": "context-1",
+"nets": {
+"n0": "a928aa4caac22c3f"
+},
+"edges": [],
+"probe": {
+"n0": 0.017562972783
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.017562972783251543,
+"best_mse": 0.017562972783251543,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1363824
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 34,
+"regime": "context-1",
+"nets": {
+"n0": "cc6eb457124ecca1"
+},
+"edges": [],
+"probe": {
+"n0": 0.014650035569
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.014650035569263793,
+"best_mse": 0.014650035569263793,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1405152
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 35,
+"regime": "context-1",
+"nets": {
+"n0": "29174e10935b2c47"
+},
+"edges": [],
+"probe": {
+"n0": 0.010880597596
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.010880597596032653,
+"best_mse": 0.010880597596032653,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1446480
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 36,
+"regime": "context-1",
+"nets": {
+"n0": "c7a47e9ed645116c"
+},
+"edges": [],
+"probe": {
+"n0": 0.010940532784
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.010940532784300221,
+"best_mse": 0.010940532784300221,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1490268
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 2460,
+"measured": 0
+},
+"reserves": 7956212,
+"audit": true
+},
+{
+"cycle": 37,
+"regime": "context-1",
+"nets": {
+"n0": "bd1091a0f2018051"
+},
+"edges": [],
+"probe": {
+"n0": 0.010010091329
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.010010091328746749,
+"best_mse": 0.010010091328746749,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1531596
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 38,
+"regime": "context-1",
+"nets": {
+"n0": "077958cba637ae19"
+},
+"edges": [],
+"probe": {
+"n0": 0.011709049769
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.011709049768854814,
+"best_mse": 0.011709049768854814,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1572924
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 39,
+"regime": "context-1",
+"nets": {
+"n0": "371a27b74774ad37"
+},
+"edges": [],
+"probe": {
+"n0": 0.009696547142
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.009696547142120239,
+"best_mse": 0.009696547142120239,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1614252
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 40,
+"regime": "context-1",
+"nets": {
+"n0": "cc94053a33c5adec"
+},
+"edges": [],
+"probe": {
+"n0": 0.008916624959
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.008916624959410898,
+"best_mse": 0.008916624959410898,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1655580
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 41,
+"regime": "context-1",
+"nets": {
+"n0": "c414a4b80e5db723"
+},
+"edges": [],
+"probe": {
+"n0": 0.008885676085
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.008885676085100717,
+"best_mse": 0.008885676085100717,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1696908
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 42,
+"regime": "context-1",
+"nets": {
+"n0": "4ce8872308630f43"
+},
+"edges": [],
+"probe": {
+"n0": 0.009169641499
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.009169641499114672,
+"best_mse": 0.009169641499114672,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1738236
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 43,
+"regime": "context-1",
+"nets": {
+"n0": "fd30e832350bcd05"
+},
+"edges": [],
+"probe": {
+"n0": 0.006791590311
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.006791590311370793,
+"best_mse": 0.006791590311370793,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 1779564
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 44,
+"regime": "context-1",
+"nets": {
+"n0": "5154615eabe7aa78"
+},
+"edges": [],
+"probe": {
+"n0": 0.006656710361
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.006656710361067508,
+"best_mse": 0.006656710361067508,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1820892
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 45,
+"regime": "context-1",
+"nets": {
+"n0": "ce044798e5035443"
+},
+"edges": [],
+"probe": {
+"n0": 0.009306451754
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.009306451753714796,
+"best_mse": 0.009306451753714796,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 1862220
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 46,
+"regime": "context-1",
+"nets": {
+"n0": "77b89cf2938aa57e"
+},
+"edges": [],
+"probe": {
+"n0": 0.007018421542
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.007018421542448933,
+"best_mse": 0.007018421542448933,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1903548
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 47,
+"regime": "context-1",
+"nets": {
+"n0": "381776a3a47e445d"
+},
+"edges": [],
+"probe": {
+"n0": 0.005666301562
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.005666301561646821,
+"best_mse": 0.005666301561646821,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 1944876
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 48,
+"regime": "context-1",
+"nets": {
+"n0": "413701312b565cb4"
+},
+"edges": [],
+"probe": {
+"n0": 0.008964246041
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.008964246040639449,
+"best_mse": 0.008964246040639449,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 2001784
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 28700,
+"measured": 0
+},
+"reserves": 7929972,
+"audit": true
+},
+{
+"cycle": 49,
+"regime": "context-2",
+"nets": {
+"n0": "3b5d03ba0f1bb85a"
+},
+"edges": [],
+"probe": {
+"n0": 0.996037304527
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.9960373045265108,
+"best_mse": 0.9960373045265108,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2043112
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 50,
+"regime": "context-2",
+"nets": {
+"n0": "f32fe6bf46ef1ec5"
+},
+"edges": [],
+"probe": {
+"n0": 0.686306732512
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.6863067325115975,
+"best_mse": 0.6863067325115975,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2084440
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 51,
+"regime": "context-2",
+"nets": {
+"n0": "882af1364268ca99"
+},
+"edges": [],
+"probe": {
+"n0": 0.654714017813
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.6547140178132398,
+"best_mse": 0.6547140178132398,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2125768
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 52,
+"regime": "context-2",
+"nets": {
+"n0": "188ec594e439c24c"
+},
+"edges": [],
+"probe": {
+"n0": 0.449896408968
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.44989640896799254,
+"best_mse": 0.44989640896799254,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2167096
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 53,
+"regime": "context-2",
+"nets": {
+"n0": "2d0eefeeb331d3bf"
+},
+"edges": [],
+"probe": {
+"n0": 0.470320475
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.47032047500013113,
+"best_mse": 0.47032047500013113,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2208424
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 54,
+"regime": "context-2",
+"nets": {
+"n0": "4a75c7201bb3d39f"
+},
+"edges": [],
+"probe": {
+"n0": 0.43303813532
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.4330381353203421,
+"best_mse": 0.4330381353203421,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2249752
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 55,
+"regime": "context-2",
+"nets": {
+"n0": "0ffee1149a3c3434"
+},
+"edges": [],
+"probe": {
+"n0": 0.335216845886
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.3352168458861484,
+"best_mse": 0.3352168458861484,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2291080
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 56,
+"regime": "context-2",
+"nets": {
+"n0": "070bba7f1289b62b"
+},
+"edges": [],
+"probe": {
+"n0": 0.349379168169
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.34937916816932324,
+"best_mse": 0.34937916816932324,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2332408
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 57,
+"regime": "context-2",
+"nets": {
+"n0": "c3ec2ba6e6667264"
+},
+"edges": [],
+"probe": {
+"n0": 0.314769350532
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.31476935053236094,
+"best_mse": 0.31476935053236094,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2373736
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 58,
+"regime": "context-2",
+"nets": {
+"n0": "0754119d1f5da594"
+},
+"edges": [],
+"probe": {
+"n0": 0.277498495766
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.27749849576624913,
+"best_mse": 0.27749849576624913,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2415064
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 59,
+"regime": "context-2",
+"nets": {
+"n0": "4a8a5b5eab1b813e"
+},
+"edges": [],
+"probe": {
+"n0": 0.241286943082
+},
+"status": {
+"n0": "learning"
+},
+"metrics": {
+"avg_mse": 0.24128694308224244,
+"best_mse": 0.24128694308224244,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 2456392
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 60,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "214165eb817f42a2"
+},
+"edges": [],
+"probe": {
+"n0": 0.23083679435,
+"n4": Infinity
+},
+"status": {
+"n0": "learning",
+"n4": "idle"
+},
+"metrics": {
+"avg_mse": 0.23083679434959997,
+"best_mse": 0.23083679434959997,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 5012660
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 23370,
+"measured": 0
+},
+"reserves": 7935052,
+"audit": true
+},
+{
+"cycle": 61,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "8dda6510c399cbac"
+},
+"edges": [
+[
+"en0->n4",
+"dormant",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.590718776857,
+"n4": 0.292513315217
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.441616046037068,
+"best_mse": 0.292513315217073,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 288,
+"spent": 5069972
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 49440,
+"development": 0,
+"measured": 7216
+},
+"reserves": 7907748,
+"audit": true
+},
+{
+"cycle": 62,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "4a2c20903ee037ce"
+},
+"edges": [
+[
+"en0->n4",
+"dormant",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.412848488446,
+"n4": 0.239101803843
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.3259751461443432,
+"best_mse": 0.23910180384289415,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5119292
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 30624,
+"development": 0,
+"measured": 4264
+},
+"reserves": 7926565,
+"audit": true
+},
+{
+"cycle": 63,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "7b7db4d0326b9b0a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.463167002188,
+"n4": 0.263872907259
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.3635199547235335,
+"best_mse": 0.26387290725934726,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5168612
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 30624,
+"development": 0,
+"measured": 2952
+},
+"reserves": 7928048,
+"audit": true
+},
+{
+"cycle": 64,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "d621a0c9b336014d"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.544745051732,
+"n4": 0.242318771888
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.393531911810212,
+"best_mse": 0.24231877188817064,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5212892
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 4264
+},
+"reserves": 7951285,
+"audit": true
+},
+{
+"cycle": 65,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "3512a56c257b3bd8"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.38402483407,
+"n4": 0.21219572418
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.2981102791250061,
+"best_mse": 0.21219572418018595,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5257172
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 2952
+},
+"reserves": 7952768,
+"audit": true
+},
+{
+"cycle": 66,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "6ce965d7f74629e8"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.412471236295,
+"n4": 0.243208724311
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.3278399803026372,
+"best_mse": 0.2432087243106477,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 288,
+"spent": 5304404
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 7216
+},
+"reserves": 7951285,
+"audit": true
+},
+{
+"cycle": 67,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "974c6d91db298642"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.344791867274,
+"n4": 0.222125788902
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.28345882808773915,
+"best_mse": 0.2221257889015035,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5348684
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 4264
+},
+"reserves": 7951284,
+"audit": true
+},
+{
+"cycle": 68,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "975bc225b3e2ceac"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.558010958844,
+"n4": 0.261355898328
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.4096834285857064,
+"best_mse": 0.26135589832778927,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5392964
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 4264
+},
+"reserves": 7951285,
+"audit": true
+},
+{
+"cycle": 69,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "b9eb62c2ff4995ad"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.47658094009,
+"n4": 0.297802129904
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.38719153499704595,
+"best_mse": 0.29780212990440175,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5437244
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 4264
+},
+"reserves": 7951284,
+"audit": true
+},
+{
+"cycle": 70,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "597a76ae4c48054b"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"dormant",
+0.069920447219
+]
+],
+"probe": {
+"n0": 0.391584295622,
+"n4": 0.293382131988
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.34248321380495206,
+"best_mse": 0.293382131988331,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 5478572
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7951284,
+"audit": true
+},
+{
+"cycle": 71,
+"regime": "context-2",
+"nets": {
+"n0": "4afe1d39564350df",
+"n4": "deb176d1e06b4fde"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.175534377789
+]
+],
+"probe": {
+"n0": 0.483329252825,
+"n4": 0.196547606943
+},
+"status": {
+"n0": "consulting",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.3399384298840961,
+"best_mse": 0.1965476069433892,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 288,
+"spent": 5530844
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 24720,
+"development": 0,
+"measured": 7216
+},
+"reserves": 7932469,
+"audit": true
+},
+{
+"cycle": 72,
+"regime": "context-2",
+"nets": {
+"n0": "085205e6c8b69f00",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+0.175534377789
+]
+],
+"probe": {
+"n0": 0.489599541387,
+"n4": 0.255970066199
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.3727848037931792,
+"best_mse": 0.2559700661992759,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 144,
+"spent": 5577584
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 2460,
+"measured": 4264
+},
+"reserves": 7948826,
+"audit": true
+},
+{
+"cycle": 73,
+"regime": "context-0",
+"nets": {
+"n0": "fcb9c03641e2f961",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"dormant",
+0.175534377789
+]
+],
+"probe": {
+"n0": 0.324251618759,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "idle"
+},
+"metrics": {
+"avg_mse": 0.9230505303259762,
+"best_mse": 0.3242516187593759,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 5618912
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7951284,
+"audit": true
+},
+{
+"cycle": 74,
+"regime": "context-0",
+"nets": {
+"n0": "fe1ee55a8d5e0b25",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.312950475086,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.917399958489152,
+"best_mse": 0.3129504750857277,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 5681024
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 31608,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7925581,
+"audit": true
+},
+{
+"cycle": 75,
+"regime": "context-0",
+"nets": {
+"n0": "86a9bee1f47d5c5a",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.273333896901,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8975916693968468,
+"best_mse": 0.2733338969011172,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 5738096
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7944397,
+"audit": true
+},
+{
+"cycle": 76,
+"regime": "context-0",
+"nets": {
+"n0": "1250b9e142dfbecb",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.167035498651,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8444424702718083,
+"best_mse": 0.1670354986510404,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 1200,
+"spent": 5804024
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 19024
+},
+"reserves": 7944397,
+"audit": true
+},
+{
+"cycle": 77,
+"regime": "context-0",
+"nets": {
+"n0": "295a3daffae94183",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.135634719162,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8287420805270576,
+"best_mse": 0.1356347191615389,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 5861096
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7944398,
+"audit": true
+},
+{
+"cycle": 78,
+"regime": "context-0",
+"nets": {
+"n0": "b4f1717d2ad1ae15",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.100299991581,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8110747167368948,
+"best_mse": 0.10029999158121339,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 5918168
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7944397,
+"audit": true
+},
+{
+"cycle": 79,
+"regime": "context-0",
+"nets": {
+"n0": "1cb80806b3483946",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.068995617009,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.7954225294508973,
+"best_mse": 0.06899561700921833,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 5975240
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7944397,
+"audit": true
+},
+{
+"cycle": 80,
+"regime": "context-0",
+"nets": {
+"n0": "b3491cd46ca44df4",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.090852593058,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8063510174753968,
+"best_mse": 0.09085259305821745,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6032312
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7944398,
+"audit": true
+},
+{
+"cycle": 81,
+"regime": "context-0",
+"nets": {
+"n0": "d9aaa3c4af49c580",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.090207750325,
+"n4": 1.521849441893
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8060285961088977,
+"best_mse": 0.09020775032521909,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 1200,
+"spent": 6098240
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 19024
+},
+"reserves": 7944399,
+"audit": true
+},
+{
+"cycle": 82,
+"regime": "context-0",
+"nets": {
+"n0": "42e1f6b8175e148f",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.060283967764,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.833182795886193,
+"best_mse": 0.06028396776446349,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6155312
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 10168
+},
+"reserves": 7944397,
+"audit": true
+},
+{
+"cycle": 83,
+"regime": "context-0",
+"nets": {
+"n0": "7c1a32c333dc3103",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.068609449835,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "consulting"
+},
+"metrics": {
+"avg_mse": 0.8373455369216458,
+"best_mse": 0.06860944983536911,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6212384
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 84,
+"regime": "context-0",
+"nets": {
+"n0": "cf28a2dc85dd9390",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"dormant",
+-0.015341054289
+]
+],
+"probe": {
+"n0": 0.055977742956,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8310296834817311,
+"best_mse": 0.0559777429555397,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 6256172
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 2460,
+"measured": 0
+},
+"reserves": 7950308,
+"audit": true
+},
+{
+"cycle": 85,
+"regime": "context-0",
+"nets": {
+"n0": "bdf0de1354a31b5a",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.057078898674,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8315802613410347,
+"best_mse": 0.057078898674146866,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6318284
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 31608,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7927064,
+"audit": true
+},
+{
+"cycle": 86,
+"regime": "context-0",
+"nets": {
+"n0": "59976493aad7dc54",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.064813353072,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8354474885397646,
+"best_mse": 0.06481335307160668,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 1200,
+"spent": 6384212
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 19024
+},
+"reserves": 7944398,
+"audit": true
+},
+{
+"cycle": 87,
+"regime": "context-0",
+"nets": {
+"n0": "0c41e5d07dce6558",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.070534781023,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8383082025154815,
+"best_mse": 0.0705347810230405,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 768,
+"spent": 6441284
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 88,
+"regime": "context-0",
+"nets": {
+"n0": "21e22ed6c2d22464",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.059781697649,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8329316608283052,
+"best_mse": 0.059781697648687765,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6498356
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 89,
+"regime": "context-0",
+"nets": {
+"n0": "f32f9f4913f14cbe",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.061896505943,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8339890649755777,
+"best_mse": 0.0618965059432328,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6555428
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 90,
+"regime": "context-0",
+"nets": {
+"n0": "64b99f56cf34b7ff",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.045307778832,
+"n4": 1.606081624008
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.825694701420167,
+"best_mse": 0.045307778832411494,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6612500
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 91,
+"regime": "context-0",
+"nets": {
+"n0": "e5c1f617f7ff06e5",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.077075472949,
+"n4": 1.535366247556
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8062208602529738,
+"best_mse": 0.07707547294948566,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 1200,
+"spent": 6678428
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 17712
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 92,
+"regime": "context-0",
+"nets": {
+"n0": "771d160962c1d147",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"active",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.058831245552,
+"n4": 1.535366247556
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.7970987465544354,
+"best_mse": 0.05883124555240866,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 768,
+"spent": 6735500
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 12792,
+"development": 0,
+"measured": 8856
+},
+"reserves": 7945880,
+"audit": true
+},
+{
+"cycle": 93,
+"regime": "context-0",
+"nets": {
+"n0": "61fbd389cc755642",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"dormant",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.049399324955,
+"n4": 1.535366247556
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.7923827862559166,
+"best_mse": 0.04939932495537133,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 6776828
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 5904,
+"development": 0,
+"measured": 0
+},
+"reserves": 7952768,
+"audit": true
+},
+{
+"cycle": 94,
+"regime": "context-0",
+"nets": {
+"n0": "5f2bd39b7a279294",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"dormant",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.054835969239,
+"n4": 1.535366247556
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.7951011083977341,
+"best_mse": 0.05483596923900617,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 6823196
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 24720,
+"development": 0,
+"measured": 0
+},
+"reserves": 7933952,
+"audit": true
+},
+{
+"cycle": 95,
+"regime": "context-0",
+"nets": {
+"n0": "d1e94f0457eff54e",
+"n4": "3fc27b3c8144049a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.071622246208,
+"n4": 1.535366247556
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.8034942468823044,
+"best_mse": 0.07162224620814682,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 6869564
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 24720,
+"development": 0,
+"measured": 0
+},
+"reserves": 7933952,
+"audit": true
+},
+{
+"cycle": 96,
+"regime": "context-0",
+"nets": {
+"n0": "6aea5f12dda43b14",
+"n4": "3f1cf2d0eeb7859f"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.053684539087,
+"n4": 1.535366247556
+},
+"status": {
+"n0": "learning",
+"n4": "starving"
+},
+"metrics": {
+"avg_mse": 0.7945253933218189,
+"best_mse": 0.05368453908717586,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 6933032
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 41820,
+"measured": 0
+},
+"reserves": 7916852,
+"audit": true
+},
+{
+"cycle": 97,
+"regime": "context-3",
+"nets": {
+"n0": "6aea5f12dda43b14",
+"n4": "f469d3077b5934aa"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.960873655177,
+"n4": 0.717141256053
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8390074556151695,
+"best_mse": 0.7171412560534819,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 6974360
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 98,
+"regime": "context-3",
+"nets": {
+"n0": "6aea5f12dda43b14",
+"n4": "fb9f65f44759bbea"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.960873655177,
+"n4": 0.541856384159
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.7513650196681212,
+"best_mse": 0.5418563841593852,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7015688
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 99,
+"regime": "context-3",
+"nets": {
+"n0": "6aea5f12dda43b14",
+"n4": "e2bdf9d7c1bcb854"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.960873655177,
+"n4": 0.535969621205
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.7484216381908819,
+"best_mse": 0.5359696212049068,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7057016
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957191,
+"audit": true
+},
+{
+"cycle": 100,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "e2bdf9d7c1bcb854"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.535969621205
+},
+"status": {
+"n0": "learning",
+"n4": "idle"
+},
+"metrics": {
+"avg_mse": 0.8776706404523633,
+"best_mse": 0.5359696212049068,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7098344
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957189,
+"audit": true
+},
+{
+"cycle": 101,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "981a19421bcc3695"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.514199460963
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8667855603312564,
+"best_mse": 0.5141994609626931,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7139672
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 102,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "027424b1dd7a77a8"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.478665710313
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.849018685006541,
+"best_mse": 0.47866571031326216,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7181000
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957191,
+"audit": true
+},
+{
+"cycle": 103,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "70431c28f11db379"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.444601325268
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8319864924837899,
+"best_mse": 0.44460132526776,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7222328
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 104,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "a260914b07cdfffd"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.518762927739
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.869067293719362,
+"best_mse": 0.518762927738904,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7263656
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 105,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "1f60a3628d403258"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.558366442823
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8888690512616234,
+"best_mse": 0.558366442823427,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7304984
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 106,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "fe2f5d42dbc2146d"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.491056625701
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8552141427004125,
+"best_mse": 0.49105662570100506,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7346312
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957191,
+"audit": true
+},
+{
+"cycle": 107,
+"regime": "context-3",
+"nets": {
+"n0": "2b7f6af290464ef2",
+"n4": "9c090c3856c281df"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.541280127935
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8803258938172553,
+"best_mse": 0.5412801279346909,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7387640
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957191,
+"audit": true
+},
+{
+"cycle": 108,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "8dce10e6bf3eaf2d"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 1.2193716597,
+"n4": 0.546358507549
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8828650836244464,
+"best_mse": 0.5463585075490729,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7433888
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 4920,
+"measured": 1312
+},
+"reserves": 7952270,
+"audit": true
+},
+{
+"cycle": 109,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "10cfda2a658dfb48"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.376256678278
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.5500550454115556,
+"best_mse": 0.37625667827844467,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7475216
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 110,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "94966ea394b8e034"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.442403614597
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.5831285135707881,
+"best_mse": 0.44240361459690974,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7516544
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 111,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "837ced0e66962946"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.405210030388
+},
+"status": {
+"n0": "idle",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.5645317214663967,
+"best_mse": 0.40521003038812703,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7557872
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 112,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "81c9515f274899cb"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.530633048321
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.6272432304329216,
+"best_mse": 0.5306330483211766,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7599200
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 113,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "22e4c86db1872caa"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.396408644067
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.5601310283055859,
+"best_mse": 0.39640864406650533,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7640528
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957189,
+"audit": true
+},
+{
+"cycle": 114,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "ee2346e51e0bfceb"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.448734339332
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.5862938759383581,
+"best_mse": 0.4487343393320498,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7681856
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 115,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "b4665210f4f98c1a"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.516053142328
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.6199532774361854,
+"best_mse": 0.5160531423277044,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7723184
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957188,
+"audit": true
+},
+{
+"cycle": 116,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "a36fe54b62622fe8"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.469634563763
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.5967439881540758,
+"best_mse": 0.46963456376348517,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7764512
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 0
+},
+"reserves": 7958672,
+"audit": true
+},
+{
+"cycle": 117,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "42701e42dc7b5135"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.723853412545,
+"n4": 0.743508330028
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.7336808712865343,
+"best_mse": 0.7238534125446665,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 7805840
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957189,
+"audit": true
+},
+{
+"cycle": 118,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "a4fd02a1cde522ad"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.994584964768,
+"n4": 0.544206870751
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.7693959177597484,
+"best_mse": 0.5442068707514652,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7847168
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 119,
+"regime": "context-3",
+"nets": {
+"n0": "21a4a1d2a152d7f4",
+"n4": "6e0837cac0762c86"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.994584964768,
+"n4": 0.69209773444
+},
+"status": {
+"n0": "starving",
+"n4": "learning"
+},
+"metrics": {
+"avg_mse": 0.8433413496040882,
+"best_mse": 0.6920977344401449,
+"promoted": 0,
+"rejected": 1,
+"deliveries": 0,
+"spent": 7888496
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 0,
+"measured": 1312
+},
+"reserves": 7957190,
+"audit": true
+},
+{
+"cycle": 120,
+"regime": "context-3",
+"nets": {
+"n0": "a285825e5bb553e5",
+"n4": "dd7dbb9dfead5c84",
+"n8": "f1b3402343f68ccf"
+},
+"edges": [
+[
+"en0->n4",
+"retired",
+0.0
+],
+[
+"en4->n0",
+"retired",
+-0.038527075968
+]
+],
+"probe": {
+"n0": 0.994584964768,
+"n4": 0.439743963598,
+"n8": Infinity
+},
+"status": {
+"n0": "starving",
+"n4": "learning",
+"n8": "idle"
+},
+"metrics": {
+"avg_mse": 0.7171644641832534,
+"best_mse": 0.4397439635984753,
+"promoted": 1,
+"rejected": 0,
+"deliveries": 0,
+"spent": 11910514
+},
+"burn": {
+"cell_train": 41328,
+"edge_total": 0,
+"development": 31160,
+"measured": 1312
+},
+"reserves": 7925780,
+"audit": true
+}
+]
+}

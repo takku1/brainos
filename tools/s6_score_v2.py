@@ -1,4 +1,6 @@
-import json, collections, sys
+import collections
+import json
+import sys
 D = sys.argv[1]
 main = json.load(open(D + '/main.json')); sem = json.load(open(D + '/semantic.json')); llm = json.load(open(D + '/llm.json'))
 by = collections.defaultdict(dict)
@@ -42,7 +44,7 @@ for b in ('B1','B2','B3','B4','B5','B6','B7','B8'):
     for f in fails[b][:12]: print('   ', f)
 # summaries
 agg = collections.defaultdict(lambda: [0,0,0,0])
-for (fam, seed), arms in by.items():
+for arms in by.values():
     for arm, x in arms.items():
         g = agg[arm]; g[0]+=x['errors']; g[1]+=x['decided']; g[2]+=x['cases']; g[3]+=flops(x)
 for arm,(e,d,c,f) in sorted(agg.items()): print('%-10s errors %5d decided %5d/%d flops %.0fM' % (arm,e,d,c,f/1e6))

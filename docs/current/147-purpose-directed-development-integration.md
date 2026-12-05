@@ -239,3 +239,19 @@ landed together after a full regression. S3 is next: the Observatory on the
 Activities contract, with parity digest, overhead and 24/24 recovery drills.
 After S3 come the minimal-origin application and agenda qualification
 (steps 3 and 4 above). These are not done.
+
+## S3 checkpoint (2026-12-05)
+
+S3 is implemented and qualified ([ADR 0021](../adr/0021-execution-competence-recovery-foundation.md)
+§ S3 as implemented).
+
+- **Profiles.** The Observatory's staged work runs under a declared, durable
+  execution profile, with serial as the reference.
+- **Parity.** It is unchanged under both profiles.
+- **Recovery drills.** They pass with 0 failures.
+- **Concurrency.** It is correct but currently has nothing to do: research
+  capacity 1 gives waves of 1.
+
+The execution foundation (S1–S3) is complete. Next in this document's
+order is step 3, the minimal-origin generalist application, combined with
+replacing the supplied cybersecurity decomposition.

@@ -38,6 +38,7 @@ class _ExchangeHost:
 class FrameworkServices:
     MAX_PENDING = 8
     DELIVERY_TTL = 50          # cycles (the live runtime clock is cycle ticks)
+    WORKERS = 4                # concurrent-profile wave bound
 
     def __init__(self, engine):
         self.engine = engine
@@ -59,7 +60,18 @@ class FrameworkServices:
         self.task_scores = 0
         self.blocked = None
         self.analysis_recent = []
-        self.activities = engine.runtime.open_activities({'summarize-validation': self._analyze})
+        # ADR 0021 S3: the declared execution profile. 'serial' is the
+        # reference control; 'concurrent' dispatches the same staged jobs
+        # through the Scheduler's bounded per-cell waves. Activities keeps
+        # the profile durable and refuses a silent switch.
+        self.profile = getattr(engine, 'activity_profile', 'serial')
+        handlers = {'summarize-validation': self._analyze}
+        if self.profile == 'concurrent':
+            self.activities = engine.runtime.open_activities(
+                handlers, concurrent=True, workers=self.WORKERS, cell_capacity=1,
+                read_only=('summarize-validation',))
+        else:
+            self.activities = engine.runtime.open_activities(handlers)
         self.analysis_intention = 'framework:' + engine.runtime.budget_id
         # Communication Rev2 (docs 101-103): research deliveries travel as
         # governed epistemic messages with kernel-derived lineage. Cell
@@ -79,6 +91,58 @@ class FrameworkServices:
         return {'value': {'best_cell': best, 'observed_error': errors.get(best) if best else None,
                           'evidence_id': context['args']['evidence_id']},
                 'working_state': {'evidence_id': context['args']['evidence_id']}}
+
+    def _analyze_deliveries(self, payloads):
+        if self.profile != 'concurrent':
+            for payload in payloads:     # reference control, unchanged
+                self._analyze_delivery(payload)
+            return
+        cells = sorted(self.engine.runtime.scheduler.cells)
+        staged = [k for i, p in enumerate(payloads)
+                  if (k := self._stage(p, cells[i % len(cells)] if cells else None))]
+        if staged:
+            results = {r['id']: r for r in self.engine.runtime.scheduler.step_jobs(len(staged))}
+            for key in staged:
+                self._settle(key, results.get(key, {'status': 'waiting'}))
+        del self.analysis_recent[:-16]
+
+    def _stage(self, payload, worker):
+        """Admit one analysis job bound to worker; returns its key."""
+        if worker is None:
+            return None
+        key = self.analysis_intention + ':' + payload['key']
+        try:
+            self.activities.activity(key, self.analysis_intention)
+            try:
+                stored = self.activities._get('competence', worker)
+            except Refused:
+                stored = None
+            current = self.engine.runtime.scheduler.cells[worker]
+            if stored is not None and stored['version'] != competence_version(current):
+                self.activities.import_competence(worker, stored['version'])
+            self.activities.bind(key, key, worker)
+            self.activities.submit(key, key, 'summarize-validation',
+                args={'mse': payload['mse'], 'evidence_id': payload['key']}, cost={'ticks': 1})
+            return key
+        except Refused as exc:
+            self._blocked(key, exc)
+            return None
+
+    def _settle(self, key, rec):
+        self.analysis_recent.append({'job': key, 'status': rec['status'], 'result': rec.get('result')})
+        if rec['status'] in ('completed', 'failed', 'unknown', 'invalidated'):
+            try:
+                self.activities.reclaim(key)
+            except Refused as exc:
+                self._blocked(key, exc)
+
+    def _blocked(self, key, exc):
+        self.analysis_recent.append({'job': key, 'status': 'blocked', 'reason': str(exc)})
+        try:
+            self.activities.transition(key, 'cancel')
+            self.activities.reclaim(key)
+        except Refused:
+            pass
 
     def _analyze_delivery(self, payload):
         key = self.analysis_intention + ':' + payload['key']
@@ -213,8 +277,7 @@ class FrameworkServices:
         if delivery['delivered']:
             self.last_delivery = deepcopy(delivery['delivered'][-1][2])
             unique = {key: payload for _, key, payload in delivery['delivered']}
-            for payload in unique.values():
-                self._analyze_delivery(payload)
+            self._analyze_deliveries(list(unique.values()))
             self._send_deliveries(delivery['delivered'], unique)
         self.descriptors = {k: v for k, v in self.descriptors.items() if k in self.research.queue}
         del self.research.history[:-200]
@@ -288,6 +351,7 @@ class FrameworkServices:
             interoception=dict(self.pressure, unit='flops',
                 shadow_price_unit='declared utility/flop; uncalibrated diagnostic', role='diagnostic'),
             activities=dict(role='validation analysis on companion cells; Forest training unchanged',
+                            profile=self.profile,
                             recent=deepcopy(self.analysis_recent)))
 
     def _exchange_block(self):
