@@ -39,7 +39,9 @@ from demo import behavioral_inquiry as B  # noqa: E402
 from demo import behavioral_families as F  # noqa: E402
 from demo.relational_development import observe  # noqa: E402
 
-FROZEN = ROOT / "experiments" / "S6_PROTOCOL.sha256"
+# V1 (frozen at 33666fb, results 768a84f) is reproduced by checking out that
+# commit; this tree's code is V2 and is verified against the V2 manifest.
+FROZEN = ROOT / "experiments" / "S6_PROTOCOL_V2.sha256"
 ARMS = ("reader", "structural", "adaptive", "semantic", "llm", "cache", "oracle")
 
 
@@ -110,7 +112,12 @@ def _acquired(c, ctx, **kw):
     catalog, registry = D.learner_view(c)
     ctx["skill"] = out["skill"]
     ctx["probes_used"] = len(out["trace"])
+    deficiency = out.get("deficiency")
     meta = dict(status=out["status"], probes=len(out["trace"]), semantic_rounds=out["semantic_rounds"],
+                deficiency=deficiency and dict(kind=deficiency["kind"],
+                                               evidence=len(deficiency["evidence"]["contradictions"])
+                                               + bool(deficiency["evidence"]["emptied_by"]),
+                                               observations=deficiency["evidence"]["observations"]),
                 hypotheses=out["encounter"]["hypotheses"], informed=out["encounter"]["informed"],
                 rules=len(out["skill"]["rules"]) if out["skill"] else 0,
                 storage_bytes=len(encode(out["skill"])) if out["skill"] else 0,
@@ -285,7 +292,9 @@ def verify_frozen():
 def run(split, arms, seeds_per_family=3, families=None, workdir=None):
     if split == "heldout":
         verify_frozen()
-    specs = F.DEVELOPMENT if split == "development" else F.HELDOUT
+    # V2: V1 held-out families at V1 seeds are development material; held-out
+    # is the new V2 families plus fresh v2-seeded instances of V1 held-out.
+    specs = (F.DEVELOPMENT + F.HELDOUT) if split == "development" else (F.HELDOUT_V2 + F.HELDOUT)
     if families:
         specs = [s for s in specs if s["family"] in families]
     workdir = workdir or tempfile.mkdtemp(prefix="s6-qual-")
@@ -294,8 +303,13 @@ def run(split, arms, seeds_per_family=3, families=None, workdir=None):
         ctx["pin"], ctx["transport"] = _provider()
     records = []
     for spec in specs:
-        seeds = list(F.DEVELOPMENT_SEEDS if split == "development"
-                     else F.heldout_seeds(spec["family"]))[:seeds_per_family]
+        if split == "heldout":
+            seeds = F.heldout_seeds(spec["family"], version="v2")
+        elif spec in F.HELDOUT:
+            seeds = F.heldout_seeds(spec["family"])
+        else:
+            seeds = list(F.DEVELOPMENT_SEEDS)
+        seeds = seeds[:seeds_per_family]
         retained = None
         for seed in seeds:
             matched = None

@@ -31,7 +31,7 @@ from demo.relational_development import _attempt, _exists, _has_budget, _stage_j
 
 PROFILE = 's6-behavioral-1'
 COSTS = {'encounter': 40000, 'question': 3000000, 'learn': 20000, 'propose': 20000,
-         'reformulate': 60000}
+         'reformulate': 60000, 'counterexamples': 600000}
 # One stated exchange rate turns declared prices into decision utility: a
 # correct future decision is worth DECISION_FLOPS, and each decision row is
 # expected to recur EXPECTED_USES times over the retained skill's life. An
@@ -42,7 +42,11 @@ EXPECTED_USES = 10
 PROBE_COST = (3_000_000 + 20_000 + 4 + 2) / (DECISION_FLOPS * EXPECTED_USES)
 MAX_PROBES = 16
 SEMANTIC_ROUNDS = 2
-VERIFY_ROUNDS, VERIFY_PROBES = 2, 6
+VERIFY_ROUNDS, VERIFY_PROBES = 3, 16
+# Declarations and retained knowledge are candidate explanations: checked
+# first against counterexample rows, accepted cheaply only if none refutes them.
+DECLARED_CHECKS = 10        # rival-cover rows for a declared belief
+STRUCTURE_CHECKS = 8        # unanimous-belief rows per check, by stratum
 DECLARATIVE_VIEWS = ('catalog', 'schema', 'docs')
 
 E_GUIDE = ('Rules are JSON expressions. A write is accepted unless the rule is false; '
@@ -139,6 +143,7 @@ class BehavioralOperation:
                           skill=None, docs_text=[d['text'] for d in docs['documents']],
                           schema=schema['constraints'])
             value = dict(hypotheses=len(models.members), informed=len(params['informed']),
+                         informed_ids=params['informed'],
                          untranslatable=untranslatable, registry=registry is not None)
         elif op == 'question':
             models = restore(params['models'])
@@ -158,18 +163,37 @@ class BehavioralOperation:
             data = self.observation(args['receipt'], 'probe')
             if data['revision'] != params['catalog']['revision']:
                 raise Refused('probe and catalog revisions differ')
-            predicted = B.consensus(models, params['catalog'], params['registry'], data['row']) \
-                if models.members else None
-            models.update(dict(catalog=params['catalog'], row=data['row'], registry=params['registry']),
-                          data['accepted'], config=B.CONFIG, evidence=args['receipt'])
+            prefer = set(args.get('prefer') or []) & set(models.members)
+            query = dict(catalog=params['catalog'], row=data['row'], registry=params['registry'])
+            if models.members:
+                pred = models.predictions(dict(query, row=B.g1.row(data['row'])), config=B.CONFIG)
+                belief = {pred[m] for m in (prefer or models.members)}
+                predicted = next(iter(belief)) if len(belief) == 1 else None
+            else:
+                predicted = None
+            models.update(query, data['accepted'], config=B.CONFIG, evidence=args['receipt'])
             params['models'] = models.snapshot_state()
+            if predicted is not None and predicted != data['accepted']:
+                params['contradictions'] = (params.get('contradictions') or []) + [args['receipt']]
+            if not models.members and not params.get('emptied_by'):
+                params['emptied_by'] = args['receipt']
             value = dict(members=len(models.members), empty=not models.members,
+                         preferred=len(prefer & set(models.members)),
                          row=data['row'], accepted=data['accepted'], predicted=predicted,
                          contradicted=predicted is not None and predicted != data['accepted'])
+        elif op == 'counterexamples':
+            models = restore(params['models'])
+            observed = [e['query']['row'] for e in params['models']['events']]
+            value = B.counterexample_rows(models, params['catalog'], params['registry'],
+                                          prefer=args.get('prefer') or [], count=args['count'],
+                                          structure=args['structure'],
+                                          salt=[params['catalog']['revision'], args['salt']],
+                                          exclude=observed)
         elif op == 'reformulate':
             old = restore(params['models'])
-            proposed = []
+            proposed, offered = [], 0
             for p in self.semantic(args['semantic']):
+                offered += 1
                 payload = p.get('payload') or {}
                 if set(payload) != {'expr'}:
                     continue
@@ -178,23 +202,50 @@ class BehavioralOperation:
                 except Refused:
                     continue
             survivors = [old.candidate(m) for m in old.members]
+            if not proposed and not survivors:
+                # Nothing usable came back: a valid outcome, not a failure of
+                # the organism. Structural state is unchanged; the deficiency
+                # stands with this rejection recorded as evidence.
+                params['rejected_proposals'] = params.get('rejected_proposals', 0) + offered
+                value = dict(proposed=0, offered=offered, consistent=0, members=0)
+                return dict(value=value, params=params)
             models = B.model_set(proposed + survivors)
             for event in params['models']['events']:    # all recorded evidence still applies
                 models.update(event['query'], event['outcome'], config=event['config'],
                               evidence=event['evidence'])
             params['models'] = models.snapshot_state()
             params['informed'] = sorted({c['id'] for c in proposed} & set(models.members))
-            value = dict(proposed=len(proposed), consistent=len(params['informed']),
+            params['rejected_proposals'] = (params.get('rejected_proposals', 0) + offered
+                                            - len(params['informed']))
+            value = dict(proposed=len(proposed), offered=offered, consistent=len(params['informed']),
                          members=len(models.members))
         elif op == 'propose':
             models = restore(params['models'])
             # Unverified competence is not retained: the learner abstains.
-            rules = ([models.candidate(m)['payload'] for m in models.members]
-                     if args.get('retain', True) else [])
+            keep = [m for m in models.members
+                    if not args.get('subset') or m in set(args['subset'])]
+            rules = [models.candidate(m)['payload'] for m in keep] if args.get('retain', True) else []
             skill = dict(version=B.VERSION, rules=[dict(id=digest(r), version=B.VERSION, payload=r)
                                                    for r in rules]) if rules else None
             params['skill'] = skill
-            value = dict(skill=skill, status='retained' if skill else 'unsupported-representation')
+            deficiency = None
+            if skill is None:
+                # An explicit, scoped knowledge deficiency: evidence for future
+                # developmental choice (doc 145), never a forced representation.
+                events = params['models']['events']
+                deficiency = dict(
+                    kind=args.get('reason') or 'unsupported-representation',
+                    scope=dict(estate=self.estate_id, revision=params['catalog']['revision']),
+                    evidence=dict(observations=len(events),
+                                  contradictions=(params.get('contradictions') or [])[-8:],
+                                  emptied_by=params.get('emptied_by')),
+                    unresolved=dict(members=len(models.members),
+                                    rejected_proposals=params.get('rejected_proposals', 0)),
+                    representations=sorted({'g1' if 'g1' in models.candidate(m)['payload']
+                                            else 'expr' for m in models.members}) or ['none'])
+            params['deficiency'] = deficiency
+            value = dict(skill=skill, deficiency=deficiency,
+                         status='retained' if skill else deficiency['kind'])
         else:
             raise Refused('unregistered learning operation')
         return dict(value=value, params=params)
@@ -287,45 +338,72 @@ def _semantic_prompt(c, params_view, observations):
 
 def acquire(c, *, semantic=False, retained=None, max_probes=MAX_PROBES, cost=PROBE_COST, prefix='',
             declarations=True):
-    """Bounded adaptive acquisition. Returns skill, trace and strategy record."""
+    """Staged, uncertainty-sensitive acquisition (doc 144 V2).
+
+    A. Declarations and retained rules are candidate explanations. Counter-
+       example rows try to refute them against every rival; if none does,
+       they are retained at that cost (documentation earned trust).
+    B. Otherwise, value-of-information inquiry, then counterexample
+       verification rounds against the surviving belief. Contradictions that
+       persist leave an explicit deficiency rather than a forced rule.
+    """
     receipts = read_views(c, prefix + 'encounter')
     enc = stage(c, 'encounter', dict(catalog=receipts['catalog'], schema=receipts['schema'],
                                      docs=receipts['docs'], registry=receipts['registry'],
                                      retained=retained or [], declarations=declarations),
                 key=prefix + 'encounter')
-    trace, rounds, status = [], 0, 'converged'
-    verification, index, asked = [], 0, [0]
+    trace, rounds, verification = [], 0, []
+    informed = enc.get('informed_ids') or []
+    if informed:
+        checked = _verify(c, trace, informed, DECLARED_CHECKS, prefix + 'declared')
+        verification.append(checked['contradicted'])
+        if (checked['probed'] and not checked['contradicted'] and checked['preferred']
+                and not checked['unresolved']):
+            proposal = stage(c, 'propose', dict(subset=informed), key=prefix + 'proposed-skill')
+            return dict(skill=proposal['skill'], deficiency=proposal['deficiency'], trace=trace,
+                        encounter=enc, status='declared-verified', semantic_rounds=0,
+                        verification=verification)
+    index, asked, status = 0, [0], 'converged'
     for round_index in range(VERIFY_ROUNDS):
         status, rounds, index = _inquire(c, trace, rounds, index, max_probes, cost, semantic, prefix,
                                          asked)
-        if status in ('unsupported-representation',):
+        if status == 'unsupported-representation':
             break
-        # Independent verification on rows the model set did not choose,
-        # drawn from this acquisition's own encounter (stable on replay).
-        catalog = c['runtime'].store.get('instrument-receipt', receipts['catalog'])['result']['data']
-        contradicted = 0
-        for j, values in enumerate(B.verification_rows(catalog, round_index, VERIFY_PROBES)):
-            key = '%sverify:%d:%d' % (prefix, round_index, j)
-            seen = {encode(t['row']) for t in trace}
-            if encode(values) in seen:
-                continue
-            receipt = observe(c, 'probe', key, dict(row=values))
-            learned = stage(c, 'learn', dict(receipt=receipt), key=key + ':learn')
-            trace.append(dict(row=values, accepted=learned['accepted'], members=learned['members'],
-                              verification=True))
-            contradicted += learned['contradicted']
-            if learned['empty']:
-                break
-        verification.append(contradicted)
-        if contradicted == 0:
+        checked = _verify(c, trace, [], 0, '%sverify:%d' % (prefix, round_index),
+                          structure=VERIFY_PROBES)
+        verification.append(checked['contradicted'])
+        if checked['contradicted'] == 0 and checked['members']:
             break
     else:
         status = 'unverified'
-    proposal = stage(c, 'propose', dict(retain=status != 'unverified'), key=prefix + 'proposed-skill')
+    reason = status if status in ('unverified', 'unsupported-representation') else None
+    proposal = stage(c, 'propose', dict(retain=reason is None, reason=reason),
+                     key=prefix + 'proposed-skill')
     if proposal['skill'] is None:
-        status = 'unsupported-representation' if status != 'unverified' else status
-    return dict(skill=proposal['skill'], trace=trace, encounter=enc, status=status,
-                semantic_rounds=rounds, verification=verification)
+        status = proposal['status']
+    return dict(skill=proposal['skill'], deficiency=proposal['deficiency'], trace=trace, encounter=enc,
+                status=status, semantic_rounds=rounds, verification=verification)
+
+
+def _verify(c, trace, prefer, count, key, structure=STRUCTURE_CHECKS):
+    """Probe learner-chosen counterexample rows; report contradictions of the
+    preferred belief (all members when ``prefer`` is empty)."""
+    chosen = stage(c, 'counterexamples', dict(prefer=prefer, count=count, structure=structure,
+                                              salt=key), key=key + ':rows')
+    rows = chosen['rows']
+    out = dict(probed=0, contradicted=0, preferred=None, members=None,
+               unresolved=chosen['unresolved'])
+    for j, values in enumerate(rows):
+        receipt = observe(c, 'probe', '%s:%d' % (key, j), dict(row=values))
+        learned = stage(c, 'learn', dict(receipt=receipt, prefer=prefer), key='%s:%d:learn' % (key, j))
+        trace.append(dict(row=values, accepted=learned['accepted'], members=learned['members'],
+                          verification=True))
+        out['probed'] += 1
+        out['contradicted'] += learned['contradicted']
+        out['preferred'], out['members'] = learned['preferred'], learned['members']
+        if learned['empty'] or (prefer and not learned['preferred']):
+            break
+    return out
 
 
 def _inquire(c, trace, rounds, start, max_probes, cost, semantic, prefix, asked):

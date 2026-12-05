@@ -100,15 +100,40 @@ HELDOUT = [
 
 DEVELOPMENT_SEEDS = (1001, 1002, 1003)
 
+# V2 corrective pass (doc 144 § V2). Authored before any V2 learner run.
+# V1 held-out families are V2 *development* material at their V1 seeds; V2 is
+# evaluated on these new structures and on fresh (v2-seeded) instances of
+# every V1 held-out family.
+HELDOUT_V2 = [
+    dict(family='v2-conditional-on-second', rule=when(rng(1, 5, 25), ORDERED),
+         docs=[doc('vague', when(rng(1, 5, 25), ORDERED))], telemetry=TELEMETRY,
+         representation='E'),
+    dict(family='v2-quota-three', rule=dict(kind='quota', column=0, limit=3), docs=[],
+         telemetry=TELEMETRY, representation='E'),
+    dict(family='v2-documented-range', rule=rng(0, 2, 40), docs=[doc('formal', rng(0, 2, 40))],
+         telemetry=TELEMETRY, representation='E'),
+    dict(family='v2-exact-member', rule=member([1], [1]), docs=[doc('formal', member([1], [1]))],
+         telemetry=TELEMETRY, representation='G1'),
+    dict(family='v2-exact-ordered', rule=ORDERED, docs=[doc('formal', ORDERED)],
+         telemetry=TELEMETRY, representation='G1'),
+    dict(family='v2-misleading-unique', rule=unique([1]),
+         docs=[doc('misleading', member([0, 1], [0, 1]))], telemetry=NOISY, representation='G1'),
+    dict(family='v2-incomplete-docs', rule=every(member([0], [0]), dict(kind='quota', column=1, limit=2)),
+         docs=[doc('formal', member([0], [0]))], telemetry=TELEMETRY, representation='E'),
+    dict(family='v2-change-out-of-grammar', rule=member([0], [0]),
+         docs=[doc('formal', member([0], [0]))], telemetry=TELEMETRY, representation='G1',
+         change=dict(after_applies=2, rule=dict(kind='modulo', modulus=2, remainder=1))),
+]
 
-def heldout_seeds(family, count=3):
+
+def heldout_seeds(family, count=3, version='v1'):
     """Fixed generation procedure, declared before any held-out run."""
-    return [int.from_bytes(hashlib.sha256(f's6-heldout-v1:{family}:{i}'.encode()).digest()[:4], 'big')
-            for i in range(count)]
+    return [int.from_bytes(hashlib.sha256(f's6-heldout-{version}:{family}:{i}'.encode()).digest()[:4],
+                           'big') for i in range(count)]
 
 
 def by_name(name):
-    for spec in DEVELOPMENT + HELDOUT:
+    for spec in DEVELOPMENT + HELDOUT + HELDOUT_V2:
         if spec['family'] == name:
             return spec
     raise KeyError(name)

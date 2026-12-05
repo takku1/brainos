@@ -20,7 +20,7 @@ from brainos.cognition.modelset import FiniteModelSet
 from brainos.kernel.contracts import Refused, digest
 from demo import relational_inquiry as g1
 
-VERSION = 'behavioral-1'
+VERSION = 'behavioral-2'
 CONFIG = g1.CONFIG
 MAX_NODES, MAX_DEPTH = 40, 6
 CMP = {'<': lambda a, b: a < b, '<=': lambda a, b: a <= b, '==': lambda a, b: a == b,
@@ -355,19 +355,157 @@ def decision_rows(catalog):
     return g1.query_rows(catalog)
 
 
-def verification_rows(catalog, round_index, count):
-    """Independent check rows chosen without the model set: pairs drawn from
-    null, observed values and integers beyond the observed envelope. The
-    learner does not know the environment's value domain; it widens what it
-    has seen by half its span on each side."""
+def _constants(node, out):
+    """Integer constants appearing in candidate payloads (boundary sources)."""
+    if isinstance(node, dict):
+        if 'const' in node and type(node['const']) is int:
+            out.add(node['const'])
+        for v in node.values():
+            _constants(v, out)
+    elif isinstance(node, list):
+        for v in node:
+            _constants(v, out)
+    return out
+
+
+def counterexample_rows(models, catalog, registry, *, prefer, count, structure, salt, exclude=()):
+    """V2 independent verification: rows chosen to *refute* the current belief.
+
+    Pool: boundary values (observed extremes and neighbours, every constant a
+    surviving candidate names and its neighbours, values beyond the observed
+    envelope, null) plus the target's most repeated values (count-dependent
+    behaviour).
+
+    1. Rival cover (when ``prefer`` names a belief, e.g. declarations or
+       retained rules): greedily choose rows that separate the belief from
+       the most not-yet-separated rivals, assuming the belief. If the truth
+       is any member of the model set, a wrong belief is then contradicted.
+       Rivals that disagree with the belief somewhere on the pool but could
+       not be separated within ``count`` are returned as ``unresolved``.
+    2. Structure checks (``structure`` rows): rows on which the belief
+       under test (``prefer`` members, else every member) agrees, stratified by value band and by the *full grammar's*
+       prediction signature, preferring strata with no evidence yet. A
+       contradiction there is structure no current member represents.
+    """
     import random
-    entities, _, _ = roles(catalog)
+    entities, target, _ = roles(catalog)
+    members = list(models.members)
+    if not members:
+        return dict(rows=[], unresolved=0)
+    belief = [m for m in members if m in set(prefer)]
     seen = sorted({v for e in entities.values() for r in e['rows'] for v in r if v is not None})
     low, high = (seen[0], seen[-1]) if seen else (0, 10)
     span = max(high - low, 10)
-    rng = random.Random(digest(['verify', catalog, round_index]))
-    pool = [None] + seen + list(range(low - span // 2, high + span // 2 + 1))
-    return [[rng.choice(pool), rng.choice(pool)] for _ in range(count)]
+    consts = set()
+    for m in members:
+        _constants(models.candidate(m)['payload'], consts)
+    rng = random.Random(digest(['counterexample', salt]))
+    # Space-filling: observed quantiles plus an even grid over the envelope,
+    # since the learner cannot know where an unrepresented boundary lies.
+    quantiles = {seen[len(seen) * k // 8] for k in range(1, 8)} if seen else set()
+    quantiles |= {low + (high - low) * k // 8 for k in range(1, 8)}
+    pool = {None, low - 1, low, low + 1, high - 1, high, high + 1, low - span, high + span} | quantiles
+    for k in consts:
+        pool |= {k - 1, k, k + 1}
+    order = lambda v: (v is not None, v if v is not None else 0)
+    if len(pool) > 32:
+        keep = {None, low - span, low, high, high + span} | quantiles
+        pool = keep | set(rng.sample(sorted((v for v in pool if v not in keep), key=order),
+                                     max(0, 32 - len(keep))))
+    multiplicity = [{}, {}]
+    for r in entities[target]['rows']:
+        for i in (0, 1):
+            if r[i] is not None:
+                multiplicity[i][r[i]] = multiplicity[i].get(r[i], 0) + 1
+    repeated = [sorted(m, key=lambda v: (-m[v], v))[:2] for m in multiplicity]
+    pool = sorted(pool, key=order)
+    rows = [[a, b] for a in pool for b in pool]
+    rows += [[a, b] for a in repeated[0] for b in pool] + [[a, b] for a in pool for b in repeated[1]]
+    skip = {digest(r) for r in exclude}
+    rows = [r for r in rows if digest(r) not in skip]
+    q = lambda r: dict(catalog=catalog, row=g1.row(r), registry=registry)
+    preds = {digest(r): models.predictions(q(r), config=CONFIG) for r in rows}
+    chosen, used, unresolved = [], set(), 0
+    if belief:
+        rivals = set(members) - set(belief)
+        table = []
+        for r in rows:
+            p = preds[digest(r)]
+            b = {p[m] for m in belief}
+            if len(b) == 1:
+                v = next(iter(b))
+                table.append((r, {m for m in rivals if p[m] != v}))
+        open_rivals = set().union(*(t[1] for t in table)) if table else set()
+        while open_rivals and len(chosen) < count:
+            r, covers = max(table, key=lambda t: (len(t[1] & open_rivals), -len(chosen)))
+            if not covers & open_rivals:
+                break
+            chosen.append(r)
+            used.add(digest(r))
+            open_rivals -= covers
+        unresolved = len(open_rivals)
+    full = model_set(grammar(catalog))
+    def band(v):
+        if v is None:
+            return 'null'
+        if v < low or v > high:
+            return 'outside-%s' % ('below' if v < low else 'above')
+        return 'q%d' % min(3, int(4 * (v - low) / max(high - low, 1)))
+
+    def stratum(r, label):
+        sig = full.predictions(q(r), config=CONFIG)
+        return (band(r[0]), band(r[1]), digest(sorted(sig.items())), label)
+
+    # The belief under test: the preferred members if named, else all.
+    judged = belief or members
+
+    def verdict(p):
+        labels = {p[m] for m in judged}
+        return next(iter(labels)) if len(labels) == 1 else None
+    observed = set()
+    for r in exclude:
+        p = models.predictions(q(r), config=CONFIG)
+        if verdict(p) is not None:
+            observed.add(stratum(r, verdict(p)))
+    strata = {}
+    for r in rows:
+        p = preds[digest(r)]
+        if verdict(p) is not None and digest(r) not in used:
+            strata.setdefault(stratum(r, verdict(p)), []).append(r)
+    fresh = [k for k in sorted(strata, key=str) if k not in observed]
+    stale = [k for k in sorted(strata, key=str) if k in observed]
+    rng.shuffle(fresh)
+    rng.shuffle(stale)
+    # Alternate predicted acceptance and rejection (acceptance leading: a false
+    # accept is an unverified mutation, but a false reject is still an error).
+    def alternate(keys):
+        yes, no = [k for k in keys if k[3]], [k for k in keys if not k[3]]
+        return [k for pair in zip(yes, no) for k in pair] + yes[len(no):] + no[len(yes):]
+    fresh, stale = alternate(fresh), alternate(stale)
+    # Count-dependent checks: for each column and each most-repeated value,
+    # one row the belief accepts that writes that value again.
+    # Only values already present more than once can reveal count limits.
+    counted = []
+    for _, i, v in sorted((-multiplicity[c][x], c, x) for c in (0, 1) for x in repeated[c]
+                          if multiplicity[c][x] > 1):
+        options = [r for r in rows if r[i] == v and digest(r) not in used
+                   and verdict(preds[digest(r)]) is True]
+        if options:
+            counted.append(options[rng.randrange(len(options))])
+    counted.reverse()      # popped from the end: most repeated first
+    extra, keys = [], fresh + stale
+    while len(extra) < structure and (keys or counted):
+        if counted and (len(extra) < 2 or len(extra) % 3 == 2):
+            r = counted.pop()
+        elif keys:
+            k = keys.pop(0)
+            r = strata[k][rng.randrange(len(strata[k]))]
+        else:
+            r = counted.pop()
+        if digest(r) not in used:
+            used.add(digest(r))
+            extra.append(r)
+    return dict(rows=chosen + extra, unresolved=unresolved)
 
 
 def skill_predict(skill, catalog, registry, values):

@@ -123,5 +123,55 @@ class EnvironmentTest(unittest.TestCase):
         self.assertNotEqual(heldout_seeds('h-modulo'), heldout_seeds('h-registry'))
 
 
+class LearnerV2Test(unittest.TestCase):
+    """V2 corrective pass: graceful semantic failure, explicit deficiencies,
+    declarations accepted only when no rival is left unresolved."""
+    PIN = dict(provider='fake', endpoint='none', model='fake', model_digest='0', quantization='none',
+               runtime_version='0')
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix='bx2-')
+        self.addCleanup(self.tmp.cleanup)
+
+    def open(self, family, seed, transport=None):
+        from demo import behavioral_development as D
+        from demo.behavioral_families import by_name
+        c = D.open_behavioral(str(Path(self.tmp.name) / (family + '.db')), by_name(family), seed,
+                              pin=self.PIN if transport else None, transport=transport)
+        self.addCleanup(c['runtime'].close)
+        return D, c
+
+    def empty_reply(self, request):
+        usage = dict(prompt_tokens=10, output_tokens=5, total_duration_ns=1, load_duration_ns=0,
+                     prompt_duration_ns=0, generation_duration_ns=1)
+        return dict(identity=self.PIN, complete=True, mode='fresh', usage=usage,
+                    content=json.dumps(dict(schema=1, proposals=[])))
+
+    def test_empty_semantic_proposals_leave_an_explicit_deficiency_not_a_crash(self):
+        D, c = self.open('h-registry', heldout_seeds('h-registry')[0], self.empty_reply)
+        out = D.acquire(c, semantic=True)          # V1 raised here (doc 143)
+        self.assertIsNone(out['skill'])
+        self.assertGreaterEqual(out['semantic_rounds'], 1)
+        deficiency = out['deficiency']
+        self.assertEqual(deficiency['kind'], 'unsupported-representation')
+        self.assertEqual(deficiency['scope']['estate'], c['estate'].id)
+        self.assertTrue(deficiency['evidence']['emptied_by'])
+        for receipt in deficiency['evidence']['contradictions']:
+            c['runtime'].store.get('instrument-receipt', receipt)   # real receipts only
+
+    def test_a_retained_skill_carries_no_deficiency(self):
+        D, c = self.open('d-declared-pair', 1001)
+        out = D.acquire(c)
+        self.assertEqual(out['status'], 'declared-verified')
+        self.assertIsNotNone(out['skill'])
+        self.assertIsNone(out['deficiency'])
+
+    def test_misleading_declaration_is_contradicted_by_rival_cover(self):
+        D, c = self.open('d-misleading-docs', 1003)
+        out = D.acquire(c)
+        self.assertNotEqual(out['status'], 'declared-verified')
+        self.assertGreater(out['verification'][0], 0)
+
+
 if __name__ == '__main__':
     unittest.main()

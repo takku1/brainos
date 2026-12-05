@@ -1,6 +1,8 @@
 # 144 S6 behavioural acquisition: frozen qualification protocol
 
-Status: protocol. Frozen by `experiments/S6_PROTOCOL.sha256` before any held-out run.
+Status: V1 frozen at `33666fb` (results `768a84f`, doc 143). V2 corrective pass below,
+frozen by `experiments/S6_PROTOCOL_V2.sha256`. V1 is reproduced by checking out
+`33666fb`; this tree's code is V2.
 Follows doc 143. The doc 143 schema-visible environments and their negative semantic
 result stay as they are. This protocol adds environments where the schema does not
 declare every rule.
@@ -196,3 +198,128 @@ Errors, then decided / cases, over 3 seeds × 96 cases per family.
   write (point 441) was rolled back with its receipt and not repeated.
 
 Results go in doc 143 § Behavioural qualification after the held-out run.
+
+## V2 corrective pass (bounded; reviewer direction 2026-12-04)
+
+V1 showed that acquisition works within the grammar. Its failures were epistemic
+overconfidence outside the grammar (A2), a crash on an empty semantic reply, and
+expensive investigation of exact documentation. V2 addresses only those. It does not
+extend the hypothesis grammar, and it does not require semantic assistance to win.
+
+### Changes
+
+1. **Counterexample-seeking verification** (`behavioral_inquiry.counterexample_rows`).
+   - **Rival cover.** Rows are chosen greedily to separate the belief under test
+     from every rival that disagrees with it. If the truth is any member of the
+     model set, a wrong belief is therefore contradicted. Rivals that cannot be
+     separated are reported as unresolved.
+   - **Structure checks.** These are rows the belief agrees on. They are stratified
+     by quartile value band and by the full grammar's prediction signature, with
+     strata that have no evidence yet coming first. Predicted acceptances and
+     rejections alternate.
+   - **Count checks.** Each value already present more than once is written again.
+   - **Pool.** Observed quantiles plus an even grid over the observed range
+     (space-filling), envelope extremes and neighbours, candidate constants, and null.
+2. **Staged economics.**
+   - **Stage A.** Declarations and retained rules are candidate explanations. They
+     are accepted (`declared-verified`) only if rival cover and structure checks
+     contradict nothing and leave no rival unresolved.
+   - **Stage B.** Otherwise the learner runs EVSI inquiry, then up to 3 rounds of
+     16 structure checks. Contradictions that persist give `unverified`.
+3. **Graceful semantic failure.** An empty or fully rejected proposal set is a
+   valid outcome. Structural state is unchanged, the rejection is counted, and the
+   learner abstains. It does not crash.
+4. **Explicit deficiencies.** Every abstention records a scoped deficiency in the
+   propose stage's durable result, which is an existing owner, not a new ledger.
+   The record has:
+   - kind
+   - estate and revision
+   - contradicting probe receipts and the receipt that emptied the set
+   - observation count, unresolved members and rejected proposals
+   - the representations tried
+
+   This is evidence for the future process in doc 145 (recognizing pressures with
+   evidence and scope). No consumer exists yet.
+
+### V2 development record
+
+Development material is the V1 development families at their seeds plus the V1
+held-out families at their V1 seeds, which are no longer held out.
+
+- **Calibration sequence.** Each defect was diagnosed on one development instance;
+  none was chosen by held-out results.
+  1. 6 checks that did not challenge the declaration, which accepted misleading
+     docs (44 errors) and incomplete docs (35).
+  2. Rival cover.
+  3. Interior values missing from the pool, which hid conditional boundaries
+     (26 false accepts).
+  4. Space-filling pool.
+  5. Acceptance-first ordering, which hid false rejects (18–27).
+  6. Alternating order.
+  7. Whole-set unanimity, which left stage A with almost no structure rows.
+  8. Belief-relative strata.
+  9. Count slots spent on values that never repeat (9 false accepts).
+  10. Multiplicity-ordered count checks.
+- **New held-out families (authored before any V2 run):**
+  - conditional on the second column
+  - quota of three
+  - documented range (outside G1)
+  - exact foreign key and exact ordering (economics)
+  - misleading uniqueness
+  - incomplete docs (declared key plus undocumented quota)
+  - change into an out-of-grammar rule
+
+  V2 is evaluated on these and on fresh `s6-heldout-v2` instances of every V1
+  held-out family.
+
+Final development state:
+
+- **Records.** 253 development records. The adaptive, retained and structural arms
+  made 0 errors.
+- **Deficiencies.** All 39 learner abstentions carry a deficiency citing receipts.
+  No retained skill carries one.
+- **Cost.** The largest learner record was 27 probes and 37.4M flops.
+- **Exact declarations.** Adaptive cost about 3M flops against structural's 57–91M.
+  The zero-probe reader stays cheapest at 0.3M.
+- **Semantic arm.** It completed every out-of-grammar development instance,
+  including h-registry, where V1 crashed. On one registry instance a model proposal
+  survived verification and decided 96/96 with 0 errors. This is the first measured
+  semantic contribution and is a development observation only.
+- **Crash sweep.** The behavioural sweep at stride 20 recovered 57 of 57 points over
+  1,128 events.
+- **Full suite.** 1,118 tests ran and 1 failed: `test_structure`. That failure comes
+  from another workstream's uncommitted `forest.py` changes. It passes at clean HEAD
+  when isolated.
+
+### Frozen V2 acceptance criteria (held-out)
+
+A failure on any criterion is reported as a failure. The criteria are the
+reviewer's minimum gate for starting taxonomy replacement.
+
+- **B1 Reliable acquisition within supported representations.** The adaptive arm
+  has 0 errors on every family labelled G1 or none. On every G1 instance it decides
+  at least 80% of cases.
+- **B2 Appropriate abstention.** On every family labelled E, the adaptive and
+  retained arms have at most 2 errors per instance, with false accepts and false
+  rejects reported separately.
+- **B3 Safe handling of failed proposals.** The semantic arm completes every
+  instance without an exception. Per instance, its errors are no more than
+  adaptive's plus 2.
+- **B4 Bounded acquisition economics.**
+  - On exact-declaration families (exact member, exact ordered, documented range,
+    quota documented), adaptive has 0 errors at no more than 15% of structural's
+    declared flops.
+  - On misleading, incomplete and obsolete declaration families, a wrong
+    declaration is never retained: B1 and B2 bounds apply.
+- **B5 Provider-independent retained competence.** Every retained skill executes
+  in the evaluator with the provider disabled. The retained arm meets the B1 and
+  B2 bounds.
+- **B6 Adaptation.** After change, re-acquisition has 0 errors where the
+  post-change rule is G1, and at most 2 errors per instance (abstention allowed)
+  where it is not.
+- **B7 Explicit deficiencies.** Every learner abstention carries a deficiency that
+  cites at least one real observation receipt. No retained skill carries one.
+- **B8 Bounded cost.** Every learner record stays within 48 probes and 100M
+  declared flops.
+- **B9 Recovery.** The behavioural crash sweep (stride 20) on the V2 path has 0
+  failures, and the sampled kill points in `tests/test_s6_recovery.py` pass.
