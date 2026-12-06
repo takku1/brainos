@@ -15,8 +15,10 @@ function setViewChrome(){
   document.body.dataset.view=S.view;
   $("viewq").textContent=VIEWQ[S.view]||"";
   const specialization=S.view==="forest"&&S.forestMode==="spec";
-  const hasCanvas=["forest","circuit","cell"].includes(S.view)&&!specialization;
-  $("canvaswrap").style.display=hasCanvas?"flex":"none";
+  const canvasView=["forest","circuit","cell"].includes(S.view);
+  const hasCanvas=canvasView&&!specialization;
+  $("canvaswrap").style.display=canvasView?"flex":"none";
+  $("graph").style.display=hasCanvas?"block":"none";
   if(hasCanvas)sizeCanvas();
   const lg=$("legend");
   lg.innerHTML=specialization?"Rows = tasks · columns = cells · lower error is better · highlighted = lowest measured error in that row · — = unmeasured":(LEGENDS[S.view]||"");lg.style.display=(specialization||LEGENDS[S.view])?"block":"none";
