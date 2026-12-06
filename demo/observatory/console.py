@@ -16,6 +16,7 @@ a fresh run belongs to the engine, which composes every service.
 import time
 
 from ._shared import EDGE_MODES, ENVIRONMENTS, _guard_seed
+from brainos.kernel.contracts import Refused
 
 CYBER_MODES = ("procedural", "fixture")
 
@@ -58,6 +59,8 @@ class OperatorConsole:
         it (a manual step returns that cycle's snapshot instead)."""
         e = self.e
         with e.lock:
+            if e.integration_profile is not None and op in ('fresh', 'replay'):
+                raise Refused('named integration profile requires a new isolated directory; legacy reset/replay is unsupported')
             if op == "step":
                 self.op("step")
                 return e.step_one()

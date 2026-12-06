@@ -63,6 +63,25 @@ ENVIRONMENTS["intent"] = IntentService
 ENVIRONMENTS["cyber"] = CyberSeasons  # demo-only SOC scenario
 EDGE_MODES = ("none", "fixed", "learned", "dynamic")
 DEVELOPMENT_MODES = ("measured", "legacy")
+INTEGRATION_PROFILES = {
+    'minimal-origin-v1': dict(nets=1, env='cyber', cyber_mode='procedural',
+                              development='measured', edge_mode='dynamic',
+                              growth=False, activity_profile='serial', domain_research=True),
+}
+
+
+def check_integration_profile(name, configuration):
+    """Validate composition metadata without activating any mechanism."""
+    if name is None:
+        return
+    from brainos.kernel.contracts import Refused
+    if not isinstance(name, str) or name not in INTEGRATION_PROFILES:
+        raise Refused('unknown integration profile')
+    differences = [key for key, expected in INTEGRATION_PROFILES[name].items()
+                   if (configuration.get(key) != expected
+                       or type(configuration.get(key)) is not type(expected))]
+    if differences:
+        raise Refused('incompatible integration profile: ' + ', '.join(differences))
 
 HISTORY_CAP = 1200
 # Per-cycle resource categories (training budget unless noted):

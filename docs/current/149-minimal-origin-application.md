@@ -8,6 +8,12 @@ foundation (ADR 0021 S1–S3) and S6 V2 acquisition
 ([143](143-relational-capability-acquisition.md)) are its prerequisites.
 It adds no controller, scheduler, registry or ledger.
 
+Current engineering delivery is tracked in [155](155-integrated-developmental-implementation.md):
+the explicit `minimal-origin-v1` Observatory composition and same-application
+agenda controls are implemented. O1-O4 qualification remains pending; this
+design's richer changing-demand and dependency conditions are not yet all
+present in the bounded integration estate.
+
 ## Why the running Observatory stops developing
 
 The preserved run reached cycle ~47,000 with 5 cells over 6 supplied

@@ -29,6 +29,16 @@ test("overview escapes observed content",()=>{
   assert.ok(element("overviewpanel").innerHTML.includes("&lt;img"));
   assert.ok(!element("overviewpanel").innerHTML.includes("<img"));
 });
+
+test("overview projects the declared profile and agenda without inventing qualification",()=>{
+  const {run,element}=setup();
+  run('S.snap={nets:[],config:{integration_profile:{id:"minimal-origin-v1",agenda:{policy:"<script>"},qualification:"O1-O4 unqualified"}}};renderOverview();');
+  const html=element("overviewpanel").innerHTML;
+  assert.ok(html.includes("minimal-origin-v1"));
+  assert.ok(html.includes("O1-O4 unqualified"));
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.ok(!html.includes("<script>"));
+});
 test("history never displays current owner state as historical",()=>{
   const {run,element}=setup();
   run('S.snap={nets:[]};S.liveMode=false;S.histCycle=8;renderOverview();renderWork();');

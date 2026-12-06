@@ -300,3 +300,95 @@ balanced. Output: `results/holistic-recovery-check.json`. An initial harness tha
 saved only a named JSON checkpoint and reopened domain instruments before any
 authoritative cut was refused by the instrument funding-identity guard; it is
 not counted as a successful server recovery or an implementation repair.
+
+## Unified backlog and minimal-origin composition
+
+ADR 0035 extends the existing application composition, not the architecture.
+The consolidated dependency order retains the existing acceptance contracts:
+
+| Stage | Existing roadmap | Current delivery boundary / next acceptance |
+| --- | --- | --- |
+| Converge execution and configuration | R1-R8, I1-I2 | Combined source verified; explicit named profile and compatibility/recovery checks added. Broader ownership guarantees remain governed by the architecture contract. |
+| Developmental homeostasis | I1-I3, O1 | Health observations reach bounded diagnosis. Corrective objectives and independently measured recovery remain incomplete. |
+| Autonomous epistemic development | I3, O1 | Receipt-backed acquisition and research-derived follow-ups execute. Same-application random/no-research controls now exist. Purpose-value agenda superiority remains unqualified. |
+| Research-informed neural learning | I4, O2 | Forest rehearses verified samples; topology alternatives share the existing owner. Neural/procedural attribution, retention and matched O2 qualification remain. |
+| Consultation and organizational knowledge | I5, H2/H4 | Compose Directory/Exchange/DevelopmentalMemory with independently credited purpose outcomes; no forced relationships. |
+| Recursive organization | I5, O3 | Compare internal adaptation, continuation and external differentiation; independently developing descendants and negative/null cases remain acceptance requirements. |
+| Lifetime effectiveness | I5, O4 | Freeze controls and held-out protocol before cumulative utility, retention/reacquisition and changing-demand evaluation. |
+| Collective identity | deferred DRCF | O1-O4 prerequisites and existing negative findings remain binding. |
+
+### Explicit runnable generalist
+
+`minimal-origin-v1` requires one founder, the procedural cyber environment,
+measured development, dynamic relationships, serial Activities and comparative
+topology development. It activates receipt-backed domain acquisition through
+FrameworkServices; budget fractions, income, reserve cap, trial ceilings and
+acceptance criteria are not increased. Actual settings and agenda are visible
+in Observatory configuration and the overview. It remains a bounded write-rule
+environment with numerical rehearsal, not general semantic cyber understanding.
+
+Example for a **new isolated directory**, not the preserved live run:
+
+```powershell
+py demo/observatory_server.py --integration-profile minimal-origin-v1 --work-dir results/minimal-origin-example
+```
+
+Optional fresh-run controls: `--research-policy random` or
+`--research-policy no-research`. Omitting that flag on resume preserves the
+saved control. Established unnamed runs are refused rather than migrated;
+incompatible checkpoint composition, missing agenda, or mismatched seeds are
+rejected before rebuilding current owners. Legacy reset/replay controls are
+explicitly unsupported for named profiles; use a distinct isolated directory.
+Old unprofiled checkpoints retain their original semantics.
+
+DomainLearning owns the agenda record inside its existing state. The original
+observed-demand/depth heuristic remains labeled a heuristic, with unknown gain.
+Named-profile randomization uses a persisted declared seed rather than a random
+budget identity. A no-research generalist still pays for observations and reports
+abstention separately from correctness. Controls cannot switch after operation
+begins. Activities and ResearchService retain admission and objective authority.
+
+### First development baseline
+
+`tools/minimal_origin_compare.py` executes all three arms through the same
+Observatory Engine, with equal initial resources, income ceilings and horizons;
+actual expenditure can differ. It records purpose outcomes, trace, resources,
+verified retention, source hashes and failures. It is development evidence,
+not a frozen held-out O1 qualification protocol.
+
+At seed 1001 over 48 cycles, observed-demand and random each form two acquisition
+objectives and retain two verified results, spending 1,800,954 native research
+units. No-research acquires none. All arms observe eight operational events and
+abstain on all eight: **no purpose advantage is established**. All budget audits
+balance. Output: `results/minimal-origin-baseline.json`. Retention counts do not
+substitute for intelligence or justify declaring O1 complete. A separately
+recorded 96-cycle development horizon keeps the same policies and limits;
+the short null result is preserved.
+
+At the same development seed over 96 cycles, observed-demand makes two correct
+decisions and abstains on fourteen; random makes one correct decision and
+abstains on fifteen; no-research abstains on all sixteen. Neither research arm
+records a wrong decision in this case. Each retains four verified results and
+all budget audits balance. Output: `results/minimal-origin-baseline-96.json`.
+This demonstrates that acquisition can reach independently evaluated operational
+use within the composed generalist. One seed and sixteen events per arm do not
+establish agenda superiority, lifetime value or O1 qualification. Most demand
+remains unserved; coverage and useful research selection remain unresolved.
+
+Source inspection and the 48 event traces at the longer horizon expose a
+qualification limit: LiveEstate currently samples components uniformly, and
+OriginEstate's integration lane uses three exact-declaration rule primitives.
+It does not yet implement doc 149's drifting demand/risk or operational
+cross-component dependencies. That bounded environment remains a useful
+engineering control. Do not infer general research-policy superiority or
+economically useful organization from it; environment coverage and independently
+evaluated purpose-directed selection are the next O1 qualification dependencies.
+
+Verification of this increment: **1,239 Python tests OK in 804.628s**, exit 0,
+and all eleven Observatory JavaScript fixtures pass. The focused profile/domain/
+checkpoint/architecture bundle passes 43 tests. Ruff and diff checks pass.
+Implementation file hashes in `results/minimal-origin-source-identity.json`
+remain unchanged through the full run; log `results/minimal-origin-full-suite.log`.
+Existing socket/file ResourceWarnings remain outside this scope. No live
+activation, reset, migration or scientific qualification is included. New
+untracked ACF research artifacts in the shared checkout are outside this change.

@@ -9,7 +9,7 @@ its per-document notes remain valid for their scope.
 
 ## Current Phase
 
-**Integration and consolidation.** `main` at `122fbb9` (2026-12-03) contains
+**Integration and consolidation.** The foundation at `122fbb9` (2026-12-03) contains
 the governed runtime, the neural ecology, the semantic/governance work (docs
 128-140, ADRs 0013-0017), the collective-intelligence research (docs 136-138)
 and the Gate 1 opt-in concurrent profile (doc 142, ADRs 0018-0020).
@@ -26,6 +26,24 @@ developmental loop in the live organism. The bottleneck is integration,
 causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
+
+Minimal-origin composition (2026-12-06, ADR 0035): the explicit
+`minimal-origin-v1` profile composes one founder, receipt-backed acquisition,
+actual Forest rehearsal and comparative topology through existing owners.
+Profile/agenda configuration is persisted and compatibility checked; established
+unnamed runs are not migrated. Random-agenda and no-research controls use the
+same application and finite resource envelopes. The 48-cycle development
+comparison is null on purpose outcomes despite two retained acquisitions in
+each research arm. O1 remains unqualified. The next issue is useful research
+selection and operational application, not additional developmental machinery.
+The consolidated R/I/O backlog and execution evidence are in
+[155](current/155-integrated-developmental-implementation.md).
+Verification: **1,239 Python tests OK in 804.628s** and eleven JavaScript
+fixtures. At the 96-cycle development horizon, the heuristic makes two correct
+decisions, random makes one, and no-research makes none (sixteen events each;
+most events abstained). All budgets balance. This is operational application
+in one bounded development case, not O1 qualification or lifetime-value proof.
+The preserved live run is unchanged.
 
 Combined integration verified (2026-12-06): both the topology agent's `9c82529`
 and the health/development `f783bfa` lineages are integrated at `d05892b`.

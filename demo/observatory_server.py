@@ -61,7 +61,7 @@ CKPT_DIR = WORK / "checkpoints"
 DEMO_SEED_START = 1001
 
 from observatory._shared import (DEVELOPMENT_MODES, EDGE_MODES, ENVIRONMENTS,  # noqa: E402
-                                HISTORY_CAP, _clean,
+                                HISTORY_CAP, INTEGRATION_PROFILES, check_integration_profile, _clean,
                                 _guard_seed)
 from observatory.devops import DevopsMixin  # noqa: E402
 from observatory.development import MeasuredDevelopmentMixin  # noqa: E402
@@ -100,6 +100,7 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
             raise ValueError("unknown activity profile")
         self.activity_profile = activity_profile
         self.domain_research = bool(domain_research)
+        self.integration_profile = None
         if env_name not in ENVIRONMENTS:
             raise ValueError("unknown environment")
         if development not in DEVELOPMENT_MODES:
@@ -198,7 +199,44 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                 "env": self.env_name, "divide": self.divide_flag,
                 "cyber_mode": self.cyber_mode,
                 "domain_research": self.domain_research,
+                **(dict(integration_profile=self.integration_profile,
+                        development=self.development, activity_profile=self.activity_profile)
+                   if self.integration_profile is not None else {}),
                 "training_workers": self.training_workers}
+
+    def activate_integration_profile(self, name, *, research_policy=None):
+        """Explicit fresh composition; never migrate an established run."""
+        from observatory.domain_learning import DomainLearning
+        if research_policy is not None and research_policy not in DomainLearning.AGENDA_POLICIES:
+            raise Refused('unknown research policy')
+        configuration = dict(self._init_record(), development=self.development,
+                             activity_profile=self.activity_profile, domain_research=True)
+        check_integration_profile(name, configuration)
+        if name is None:
+            raise Refused('named integration profile required')
+        if self.integration_profile not in (None, name) or (
+                self.integration_profile is None and self.forest.cycle != 0):
+            raise Refused('existing run requires a separately authorized profile migration')
+        policy = self.develop.comparison_policy() if self.develop is not None else {}
+        if not policy.get('enabled') or not policy.get('topology'):
+            raise Refused('integration profile requires comparative topology development')
+        learning = self.framework.domain_learning
+        previous = learning.state.get('agenda') if learning is not None else None
+        selected = research_policy or (previous or {}).get('policy', 'observed-demand')
+        if self.forest.cycle != 0 and previous != dict(policy=selected, seed=self.seed_start):
+            raise Refused('agenda control cannot change after operation begins')
+        self.framework.enable_domain_research()
+        self.framework.domain_learning.configure_agenda(selected, self.seed_start)
+        self.integration_profile = name
+        self.manifest['init'] = self._init_record()
+
+    def integration_profile_record(self):
+        if self.integration_profile is None:
+            return None
+        return dict(id=self.integration_profile, configuration=self._init_record(),
+                    agenda=dict(self.framework.domain_learning.state['agenda']),
+                    comparison_policy=self.develop.comparison_policy(),
+                    qualification='engineering composition; O1-O4 unqualified')
 
     def _regime(self, f=None):
         """Current demand regime, following the environment's own
@@ -608,9 +646,15 @@ def main():
                     help="staged-job execution profile (ADR 0021 S3); serial is the reference")
     ap.add_argument('--domain-research', action='store_true',
                     help='opt in to receipt-backed domain acquisition and neural rehearsal')
+    ap.add_argument('--integration-profile', choices=sorted(INTEGRATION_PROFILES), default=None,
+                    help='explicit minimal-origin composition; established unnamed runs are not migrated')
+    ap.add_argument('--research-policy', choices=('observed-demand', 'random', 'no-research'), default=None,
+                    help='fresh-profile agenda control; default preserves a resumed profile policy')
     ap.add_argument("--training-workers", type=int, default=None,
                     help="bounded private-copy training workers (1..32; live cyber default 2)")
     args = ap.parse_args()
+    if args.research_policy is not None and args.integration_profile is None:
+        ap.error('--research-policy requires --integration-profile')
     try:
         ENGINE = Engine(nets=args.nets, env_name=args.env,
                         edge_mode=args.edge_mode, growth=args.growth,
@@ -649,8 +693,11 @@ def main():
     # Every run, fresh, imported or recovered, starts from a committed cut,
     # so no step is ever outside recovery's reach (doc 124).
     ENGINE.recovery.commit()
-    if args.domain_research:
+    if args.domain_research and args.integration_profile is None:
         ENGINE.framework.enable_domain_research()
+        ENGINE.recovery.commit()
+    if args.integration_profile is not None:
+        ENGINE.activate_integration_profile(args.integration_profile, research_policy=args.research_policy)
         ENGINE.recovery.commit()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     stop = threading.Event()

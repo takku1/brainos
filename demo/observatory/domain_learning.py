@@ -98,6 +98,30 @@ class DomainLearning:
     EVERY = 24
     MAX_GOALS = 128
     MIN_RESERVE = 4_000_000
+    AGENDA_POLICIES = ('observed-demand', 'random', 'no-research')
+
+    @classmethod
+    def validate_agenda(cls, agenda):
+        if (not isinstance(agenda, dict) or set(agenda) != {'policy', 'seed'}
+                or agenda['policy'] not in cls.AGENDA_POLICIES
+                or type(agenda['seed']) is not int):
+            raise Refused('versioned agenda policy and integer seed required')
+
+    def configure_agenda(self, policy, seed):
+        agenda = dict(policy=policy, seed=seed)
+        self.validate_agenda(agenda)
+        if self.state.get('agenda') == agenda:
+            return
+        if (self.state['goals'] or self.state['outcomes']['events']
+                or self.engine.forest.cycle != 0):
+            raise Refused('agenda control cannot change after operation begins')
+        saved = deepcopy(self.state)
+        try:
+            self.state['agenda'] = agenda
+            self.save()
+        except BaseException:
+            self.state = saved
+            raise
 
     def __init__(self, framework):
         self.framework, self.engine = framework, framework.engine
@@ -161,6 +185,12 @@ class DomainLearning:
             self.host.store.put('live-domain-state', self.id, self.state)
 
     def request(self, cycle):
+        agenda = self.state.get('agenda')
+        if agenda is not None:
+            self.validate_agenda(agenda)
+            if agenda['policy'] == 'no-research':
+                self.state['blocked'] = 'research disabled by no-research control'
+                return None
         if cycle - self.state['last_request'] < self.EVERY:
             return None
         if self.engine.treasury.reserves() < self.MIN_RESERVE:
@@ -173,10 +203,13 @@ class DomainLearning:
         cells = sorted(self.engine.runtime.scheduler.cells)
         if not pending or not cells or len(self.state['goals']) >= self.MAX_GOALS:
             return None
-        rng = random.Random(encode([self.id, cycle]))
-        component = rng.choices(sorted(pending),
-            weights=[(1 + self.state['demand'].get(c, 0)) / (1 + self.state['known'][c]['depth'])
-                     for c in sorted(pending)])[0]
+        rng = random.Random(encode([agenda['seed'] if agenda else self.id, cycle]))
+        if agenda and agenda['policy'] == 'random':
+            component = rng.choice(sorted(pending))
+        else:
+            component = rng.choices(sorted(pending),
+                weights=[(1 + self.state['demand'].get(c, 0)) / (1 + self.state['known'][c]['depth'])
+                         for c in sorted(pending)])[0]
         counts = {cell: sum(g['requester'] == cell for g in self.state['goals']) for cell in cells}
         requester = min(cells, key=lambda cell: (counts[cell], cell))
         provenance = self.state['known'][component]
@@ -509,6 +542,7 @@ class DomainLearning:
 
     def block(self):
         return dict(enabled=True, known=len(self.state['known']), retained=len(self.state['retained']),
+            agenda=deepcopy(self.state.get('agenda')),
             objective_graph=self.framework.activities.objective_graph(),
             outcomes=deepcopy(self.state['outcomes']), research_flops=self.state['research_flops'],
             assessment_flops=self.state['assessment_flops'],

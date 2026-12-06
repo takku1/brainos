@@ -193,7 +193,9 @@ own reproducibility requirements. Source and declared controls govern claims.
 
 Objective development: [151](151-endogenous-objective-graph-development.md)
 records the core/demo audit, Activities-owned graph design and O1-O4 delivery
-and qualification requirements. Implementation is pending.
+and qualification requirements. Activities-owned graph records and bound research
+admission are implemented; autonomous objective policy and O1-O4 qualification
+remain incomplete. Current delivery and evidence are tracked in [155](155-integrated-developmental-implementation.md).
 
 Superseded drafts are preserved in docs/archive/YYYY-MM-DD-reason; short
 stubs at their former paths preserve citations. Accepted ADRs live in docs/adr

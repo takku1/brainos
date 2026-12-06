@@ -448,5 +448,8 @@ class FrameworkServices:
         self.reliability.base = deepcopy(state.get('reliability_base', {}))
         if state.get('domain_learning'):
             self.enable_domain_research()
+            agenda = state['domain_learning'].get('agenda')
+            if agenda is not None:
+                self.domain_learning.validate_agenda(agenda)
             self.domain_learning.state = deepcopy(state['domain_learning'])
             self.domain_learning.rebuild_contexts()

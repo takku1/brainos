@@ -194,6 +194,18 @@ class PersistenceMixin:
 
     def _restore_data(self, data):
         init = data["init"]
+        # A named composition must remain compatible before closing or
+        # rebuilding any current owner. Historical init records have no name.
+        profile = init.get('integration_profile')
+        check_integration_profile(profile, init)
+        if profile is not None:
+            from .domain_learning import DomainLearning
+            agenda = ((data.get('framework') or {}).get('domain_learning') or {}).get('agenda')
+            DomainLearning.validate_agenda(agenda)
+            policy = ((data.get('development') or {}).get('develop') or {}).get('comparison_policy') or {}
+            if agenda['seed'] != init['seed_start'] or not policy.get('enabled') or not policy.get('topology'):
+                raise Refused('incompatible integration profile checkpoint policy')
+        self.integration_profile = profile
         self.nets_n, self.hidden = init["nets"], init["hidden"]
         self.capacity = data["capacity"]
         self.seed_start = init["seed_start"]

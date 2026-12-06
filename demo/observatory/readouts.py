@@ -294,6 +294,7 @@ class Readouts:
                 "context_labels": {key: task['label'] for key, task in
                                    getattr(f.seasons, 'tasks', {}).items()},
                 "config": {"env": self.e.env_name,
+                           "integration_profile": self.e.integration_profile_record(),
                            "cyber_mode": self.e.cyber_mode,
                            "training_workers": f.training_workers,
                            "edge_mode": self.e.edge_mode,
