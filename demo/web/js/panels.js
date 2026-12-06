@@ -14,7 +14,7 @@ function renderHealth(){
     [c.organism_recognized?tag("recognized","ok"):tag("not recognized","warn"),""],
     [c.duration+"c","num"],
     [esc((c.proposed||[]).map(p=>p.op).join(", ")||"–"),""],
-    [esc(c.selected||"–"),""],
+    [esc(c.selected||"–")+(c.developmental_needs&&c.developmental_needs.length?`<br><span class="note">Development: ${c.developmental_needs.map(n=>esc(n.target)+" / "+esc(n.context)+": "+esc(n.status)+(n.reason?" ("+esc(n.reason)+")":"")).join("<br>")}</span>`:""),""],
     [esc(c.outcome||"not measured"),""]
   ]):[[[`<i>No conditions detected in this window</i>`,""],["",""],["",""],["",""],["",""],["",""],["",""],["",""]]];
   const fhRows=fh.map(r=>[

@@ -113,6 +113,7 @@ class DevelopmentLoop:
         self.last_err = {}
         self.log = []
         self.current_entry = None
+        self.diagnosis_cursor = 0
 
     def _growth_blocked(self, op, persistent):
         spec = CATALOGUE[op]
@@ -231,9 +232,39 @@ class DevelopmentLoop:
         return {k: self.org.data(k, tag, self.probe_n) for k in keys}
 
     def measure(self, window):
-        """All pressures present now: [(pressure, target, detail)]."""
+        """Fresh diagnostic evidence; integrated operation samples one unit.
+
+        Never carry model conclusions across windows: only the scan position
+        survives. Historical controls retain their exhaustive measurement.
+        """
         org, out = self.org, []
+        live = [c for c in sorted(org.cells) if org.keys_of(c)
+                and c not in org.quarantined]
+        selected = None
+        diagnosis = None
+        if self.integrated:
+            # Interleave local, pair and removal investigations so expensive
+            # units cannot repeatedly starve all later diagnoses. Advance
+            # before execution, including on resource interruption.
+            units = []
+            for i, cid in enumerate(live):
+                units.append(('cell', (cid,)))
+                units.extend(('pair', (cid, b)) for b in live[i + 1:])
+                if len(live) >= 2:
+                    units.append(('removal', (cid,)))
+            if units:
+                selected = units[self.diagnosis_cursor % len(units)]
+                self.diagnosis_cursor += 1
+            diagnosis = dict(kind=selected[0] if selected else None,
+                             targets=list(selected[1]) if selected else [],
+                             status='running', population_complete=False,
+                             units=len(units), cursor=self.diagnosis_cursor,
+                             window=window)
+            if self.current_entry is not None:
+                self.current_entry['diagnosis'] = diagnosis
         for cid in sorted(org.cells):
+            if self.integrated and selected != ('cell', (cid,)):
+                continue
             if cid in org.quarantined:
                 continue
             keys = org.keys_of(cid)
@@ -260,10 +291,10 @@ class DevelopmentLoop:
                         e > 0.05:
                     out.append(("saturation", cid, {"error": e,
                                                     "prev": prev}))
-        live = [c for c in sorted(org.cells) if org.keys_of(c)
-                and c not in org.quarantined]
         for i, a in enumerate(live):
             for b in live[i + 1:]:
+                if self.integrated and selected != ('pair', (a, b)):
+                    continue
                 keys = org.keys_of(a) + org.keys_of(b)
                 pr = self._probe(keys)
                 xs = [x for k in keys for x, _ in pr[k]]
@@ -278,17 +309,23 @@ class DevelopmentLoop:
                                 {"rel_difference": diff / spread}))
         if len(live) >= 2:
             for cid in live:
+                if self.integrated and selected != ('removal', (cid,)):
+                    continue
                 heir = self._best_heir(cid, live)
                 ks = org.keys_of(cid)
                 base = self.evaluate(org, ks)
                 st = org.state()
-                org.retire(cid, {k: heir for k in ks})
-                after = self.evaluate(org, ks)
-                org.restore_state(st)
+                try:
+                    org.retire(cid, {k: heir for k in ks})
+                    after = self.evaluate(org, ks)
+                finally:
+                    org.restore_state(st)
                 if after <= base * (1 + self.low_value_rel):
                     out.append(("low-value", cid, {"heir": heir,
                                                    "base": base,
                                                    "without": after}))
+        if diagnosis is not None:
+            diagnosis['status'] = 'complete'
         return out
 
     def _best_heir(self, cid, live):
@@ -374,7 +411,16 @@ class DevelopmentLoop:
         for p, target, _ in pressures:
             seen.add((p, str(target)))
         for k in list(self.streak):
-            if k not in seen:
+            diagnosis = entry.get('diagnosis')
+            scope = (None if diagnosis is None else {
+                'cell': {'divergence', 'interference', 'saturation'},
+                'pair': {'redundancy'}, 'removal': {'low-value'},
+            }.get(diagnosis['kind'], set()))
+            target = (str(tuple(diagnosis['targets'])) if diagnosis and
+                      diagnosis['kind'] == 'pair' else
+                      str(diagnosis['targets'][0]) if diagnosis and diagnosis['targets'] else None)
+            examined = scope is None or (k[0] in scope and k[1] == target)
+            if examined and k not in seen:
                 self.streak[k] = 0
         for k in seen:
             self.streak[k] = self.streak.get(k, 0) + 1

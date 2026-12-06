@@ -208,11 +208,22 @@ class ForestDevelopment:
                 continue
             if observation['target'] not in self.forest.by_id:
                 observation.update(status='invalidated', reason='participant no longer live')
-            elif report['refused']:
-                observation.update(status='blocked', reason=report['refused'])
-            elif report.get('ran'):
+            else:
+                diagnosis = (report.get('entry') or {}).get('diagnosis')
+                if diagnosis and (diagnosis['kind'] != 'cell' or
+                                  observation['target'] not in diagnosis['targets']):
+                    continue
+                if report['refused']:
+                    observation.update(status='blocked', reason=report['refused'])
+                    continue
+                if not report.get('ran'):
+                    continue
                 reproduced = [n['id'] for n in measured
                               if n['target'] == observation['target']]
+                if observation['source'].startswith('health:') and not reproduced:
+                    observation.update(status='awaiting-diagnosis',
+                                       reason='sampled diagnostic supplied no causal candidates')
+                    continue
                 observation.update(status='evaluated' if reproduced else 'not-reproduced',
                                    reason=None, measured_needs=reproduced)
         report['needs'] = copy.deepcopy(self.needs)
@@ -319,6 +330,9 @@ class ForestDevelopment:
             if report['entry']:
                 report['stage'] = report['entry'].get('stage', 'diagnosis')
                 report['entry']['kept'] = None
+                diagnosis = report['entry'].get('diagnosis')
+                if diagnosis and diagnosis['status'] == 'running':
+                    diagnosis['status'] = 'interrupted'
             self._finish_needs(report)
             self.loop.probe_n = max(10, self.loop.probe_n // 2)
             self.history.append(report)
@@ -511,6 +525,7 @@ class ForestDevelopment:
             "streak": [[list(k), v] for k, v in loop.streak.items()],
             "trial_rel": [[list(k), v] for k, v in loop.trial_rel.items()],
             "last_err": loop.last_err, "probe_n": loop.probe_n,
+            "diagnosis_cursor": loop.diagnosis_cursor,
             "flops_charged": self.flops_charged,
             "flops_unfunded": self.flops_unfunded,
             "needs": self.needs,
@@ -526,6 +541,7 @@ class ForestDevelopment:
         loop.streak = {tuple(k): v for k, v in state["streak"]}
         loop.trial_rel = {tuple(k): v for k, v in state["trial_rel"]}
         loop.last_err = dict(state["last_err"])
+        loop.diagnosis_cursor = int(state.get('diagnosis_cursor', 0))
         loop.probe_n = int(state["probe_n"])
         self.flops_charged = int(state["flops_charged"])
         self.flops_unfunded = int(state["flops_unfunded"])

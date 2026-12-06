@@ -27,6 +27,15 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Health/development integration increment (2026-12-05, ADR 0034): integrated
+diagnosis rotates fresh cell/pair/removal units with checkpointed progress;
+unexamined needs remain pending. Committed health evidence reaches the existing
+ForestDevelopment owner. Refusal windows, similarity claims and observational
+outcomes are corrected. Growth deferral preserves bounded non-growth evaluation.
+Full isolated verification: **1,206 tests OK in 715.122s**, plus eight shipped
+JavaScript behavior tests (doc 155). No live activation or autonomous-recovery qualification is
+claimed. The separate neural-topology working tree remains outside this artifact.
+
 Integrated implementation (2026-12-05): [155](current/155-integrated-developmental-implementation.md)
 and ADR 0030 sequence consolidation through existing owners. I1 removes the
 measured-profile router's direct widening actuator: requests become durable

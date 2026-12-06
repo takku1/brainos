@@ -502,7 +502,11 @@ class Readouts:
             "edges": edges, "valued": len(edges),
             "no_value": len(useless),
             "no_value_flops": sum(e["flops"] or 0 for e in useless)}
-        ek = (self.e.monitor.telemetry.summary() or {}).get("event_kind_totals") or {}
+        # Use the same observation window as the other health measurements.
+        ek = {}
+        for record in recs:
+            for kind, count in (record.get('event_kinds') or {}).items():
+                ek[kind] = ek.get(kind, 0) + count
         out["churn"] = {k: ek.get(k, 0) for k in (
             "cell-added", "cell-removed", "operator-devop-compete-start",
             "operator-devop-compete-kept-both", "operator-devop-prune",
@@ -583,7 +587,11 @@ class Readouts:
         stuck_n = sum(1 for g in learning if g.get("late") is not None
                       and g["late"] > 0.2
                       and (g.get("change") is None or g["change"] > -0.05))
-        skips_sum = sum(c.get("skips", 0) for c in nets)
+        skips_sum = ek.get('slot-skipped-budget', 0)
+        out['refusals'] = dict(window_slot_skips=skips_sum,
+                               lifetime_slot_skips=sum(c.get('skips', 0) for c in nets),
+                               units='refused slot admissions', cycles=out['cycles'],
+                               observations=len(recs), provenance='committed cycle events')
         conc = recs[-1].get("concentration") if recs else None
         learning_fraction = out["activity"]["learning_fraction"]
         learning_status = ("crit" if "learning_frozen" in last_diag_codes else
@@ -607,15 +615,14 @@ class Readouts:
              "status": "warn" if "mse_regressing" in last_diag_codes else "ok",
              "evidence": "same-regime MSE regressed >50%" if "mse_regressing" in last_diag_codes else "no same-regime regression"},
             {"key": "repeated_failures", "label": "Repeated refused / failed actions",
-             "status": "warn" if skips_sum > 10 or out["churn"].get("structure-refused", 0) > 0 else "ok",
-             "evidence": "slot skips %d · structure refused %d" % (skips_sum, out["churn"].get("structure-refused", 0))},
+             "status": ("not_measured" if not recs else "warn" if skips_sum > 10 or out["churn"].get("structure-refused", 0) > 0 else "ok"),
+             "evidence": "last %d observed cycles: slot skips %d · structure refused %d" % (len(recs), skips_sum, out["churn"].get("structure-refused", 0))},
             {"key": "excessive_churn", "label": "Excessive developmental churn",
              "status": "warn" if (out["churn"].get("cell-added", 0) >= 5 and out["churn"].get("operator-devop-compete-kept-both", 0) >= 5) else "ok",
              "evidence": "+%d / -%d cells · %d kept-both duels" % (out["churn"].get("cell-added", 0), out["churn"].get("cell-removed", 0), out["churn"].get("operator-devop-compete-kept-both", 0))},
-            {"key": "redundant_compute", "label": "Redundant computation (near-clones)",
-             "status": ("not_measured" if out["organization"]["diversity"] is None
-                        else ("warn" if out["organization"]["diversity"] < 1e-3 and len(nets) > 1 else "ok")),
-             "evidence": "diversity %.1e" % out["organization"]["diversity"] if out["organization"]["diversity"] is not None else "not measured"},
+            {"key": "redundant_compute", "label": "Functional redundancy",
+             "status": "not_measured",
+             "evidence": "input-mask variance does not establish functional redundancy; requires comparative removal evidence"},
             {"key": "unproductive_comm", "label": "Unproductive communication",
              "status": ("not_measured" if not out["communication"]["valued"]
                         else ("warn" if out["communication"]["no_value"] > 0 else "ok")),
@@ -710,15 +717,13 @@ class Readouts:
             add("medium", "Campaigns not improving",
                 ", ".join("%s %.3f" % (g["regime"], g["late"])
                           for g in stuck),
-                "these need specialization or knowledge, not more of the "
-                "same training (docs 67, 70, 75)")
+                "investigate training, observations, representation, interference and capacity before selecting an intervention")
         org = h["organization"]
         if org["diversity"] is not None and org["diversity"] < 1e-3:
-            add("medium", "Cells are near-clones",
-                "diversity %.1e across %d cells" % (org["diversity"],
+            add("low", "Input masks are similar",
+                "input-mask variance %.1e across %d cells" % (org["diversity"],
                                                     org["cells"]),
-                "the population adds compute without adding function; "
-                "interference-driven fission separates them (doc 75)")
+                "functional redundancy is unknown; compare outputs and removal outcomes before consolidation")
         c = h["communication"]
         if c["no_value"]:
             add("medium", "Edges with no measured value",

@@ -20,6 +20,61 @@ def engine(**kw):
 
 
 class HealthTest(unittest.TestCase):
+    def test_reserve_outcome_labels_direction_and_unknown_causal_value(self):
+        from observatory.self_regulation import OrganismRegulator, _format_outcome
+        regulator = OrganismRegulator()
+        regulator.pending['reserve-depletion'] = dict(cycle=1, before=.986, op='throttle')
+        regulator._eval_pending(6, {'reserve-depletion': .956})
+        result = regulator.outcomes['reserve-depletion']
+        self.assertEqual(result['status'], 'improved')
+        self.assertIsNone(result['causal_value'])
+        self.assertIn('fraction of reserve cap depleted', _format_outcome(result))
+        self.assertIn('lower is better', _format_outcome(result))
+        self.assertIn('causal benefit unqualified', _format_outcome(result))
+
+    def test_health_handoff_uses_development_owner_and_is_observational_on_read(self):
+        from copy import deepcopy
+        e = engine()
+        try:
+            e.forest.cycle = e.dev_every
+            cid = e.forest.nets[0].id
+            context = e.forest.seasons.schedule()[0]
+            e.router.owners = {context: [cid]}
+            e.organ_reg.auto_regulate = True
+            health = dict(spend={}, budget={'fraction': 1},
+                          activity={'learning_fraction': 1}, communication={},
+                          organization={}, cycles=[1, e.dev_every],
+                          learning=[dict(regime=context, late=.5, change=0)])
+            result = e.organ_reg.step(e, health)
+            record = next(n for n in e.develop.needs
+                          if n['source'] == 'health:campaign-stagnation')
+            self.assertEqual(record['status'], 'awaiting-diagnosis')
+            self.assertEqual(record['evidence']['causal_status'], 'unresolved')
+            condition = next(c for c in result['conditions'] if c['id'] == 'campaign-stagnation')
+            self.assertEqual(condition['developmental_needs'][0]['id'], record['id'])
+            before = deepcopy(e.develop.snapshot_state())
+            e.organ_reg.block(e)
+            e.organ_reg.step(e, health)  # same-cycle gate
+            self.assertEqual(e.develop.snapshot_state(), before)
+        finally:
+            e.store.close()
+
+    def test_lifetime_refusals_and_mask_similarity_are_not_current_failures(self):
+        from unittest.mock import patch
+        e = engine()
+        try:
+            records = [dict(cycle=1, diversity=0., event_kinds={}),
+                       dict(cycle=2, diversity=0., event_kinds={})]
+            with patch.object(e.monitor.telemetry, 'history', return_value=records):
+                health = e.readouts.health([dict(id='n1', skips=14000, mse=.1)])
+            rows = {r['key']: r for r in health['functional_health']}
+            self.assertEqual(rows['repeated_failures']['status'], 'ok')
+            self.assertEqual(rows['redundant_compute']['status'], 'not_measured')
+            self.assertEqual(health['refusals']['lifetime_slot_skips'], 14000)
+            self.assertEqual(health['refusals']['window_slot_skips'], 0)
+        finally:
+            e.store.close()
+
     def test_learning_health_labels_owner_denominator_and_keeps_zero(self):
         e = engine()
         try:
@@ -207,7 +262,8 @@ class HealthTest(unittest.TestCase):
         self.assertEqual(titles[0], "Communication is crowding out learning")
         self.assertIn("Budget exhausted", titles)
         self.assertIn("Campaigns not improving", titles)
-        self.assertIn("Cells are near-clones", titles)
+        self.assertIn("Input masks are similar", titles)
+        self.assertNotIn("Cells are near-clones", titles)
 
 
 if __name__ == "__main__":

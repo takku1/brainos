@@ -198,3 +198,62 @@ compatibility. That second agent's changing source is outside this artifact.
 The operator stopped `py demo/observatory_server.py` during verification. It
 was left stopped; its saved state was not reset or migrated. Restart and
 cognitive-profile activation remain separate from these source commits.
+
+## Bounded diagnosis and health integration increment
+
+ADR 0034 addresses the post-consolidation diagnosis-budget failure. Integrated
+DevelopmentLoop evaluates one fresh cell, pair or removal unit per window,
+persists scan position through ForestDevelopment, and advances past interrupted
+units. Unexamined needs are not marked absent. Private removal investigations
+restore state even on interruption; costs remain spent. The existing reserve,
+publication and comparison boundaries remain in force. An individually expensive
+unit may still be unaffordable: interruption is explicitly inconclusive.
+
+Population-growth deferral no longer shuts down all development. It restricts
+the population cap to the current live count while bounded diagnosis and other
+operations remain subject to ordinary budget admission and comparative trials.
+
+The existing organism regulation loop hands committed campaign-stagnation and
+idle-owner observations to ForestDevelopment at the development cadence.
+Health shows those actual need records, including pending and blocked states.
+This is a recognition-to-diagnosis handoff, not a completed corrective-objective
+or homeostasis qualification. Objective formation, research-backed alternative
+selection, retention management and communication rediscovery still require
+their dependency-ordered integration and independent evaluation.
+
+Recent refusal warnings now use events within the displayed observation window;
+lifetime skip totals are separate. Input-mask variance no longer certifies
+functional redundancy. Reserve-depletion outcome text states its units and
+downward direction; before/after regulatory outcomes are explicitly observational,
+with causal benefit unknown. Missing subsequent observations cannot certify
+recovery. Historical controls and frozen evidence are preserved.
+
+Verification in isolated state: 60 combined health/development/Observatory
+regressions and a separate 32-test development/memory/recovery bundle passed
+(overlapping scopes, not an additive suite count). Node's eight shipped-script
+behavior tests passed. Full isolated regression: **1,206 tests OK in 715.122s**,
+exit 0, log `results/health-integration-full-suite.log`. Existing socket/file
+ResourceWarnings remain; they are not test failures or repaired by this scope.
+No live restart, funding change or state migration is included.
+
+A bounded reproduction meters prediction and training with the same native
+parameter-sample convention: eight 4-128-1 cells, four responsibilities per
+cell, ten probe rows, 44 windows with a 400,000-unit ceiling each, identical
+initial weights and observations. Exhaustive diagnosis completes 0/44 passes
+and spends 17,346,120 units; rotating diagnosis completes 44/44 units and spends
+7,420,800. These are different diagnostic scopes: a completed unit is not a
+completed population pass. The result verifies progress within the same budget
+envelope, not improved purpose utility, live recovery or scientific homeostasis.
+Local output: `results/bounded-diagnosis-reproduction.json`.
+
+Chili Crisp local preflight succeeds; Linux/cgroup enforcement is unavailable
+on this Windows host. A separate protected benchmark and correctness contract
+were pinned before proposing a CPU-only mean-hoisting candidate. Baseline
+source hash `c0dec7f7892bdddffe67fe7adc1b58cbda2814b7fa832cff7fd05bef62a74c03`;
+three-run median wall time 3.704s, sampled CPU 3.578125s, sampled peak RSS
+26,222,592 bytes. The one-generation session stopped at its declared 300-second
+wall budget before candidate submission ran. No candidate was measured, accepted
+or integrated; baseline retention is unchanged. This is an inconclusive
+optimization attempt, not evidence of a speedup. Local plan, pinned source,
+research and STOPPED record are under `results/chili-diagnosis/`; lineage
+`63d4ffb5e38446ffb490b4634c38b95b`. BrainOS operating budgets were untouched.

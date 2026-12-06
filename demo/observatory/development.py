@@ -59,16 +59,16 @@ class MeasuredDevelopmentMixin:
         if dev is None or f.cycle == 0 or f.cycle % self.dev_every:
             return None
         reg = getattr(self, "organ_reg", None)
-        if reg is not None and reg.auto_regulate and (
-                getattr(reg, "defer_growth", False)
-                or self.treasury.reserves() < 2500):
-            return None
+        defer_population = (reg is not None and reg.auto_regulate
+                            and getattr(reg, 'defer_growth', False))
         router = getattr(self, "router", None)
         owners = ({k: list(v) for k, v in router.owners.items()}
                   if router is not None else
                   {r: [n.id for n in f.nets] for r in
                    dict.fromkeys(f.seasons.schedule())})
         dev.loop.max_cells = self._development_cap()
+        if defer_population:
+            dev.loop.max_cells = min(dev.loop.max_cells, len(f.nets))
         report = dev.step(f.cycle // self.dev_every, owners)
         entry = report.get("entry") or {}
         if report.get("refused"):

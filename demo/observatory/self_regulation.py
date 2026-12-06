@@ -37,9 +37,12 @@ def _format_outcome(out_info):
         return "not measured"
     before, after = out_info.get("before"), out_info.get("after")
     suffix = " [regime shifted]" if out_info.get("regime_changed") else ""
+    if out_info.get('units'):
+        suffix += ' [%s; lower is better]' % out_info['units']
+    suffix += ' [observational; causal benefit unqualified]'
     if before is None or after is None:
         b_txt = "%.3f" % before if before is not None else "–"
-        a_txt = "%.3f" % after if after is not None else "cleared"
+        a_txt = "%.3f" % after if after is not None else "unmeasured"
         return "%s (%s -> %s)%s" % (out_info.get("status", "unknown"), b_txt, a_txt, suffix)
     return "%s (%.3f -> %.3f)%s" % (out_info["status"], before, after, suffix)
 
@@ -125,7 +128,7 @@ class OrganismRegulator:
             if before is None:
                 status = "not measured"
             elif after is None:
-                status = "cleared"
+                status = "not observed; recovery unverified"
             elif after < before - 1e-6:
                 status = "improved"
             elif after > before + 1e-6:
@@ -136,6 +139,8 @@ class OrganismRegulator:
             self.outcomes[cid] = {
                 "status": status, "before": before, "after": after,
                 "action": p["op"], "evaluated_cycle": cycle,
+                "units": ('fraction of reserve cap depleted' if cid == 'reserve-depletion' else None),
+                "causal_value": None,
                 "regime_changed": bool(
                     reg_before and regime_now and reg_before != regime_now),
             }
@@ -265,8 +270,8 @@ class OrganismRegulator:
             }
         if lf is not None and lf < 0.5:
             detected["learning-starvation"] = {
-                "severity": "high" if (res_frac or 1.0) < 0.05 else "medium",
-                "evidence": "learning %.0f%% of cell-cycles" % (lf * 100),
+                "severity": "high" if res_frac is not None and res_frac < 0.05 else "medium",
+                "evidence": "learning %.0f%% of %s" % (lf * 100, act.get('fraction_basis', 'cell-cycles')),
                 "metric": 1.0 - lf,
                 "proposals": [
                     {"op": "throttle-comm-share", "cost": 0,
@@ -300,15 +305,15 @@ class OrganismRegulator:
                 ],
             }
         if div is not None and div < 1e-3 and len(f.nets) > 1:
-            detected["population-cloning"] = {
-                "severity": "medium",
-                "evidence": "diversity %.1e across %d cells" % (
+            detected["mask-similarity"] = {
+                "severity": "low",
+                "evidence": "input-mask variance %.1e across %d cells; functional redundancy unknown" % (
                     div, len(f.nets)),
                 "metric": 1.0 / max(1e-9, div * 1000.0),
                 "proposals": [
-                    {"op": "specialize-or-consolidate", "cost": 300,
-                     "benefit": "reduce redundant compute",
-                     "uncertainty": "medium"},
+                    {"op": "evaluate-functional-redundancy", "cost": None,
+                     "benefit": "establish whether overlapping computation has avoidable cost",
+                     "uncertainty": "unmeasured"},
                 ],
             }
         if stuck:
@@ -450,7 +455,7 @@ class OrganismRegulator:
             "Cells are mostly not learning": "learning-starvation",
             "Campaigns not improving": "campaign-stagnation",
             "Cells lack learning opportunities": "cell-starvation",
-            "Cells are near-clones": "population-cloning",
+            "Input masks are similar": "mask-similarity",
             "Edges with no measured value": "unproductive-edges",
             "Structural churn without resolution": "structural-churn",
             "Measurement is a large share of compute": "measurement-overhead",
@@ -518,6 +523,37 @@ class OrganismRegulator:
                 "outcome": out_status,
                 "lever": intern["proposals"][0]["benefit"] if intern["proposals"] else "–",
             })
+        # Health supplies evidence to the existing developmental owner. It
+        # does not select a structural response or claim a corrective outcome.
+        dev = getattr(engine, 'develop', None)
+        if dev is not None and dev.loop.integrated:
+            if self.auto_regulate and cycle % max(1, engine.dev_every) == 0:
+                owners = getattr(getattr(engine, 'router', None), 'owners', {})
+                observations = []
+                for condition, targets in (
+                        ('cell-starvation', [(c, k) for k, cells in owners.items()
+                                             for c in cells if c in starving]),
+                        ('campaign-stagnation', [(c, g['regime']) for g in stuck
+                                                 for c in owners.get(g['regime'], [])])):
+                    for target, context in targets:
+                        if target not in f.by_id:
+                            continue
+                        observations.append((condition, target, context))
+                for condition, target, context in sorted(set(observations)):
+                    dev.note_need(target, context, cycle, source='health:' + condition,
+                                  evidence=dict(condition=condition,
+                                                metric=detected[condition]['metric'],
+                                                units='idle cells' if condition == 'cell-starvation' else 'diagnostic MSE',
+                                                cycles=health.get('cycles'),
+                                                provenance='committed health observation',
+                                                causal_status='unresolved'))
+            for row in reconciled:
+                records = [r for r in dev.needs if r['source'] == 'health:' + row['id']]
+                row['developmental_needs'] = [dict(id=r['id'], target=r['target'],
+                                                   context=r['context'], status=r['status'],
+                                                   reason=r['reason'],
+                                                   measured_needs=r.get('measured_needs', []))
+                                              for r in records]
         self.last_conditions = reconciled
         return self.block(engine)
 

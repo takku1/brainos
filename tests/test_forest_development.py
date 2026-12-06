@@ -40,6 +40,22 @@ class ForestDevelopmentFixture(unittest.TestCase):
 
 
 class ForestDevelopmentTest(ForestDevelopmentFixture):
+    def test_diagnostic_progress_survives_checkpoint_without_resolving_unseen_need(self):
+        d = self.dev(integrated=True, max_window_flops=1)
+        owners = {r: [n.id for n in self.forest.nets] for r in self.regimes}
+        first, second = [n.id for n in self.forest.nets[:2]]
+        for cid in (first, second):
+            d.note_need(cid, self.regimes[0], 1, source='health', evidence={'mse': .5})
+        report = d.step(1, owners)
+        self.assertEqual(report['entry']['diagnosis']['status'], 'interrupted')
+        self.assertEqual(d.needs[0]['status'], 'blocked')
+        self.assertEqual(d.needs[1]['status'], 'awaiting-diagnosis')
+        restored = self.dev(integrated=True)
+        restored.restore_state(d.snapshot_state())
+        self.assertEqual(restored.loop.diagnosis_cursor, 1)
+        self.assertEqual(restored.needs, d.needs)
+        self.assertTrue(self.rt.budgets.audit(self.bid)['balanced'])
+
     def test_trial_acceptance_is_not_reported_as_refused_publication(self):
         from unittest.mock import patch
         d = self.dev(integrated=True)

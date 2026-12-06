@@ -53,6 +53,35 @@ def make(keys_per_cell, hidden=6):
 
 
 class LoopTest(unittest.TestCase):
+    def test_integrated_diagnosis_rotates_without_population_pair_scan(self):
+        from unittest.mock import patch
+        org, evaluate, _ = make([['up'], ['down'], ['same1']])
+        loop = DevelopmentLoop(org, evaluate, integrated=True)
+        scopes = []
+        for window in range(9):
+            loop.current_entry = {}
+            with patch.object(loop, '_probe', wraps=loop._probe) as probe:
+                loop.measure(window)
+            if window == 0:
+                self.assertEqual(probe.call_count, 1)
+            scope = loop.current_entry['diagnosis']
+            self.assertEqual(scope['status'], 'complete')
+            self.assertFalse(scope['population_complete'])
+            scopes.append((scope['kind'], tuple(scope['targets'])))
+        self.assertEqual(len(set(scopes)), 9)
+        self.assertEqual(sum(kind == 'cell' for kind, _ in scopes), 3)
+
+    def test_interrupted_diagnosis_advances_and_does_not_claim_completion(self):
+        from unittest.mock import patch
+        org, evaluate, _ = make([['up'], ['down']])
+        loop = DevelopmentLoop(org, evaluate, integrated=True)
+        loop.current_entry = {}
+        with patch.object(loop, '_probe', side_effect=RuntimeError('budget')):
+            with self.assertRaisesRegex(RuntimeError, 'budget'):
+                loop.measure(1)
+        self.assertEqual(loop.diagnosis_cursor, 1)
+        self.assertEqual(loop.current_entry['diagnosis']['status'], 'running')
+
     def test_fixture_data_is_process_independent(self):
         script=('from tests.test_development_loop import data; import hashlib; '
                 'print(hashlib.sha256(repr(data("up","train",5)).encode()).hexdigest())')

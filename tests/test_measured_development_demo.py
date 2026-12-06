@@ -19,6 +19,20 @@ def engine(**kw):
 
 
 class MeasuredDevelopmentDemoTest(unittest.TestCase):
+    def test_growth_deferral_keeps_bounded_development_available(self):
+        e = engine()
+        try:
+            e.forest.cycle = e.dev_every
+            e.organ_reg.auto_regulate = True
+            e.organ_reg.defer_growth = True
+            report = dict(entry={}, refused=None, ran=False, spawned=[], retired=[])
+            with patch.object(e.develop, 'step', return_value=report) as step:
+                self.assertEqual(e._measured_development_step(), report)
+            step.assert_called_once()
+            self.assertEqual(e.develop.loop.max_cells, len(e.forest.nets))
+        finally:
+            e.store.close()
+
     def test_router_capacity_request_cannot_bypass_comparative_owner(self):
         e = engine()
         try:

@@ -48,6 +48,8 @@ function developmentDecision(d){
     [esc(n.target)],[esc(n.context)],[esc(n.status)],[esc(n.reason||"not blocked")]]));
   if(needs.length)html+=needs.slice(0,12).map(n=>`<p class="note"><b>${esc(n.kind)} · ${esc(n.target)}</b><br>Competing explanations: ${(n.hypotheses||[]).map(h=>`${esc(h.id)} (${esc(h.status)})`).join(", ")||"unknown"}</p>`).join("");
   const opportunities=decision.opportunities||[];
+  const diagnosis=decision.diagnosis;
+  if(diagnosis)html+=`<p class="note">Diagnostic scope: ${esc(diagnosis.kind||"none")} ${esc((diagnosis.targets||[]).join(", "))} · ${esc(diagnosis.status)}. Other conditions remain unmeasured in this window.</p>`;
   if(opportunities.length)html+=tbl(["opportunity","target","state / reason","control loss","candidate loss","attempted FLOPs","lifetime net value"],opportunities.slice(-16).map(o=>{
     const result=o.outcome||{};
     return [[esc(o.operation)],[esc(o.target)],[esc(o.status)+(o.reason?`<br>${esc(o.reason)}`:"")],
