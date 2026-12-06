@@ -74,3 +74,27 @@ test("development separates candidate outcomes from unknown lifetime value",()=>
   assert.ok(html.includes("unknown"));
   assert.ok(html.includes("0.0000"));
 });
+
+test("development shows matched ceilings and independent confirmation safely",()=>{
+  const {run,element,load,context}=setup();context.RENDER={};load("development.js");
+  run('S.snap={nets:[],schedule:[],development:{windows:[],decision:{comparison:{ceiling_flops:4000,selected:"<script>",confirmation:{control_loss:1,candidate_loss:0.5,cost_penalty:0.1,accepted:true}},opportunities:[{operation:"branch",status:"adopted",actual_flops:3900,ceiling_flops:4000,selection_loss:0.4,cost_future:{execution_flops:10000,maintenance_units:200,promotion_flops:0}}]}}};renderDevelopment();');
+  const html=element("developmentpanel").innerHTML;
+  assert.ok(html.includes("MATCHED DEVELOPMENTAL ALTERNATIVES"));
+  assert.ok(html.includes("3900 / 4000"));
+  assert.ok(html.includes("Confirmation: control 1.0000, candidate 0.5000"));
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.ok(!html.includes("<script>"));
+});
+
+test("cell topology renders second layers, parallel paths and skip links",()=>{
+  const {run,load,context}=setup();let labels=[],skips=0;
+  context.cv={addEventListener:()=>{}};
+  context.ctx=new Proxy({}, {get:(_,name)=>name==="fillText"?(text)=>labels.push(text):name==="quadraticCurveTo"?()=>skips++:()=>{},set:()=>true});
+  load("canvas.js");
+  run('S.sel="n0";S.cellSample=0;S.detail={id:"n0",params:80,architecture:{widths:[4,3,2,2,1]},samples:[{activations:{output:[0.7]}}],network:{nodes:[{id:"inputs",label:"masked inputs",depth:0,values:[0,0,0,0]},{id:"hidden-1",label:"hidden 1",depth:1,values:[0,0,0]},{id:"hidden-2",label:"hidden 2",depth:2,values:[0,0]},{id:"path-0",label:"tanh path 1",depth:3,values:[0,0]},{id:"path-1",label:"tanh path 2",depth:3,values:[0,0]},{id:"sum-0",label:"residual sum",depth:4,values:[0,0]},{id:"output",label:"output",depth:5,values:[0]}],links:[{source:"hidden-2",target:"sum-0",kind:"skip",diagonal:1}]}};drawCell(900,500);');
+  assert.ok(labels.includes("hidden 2"));
+  assert.ok(labels.includes("tanh path 1"));
+  assert.ok(labels.includes("tanh path 2"));
+  assert.ok(labels.includes("0.700"));
+  assert.equal(skips,2);
+});

@@ -32,6 +32,7 @@ The caller supplies, never this module:
 - the responsibilities ``owners`` (key -> [cell ids]) at each window.
 """
 import copy
+import math
 
 from ..cognition.development import DevelopmentLoop
 from ..kernel.contracts import Refused, digest
@@ -47,6 +48,10 @@ class WindowExhausted(Refused):
     """The window's reserve cannot pay for the next operation."""
 
 
+class ArmExhausted(Refused):
+    """A candidate cannot start its next operation under its common ceiling."""
+
+
 class _Meter:
     """Compute performed inside one development window, with admission.
 
@@ -58,8 +63,12 @@ class _Meter:
     def __init__(self, cap=None):
         self.total = 0
         self.cap = cap
+        self.arm_end = None
+        self.predictions = False
 
     def admit(self, cost):
+        if self.arm_end is not None and self.total + int(cost) > self.arm_end:
+            raise ArmExhausted("candidate compute ceiling exhausted")
         if self.cap is not None and self.total + int(cost) > self.cap:
             raise WindowExhausted(
                 "development reserve exhausted: %d spent, %d needed, cap %d"
@@ -67,6 +76,8 @@ class _Meter:
 
     def add(self, amount):
         self.total += amount
+        if self.arm_end is not None and self.total > self.arm_end:
+            raise WindowExhausted("unadmitted candidate work exceeded its ceiling")
         if self.cap is not None and self.total > self.cap:
             raise WindowExhausted(
                 "development reserve overrun by unadmitted work: %d > %d"
@@ -102,6 +113,11 @@ class _MeteredCell:
     def train(self, data, epochs, lr, *args, **kwargs):
         return self._priced(epochs * len(data) * self.n_params(),
                             super().train, data, epochs, lr, *args, **kwargs)
+
+    def predict(self, x):
+        if not self._meter.predictions or self._quiet:
+            return super().predict(x)
+        return self._priced(self.n_params(), super().predict, x)
 
     def loss_gradient(self, data):
         return self._priced(len(data) * self.n_params(), super().loss_gradient, data)
@@ -146,13 +162,19 @@ class _ForestOrganization(Organization):
 
     def _distill_set(self, teacher_id, keys, n, tag):
         t = self.cells[teacher_id]
-        per = t.n_in * t.n_hidden + 2 * t.n_hidden + 1
+        per = (t.n_params() if self._meter.predictions or getattr(t, "dense", None) is not None or getattr(t, "blocks", [])
+               else t.n_in * t.n_hidden + 2 * t.n_hidden + 1)
         inputs = [x for k in keys for x, _ in self.data(k, tag, n)]
         cost = len(inputs) * per
         self._meter.admit(cost)
         self._meter.add(cost)
         self.flops += cost
-        return [(x, t.predict(x)) for x in inputs]
+        quiet = t._quiet
+        t._quiet = True  # teacher inference was admitted above, once
+        try:
+            return [(x, t.predict(x)) for x in inputs]
+        finally:
+            t._quiet = quiet
 
 
 class ForestDevelopment:
@@ -161,9 +183,22 @@ class ForestDevelopment:
 
     def __init__(self, forest, runtime, data, *, budget_fraction=0.05,
                  max_window_flops=2_000_000, train_n=40, train_epochs=2,
-                 factory=None, prefix="n", **loop_kwargs):
+                 factory=None, prefix="n", comparative=False, arm_flops=40_000,
+                 cost_weight=.01, execution_horizon=100, maintenance_weight=1.0,
+                 **loop_kwargs):
         if not 0 < budget_fraction <= 1:
             raise ValueError("budget fraction must be in (0, 1]")
+        if type(arm_flops) is not int or arm_flops < 1:
+            raise ValueError("arm_flops must be a positive integer")
+        if any(not math.isfinite(v) or v < 0 for v in
+               (cost_weight, execution_horizon, maintenance_weight)):
+            raise ValueError("comparison cost policy must be finite and nonnegative")
+        self.comparative = bool(comparative)
+        self.arm_flops = arm_flops
+        self.cost_weight = cost_weight
+        self.execution_horizon = execution_horizon
+        self.maintenance_weight = maintenance_weight
+        self.saved_delegations = {}
         self.forest, self.runtime = forest, runtime
         self._data = data
         self.budget_fraction = budget_fraction
@@ -176,6 +211,8 @@ class ForestDevelopment:
         self.window = None
         loop_kwargs.setdefault("retrain", self._retrain)
         self.loop = DevelopmentLoop(None, self._evaluate, **loop_kwargs)
+        if self.comparative:
+            self.loop.compare = self._compare
         self.history = []
         self.flops_charged = 0
         self.flops_unfunded = 0
@@ -281,16 +318,287 @@ class ForestDevelopment:
                 org._set_resp(key, {"cell": live[0]})
             elif live:
                 org._set_resp(key, {"weights": {c: 1.0 for c in live}})
+        org.delegations = {k: copy.deepcopy(v) for k, v in self.saved_delegations.items()
+                           if k in org.resp and self._valid_responsibility(v[0], org.cells)}
+        org.expire_delegations(self.window)
         self.loop.org = org
         if self.loop.memory is not None:
             org.memory = self.loop.memory
         return org
+
+    @staticmethod
+    def _valid_responsibility(record, cells):
+        return Organization._record_owners(record) <= set(cells)
+
+    def comparison_policy(self):
+        return dict(enabled=self.comparative, arm_flops=self.arm_flops,
+                    cost_weight=self.cost_weight, execution_horizon=self.execution_horizon,
+                    maintenance_weight=self.maintenance_weight,
+                    topology="bottleneck" in self.loop.responses["saturation"],
+                    unit="native parameter-sample compute", lifetime_qualified=False)
+
+    def _restore_comparison_policy(self, policy):
+        if (type(policy.get("arm_flops")) is not int or policy["arm_flops"] < 1
+                or any(not isinstance(policy.get(k), (int, float))
+                       or not math.isfinite(policy[k]) or policy[k] < 0 for k in
+                       ("cost_weight", "execution_horizon", "maintenance_weight"))):
+            raise Refused("invalid comparison policy in checkpoint")
+        self.comparative = bool(policy["enabled"])
+        for key in ("arm_flops", "cost_weight", "execution_horizon", "maintenance_weight"):
+            setattr(self, key, policy[key])
+        from ..cognition.development import PRESSURES
+        self.loop.responses = dict(PRESSURES)
+        if policy.get("topology"):
+            self.loop.responses["saturation"] = (
+                "grow", "bottleneck", "deepen", "branch", "flatten", "shrink", "mutate")
+        self.loop.compare = self._compare if self.comparative else None
+
+    def expire_delegations(self, window, owners):
+        """Restore prior valid owners even when new development cannot be funded."""
+        expired = {k: rec for k, rec in self.saved_delegations.items() if window >= rec[1]}
+        if not expired:
+            return owners
+        updated = copy.deepcopy(owners)
+        with self.runtime.store.transaction():
+            for key, (previous, _) in expired.items():
+                if key in updated and self._valid_responsibility(previous, self.forest.by_id):
+                    token = self.forest._permit(key, "expire-delegation")
+                    self.runtime.authority.check(token, self.runtime.principal,
+                                                 "lifecycle", key, "expire-delegation")
+                    updated[key] = sorted(Organization._record_owners(previous))
+                    self.runtime.store.event("responsibility-delegation-expired", key=key,
+                                             window=window, owners=updated[key], permit=token)
+                    self.runtime.authority.revoke(token)
+        self.saved_delegations = {k: v for k, v in self.saved_delegations.items() if k not in expired}
+        return updated
+
+    def _projection(self, org, keys, original_ids):
+        inference = sum(sum(org.cells[c].n_params() for c in org.owners(k))
+                        + 16 * max(0, len(org.owners(k))-1) for k in keys) / max(1, len(keys))
+        parameters = sum(n.n_params() for n in org.cells.values())
+        structural = (self.SPAWN_COST * len(set(org.cells)-original_ids)
+                      + self.RETIRE_COST * len(original_ids-set(org.cells)))
+        return dict(execution_flops=self.execution_horizon * inference,
+                    maintenance_units=self.maintenance_weight * parameters,
+                    promotion_flops=structural)
+
+    def _score(self, org, keys, tag, n):
+        # Communication has a declared small per-query price in addition to peer inference.
+        overhead = sum(16 * max(0, len(org.owners(k))-1)
+                       * len(self._window_data(k, tag, n)) for k in keys)
+        org._meter.admit(overhead)
+        org._meter.add(overhead)
+        samples = {k: self._window_data(k, tag, n) for k in keys}
+        if any(not block for block in samples.values()):
+            raise Refused("nonempty comparison probes required")
+        self._last_score_by_key = {k: org.error(k, block) for k, block in samples.items()}
+        return sum(self._last_score_by_key.values()) / len(keys)
+
+    def _score_cost(self, org, keys, tag, n):
+        return sum((sum(org.cells[c].n_params() for c in org.owners(k))
+                    + 16 * max(0, len(org.owners(k))-1))
+                   * len(self._window_data(k, tag, n)) for k in keys)
+
+    def _fit_envelope(self, org, keys, score_cost):
+        meter = org._meter
+        work = [(cid, sample) for k in keys for cid in sorted(org.owners(k))
+                for sample in self._window_data(k, "dev-train", self.train_n)]
+        if not work:
+            return
+        index = 0
+        while True:
+            cid, sample = work[index % len(work)]
+            if meter.total + org.cells[cid].n_params() + score_cost > meter.arm_end:
+                break
+            org._train(cid, [sample], 1, self.loop.lr)
+            index += 1
+
+    def _compare(self, entry, pressures, window):
+        loop, org = self.loop, self.loop.org
+        need = next(((p, t, d) for p, t, d in pressures
+                     if p in ("saturation", "interference")
+                     and loop.streak.get((p, str(t)), 0) >= loop.persist), None)
+        if need is None:
+            return False
+        pressure, target, detail = need
+        keys = org.keys_of(target)
+        original, original_ids = org.state(), set(org.cells)
+        alternatives = [("continue", lambda o: None, None)]
+        if "bottleneck" in loop.responses["saturation"]:
+            for op in ("grow", "bottleneck", "deepen", "branch", "shrink", "flatten"):
+                fn = loop._apply_fn(op, target, detail)
+                alternatives.append((op, fn, None if fn else "topology not applicable"))
+        peers = sorted(c for c in org.cells if c != target and c not in org.quarantined)
+        # Rotate a bounded peer panel without inspecting held-out evidence for free.
+        peers = (peers[window % len(peers):] + peers[:window % len(peers)])[:2] if peers else []
+        if not peers:
+            alternatives += [("consult", None, "no available external peer"),
+                             ("delegate", None, "no available external peer")]
+        for peer in peers:
+            def consult(o, peer=peer):
+                for key in keys:
+                    o.reweight(key, {target: 1., peer: 1.})
+            def delegate(o, peer=peer):
+                for key in keys:
+                    o.delegate(key, peer, until=window+1)
+            alternatives += [("consult:" + peer, consult, None),
+                             ("delegate:" + peer, delegate, None)]
+        if len(keys) >= 2 and len(org.cells)+1 <= loop.max_cells:
+            alternatives.append(("split", lambda o: o.split(target, [keys[:1], keys[1:]],
+                                                           reason="comparative-interference"), None))
+        else:
+            alternatives.append(("split", None, "division needs multiple responsibilities and a population slot"))
+        deferred, admitted = set(), 0
+        for index, (name, fn, reason) in enumerate(alternatives):
+            if fn is None or name == "continue":
+                continue
+            history = loop.trial_rel.get((name, str(target)), [])
+            attempt_id = "comparison:%r" % ((window, name, str(target)),)
+            if loop.max_trials is not None and admitted >= loop.max_trials:
+                reason = "trial allowance exhausted"
+            elif (loop.backoff_k and len(history) >= loop.backoff_k
+                  and all(v > -loop.seq_min for v in history[-loop.backoff_k:])):
+                reason = "no confirmed gain in recent attempts"
+            elif loop.memory is not None and loop.memory.should_skip(
+                    name, keys, window, attempt_id=attempt_id):
+                reason = "contextual negative evidence"
+            else:
+                admitted += 1
+                continue
+            alternatives[index] = (name, None, reason)
+            deferred.add(name)
+        meter = org._meter
+        count = sum(fn is not None for _, fn, _ in alternatives)
+        remaining = (meter.cap - meter.total) if meter.cap is not None else self.arm_flops*(count+2)
+        ceiling = min(self.arm_flops, max(0, int(remaining // (count+2))))
+        entry["comparison"] = dict(ceiling_flops=ceiling, policy=self.comparison_policy(),
+                                   reference="continue", selected=None, confirmation=None)
+        records, states = [], {}
+        for name, fn, reason in alternatives:
+            record = loop._opportunity(entry, pressure, target, name)
+            # Non-integrated callers still receive the full bounded comparison record.
+            if not record:
+                record = dict(operation=name, target=target)
+                entry.setdefault("opportunities", []).append(record)
+            record.update(status=("deferred" if name in deferred else "unsupported") if fn is None else "evaluating", reason=reason,
+                          ceiling_flops=ceiling, actual_flops=0)
+            records.append(record)
+            if fn is None:
+                continue
+            org.restore_state(original)
+            start = meter.total
+            meter.arm_end = start + ceiling
+            try:
+                if name in ("grow", "deepen", "branch"):
+                    net = org.cells[target]
+                    width = len(net.w2)
+                    future_params = (net.growth_params(4) if name == "grow" else
+                                     net.n_params() + (2 if name == "branch" else 1)
+                                     * (width*width+width))
+                    samples = sum(len(self._window_data(k, "dev-select", min(8, loop.probe_n)))
+                                  for k in keys)
+                    current = self._score_cost(org, keys, "dev-select", min(8, loop.probe_n))
+                    # Refuse a visibly unaffordable topology before allocating its matrices.
+                    meter.admit(current + samples*(future_params-net.n_params()))
+                if name == "bottleneck":
+                    net = org.cells[target]
+                    widths = (min(net.n_hidden, 32), min(net.n_hidden, 16))
+                    org.bottleneck(target, widths, seed=window, n=4, epochs=1, lr=loop.lr)
+                else:
+                    fn(org)
+                cost = self._score_cost(org, keys, "dev-select", min(8, loop.probe_n))
+                meter.admit(cost)
+                self._fit_envelope(org, keys, cost)
+                loss = self._score(org, keys, "dev-select", min(8, loop.probe_n))
+                projected = self._projection(org, keys, original_ids)
+                actual = meter.total-start
+                score = loss + self.cost_weight * (actual+sum(projected.values())) / max(1, ceiling)
+                record.update(status="screened" if math.isfinite(score) else "rejected",
+                              selection_loss=loss if math.isfinite(loss) else None,
+                              selection_score=score if math.isfinite(score) else None,
+                              cost_now=actual, cost_future=projected,
+                              reason=None if math.isfinite(score) else "nonfinite candidate")
+                if math.isfinite(score):
+                    states[name] = org.state()
+            except ArmExhausted as exc:
+                record.update(status="blocked", reason=str(exc))
+            finally:
+                record["actual_flops"] = meter.total-start
+                meter.arm_end = None
+            entry["tried"].append((name, str(target), record["status"]))
+        org.restore_state(original)
+        baseline = next(r for r in records if r["operation"] == "continue")
+        if "continue" not in states:
+            entry["comparison"]["reason"] = "trained continuation could not fit envelope"
+            return True
+        eligible = [r for r in records if r["operation"] in states]
+        winner = min(eligible, key=lambda r: (r["selection_score"], r["operation"] != "continue"))
+        selected = winner["operation"]
+        entry["comparison"]["selected"] = selected
+        # Confirmation has its own bounded reserve, disjoint from all screening samples.
+        org.restore_state(states["continue"])
+        control_cost = self._score_cost(org, keys, "dev-eval", loop.probe_n)
+        org.restore_state(states[selected])
+        candidate_cost = self._score_cost(org, keys, "dev-eval", loop.probe_n)
+        if meter.cap is not None and meter.total + control_cost + candidate_cost > meter.cap:
+            org.restore_state(states["continue"])
+            winner.update(status="confirmation-blocked", reason="no confirmation reserve")
+            entry["comparison"]["reason"] = "no confirmation reserve"
+            return True
+        org.restore_state(states["continue"])
+        before = self._score(org, keys, "dev-eval", loop.probe_n)
+        control_per_key = dict(getattr(self, "_last_score_by_key", {}))
+        continuation = org.state()
+        org.restore_state(states[selected])
+        after = self._score(org, keys, "dev-eval", loop.probe_n)
+        candidate_per_key = dict(getattr(self, "_last_score_by_key", {}))
+        preserved = all(candidate_per_key.get(k, float("inf")) <= loss
+                        for k, loss in control_per_key.items())
+        # Acquisition includes the entire search, including rejected/blocked attempts
+        # and confirmation, rather than making the winner's discovery appear free.
+        search_overhead = meter.total - baseline["actual_flops"]
+        delta_cost = (search_overhead + sum(winner["cost_future"].values())
+                      - sum(baseline["cost_future"].values()))
+        penalty = self.cost_weight * delta_cost / max(1, ceiling)
+        net_improvement = before - after - penalty
+        accepted = (selected != "continue" and math.isfinite(before) and math.isfinite(after)
+                    and preserved and after <= before and net_improvement > 0
+                    and (after < before * (1-loop.margin) or delta_cost < 0))
+        entry["comparison"]["confirmation"] = dict(control_loss=before, candidate_loss=after,
+            cost_penalty=penalty, accepted=accepted, tag="dev-eval", selection_tag="dev-select",
+            search_overhead_flops=search_overhead, net_improvement=net_improvement,
+            control_per_key=control_per_key, candidate_per_key=candidate_per_key,
+            competence_preserved=preserved)
+        if selected != "continue":
+            identity = "comparison:%r" % ((window, selected, str(target)),)
+            relative = (after-before)/before if before else 0.
+            loop.trial_rel.setdefault((selected, str(target)), []).append(relative)
+            loop.trial_costs[(selected, str(target))] = meter.total
+            loop._trial_cost = meter.total
+            if loop.memory is not None:
+                if accepted:
+                    loop.memory.record_success(selected, keys, window, relative, attempt_id=identity)
+                else:
+                    loop.memory.record_failure(selected, keys, window, relative, evidence_id=identity)
+        for record in records:
+            if record["status"] == "screened":
+                record["status"] = "rejected" if record is winner else "not-selected"
+        if accepted:
+            winner.update(status="trial-accepted", reason=None)
+            entry["kept"] = (selected, str(target))
+            loop.streak[(pressure, str(target))] = 0
+        else:
+            org.restore_state(continuation)
+            baseline.update(status="trial-accepted", reason="trained continuation retained")
+            entry["kept"] = ("continue", str(target))
+        return True
 
     # -- one window --------------------------------------------------
     def step(self, window, owners):
         """Run one governed development window. Returns a report."""
         f, rt = self.forest, self.runtime
         self.window = window
+        owners = self.expire_delegations(window, owners)
         report = {"window": window, "ran": False, "entry": None,
                   "spawned": [], "retired": [], "updated": [],
                   "owners": copy.deepcopy(owners), "flops": 0,
@@ -312,6 +620,7 @@ class ForestDevelopment:
             self.history.append(report)
             return report
         meter = _Meter(cap)
+        meter.predictions = self.comparative
         self.loop.current_entry = None
         report['stage'] = 'diagnosis'
         try:
@@ -489,7 +798,18 @@ class ForestDevelopment:
                         continue
                     snap = cell.snapshot()
                     if snap != net.snapshot():
+                        before_arch = net.architecture() if hasattr(net, "architecture") else None
+                        after_arch = cell.architecture() if hasattr(cell, "architecture") else None
+                        token = None
+                        if before_arch != after_arch:
+                            token = f._permit(cid, "adapt-cell")
+                            rt.authority.check(token, rt.principal, "lifecycle", cid, "adapt-cell")
                         net.restore(snap)
+                        if token is not None:
+                            rt.store.event("cell-architecture-transition", cell=cid,
+                                window=report["window"], before=before_arch, after=after_arch,
+                                competence_version=net.competence_version(), permit=token)
+                            rt.authority.revoke(token)
                         updated.append(cid)
                 next_owners = {k: sorted(org.owners(k)) for k in sorted(org.resp)
                                if org.owners(k) <= set(f.by_id)}
@@ -516,12 +836,15 @@ class ForestDevelopment:
         report["updated"].extend(updated)
         report["owners"] = next_owners
         self.note_ids(org.cells)
+        self.saved_delegations = copy.deepcopy(org.delegations)
 
     # -- persistence -------------------------------------------------
     def snapshot_state(self):
         loop = self.loop
         return copy.deepcopy({
             "version": 1, "highwater": self.highwater,
+            "comparison_policy": self.comparison_policy(),
+            "delegations": self.saved_delegations,
             "streak": [[list(k), v] for k, v in loop.streak.items()],
             "trial_rel": [[list(k), v] for k, v in loop.trial_rel.items()],
             "last_err": loop.last_err, "probe_n": loop.probe_n,
@@ -537,6 +860,10 @@ class ForestDevelopment:
         if state.get("version") != 1:
             raise Refused("unsupported forest development state")
         loop = self.loop
+        policy = state.get("comparison_policy")
+        if policy is not None:
+            self._restore_comparison_policy(policy)
+        self.saved_delegations = copy.deepcopy(state.get("delegations", {}))
         self.highwater = int(state["highwater"])
         loop.streak = {tuple(k): v for k, v in state["streak"]}
         loop.trial_rel = {tuple(k): v for k, v in state["trial_rel"]}

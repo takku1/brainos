@@ -59,7 +59,7 @@ class DevelopmentLoop:
                  seq_k=None, seq_min=0.01, backoff_k=None,
                  memory=None, select="fixed", max_trials=None, dormancy=False,
                  reuse_value=1.0, dormancy_holding_cost=0.1, reuse_horizon=4,
-                 integrated=False):
+                 integrated=False, topology=False, compare=None):
         if select not in ("fixed", "value"):
             raise ValueError("select must be fixed or value")
         if max_trials is not None and (type(max_trials) is not int or max_trials < 1):
@@ -69,6 +69,10 @@ class DevelopmentLoop:
             raise ValueError("reuse assumptions must be finite and nonnegative")
         self.select, self.max_trials, self.dormancy = select, max_trials, dormancy
         self.integrated = integrated
+        self.compare = compare
+        self.responses = dict(PRESSURES)
+        if topology:
+            self.responses["saturation"] = ("grow", "bottleneck", "deepen", "branch", "flatten", "shrink", "mutate")
         self.reuse_value = reuse_value
         self.dormancy_holding_cost = dormancy_holding_cost
         self.reuse_horizon = reuse_horizon
@@ -202,7 +206,7 @@ class DevelopmentLoop:
     def _pressure_value(self, pressure, target, detail):
         estimates = []
         persistent = self.streak.get((pressure, str(target)), 0) >= self.persist
-        feasible = [op for op in PRESSURES[pressure]
+        feasible = [op for op in self.responses[pressure]
                     if not self._growth_blocked(op, persistent)
                     and self._apply_fn(op, target, detail) is not None]
         if not feasible:
@@ -381,6 +385,30 @@ class DevelopmentLoop:
             heir = detail["heir"]
             return lambda o: o.retire(
                 target, {k: heir for k in o.keys_of(target)})
+        if op == "bottleneck":
+            net = org.cells[target]
+            if not hasattr(net, "reconfigure"):
+                return None
+            widths = (min(net.n_hidden, 32), min(net.n_hidden, 16))
+            if net.architecture()["widths"][1:-1] == list(widths) and not net.blocks:
+                return None
+            return lambda o: o.bottleneck(target, widths, seed=len(o.ops), lr=self.lr)
+        if op == "branch":
+            if not hasattr(org.cells[target], "branch"):
+                return None
+            return lambda o: o.branch(target, seed=len(o.ops))
+        if op == "deepen":
+            if not hasattr(org.cells[target], "deepen"):
+                return None
+            return lambda o: o.deepen(target)
+        if op == "flatten":
+            if not getattr(org.cells[target], "blocks", []):
+                return None
+            return lambda o: o.flatten(target)
+        if op == "shrink":
+            if org.cells[target].n_hidden <= 1:
+                return None
+            return lambda o: o.shrink(target, 4)
         if op == "grow":
             return lambda o: o.grow(target, 4, seed=len(o.ops))
         if op == "mutate":
@@ -441,6 +469,11 @@ class DevelopmentLoop:
                 for (p, t, _), (v, basis) in zip(pressures, values)]
             pressures = [r for r, _ in sorted(zip(pressures, values),
                          key=lambda pair: -pair[1][0])]
+        if self.compare is not None and not any(p == "divergence" for p, _, _ in pressures):
+            if self.compare(entry, pressures, window):
+                self._stage(entry, 'complete')
+                self.log.append(entry)
+                return entry
         trials = 0
         # Wake only after checking current divergence; count against the same cap.
         if self.dormancy and self.demand_window == window and not any(
@@ -474,7 +507,7 @@ class DevelopmentLoop:
                     break
                 continue
             persistent = self.streak.get((p, str(target)), 0) >= self.persist
-            operations = list(PRESSURES[p])
+            operations = list(self.responses[p])
             if self.select == "value":
                 def operation_score(op):
                     hist = self.trial_rel.get((op, str(target)), [])
@@ -517,7 +550,7 @@ class DevelopmentLoop:
                     entry["tried"].append((op, str(target),
                                            "skipped: negative memory"))
                     continue
-                m = self.margin if spec["growth"] else -0.02
+                m = self.margin if spec["growth"] else (0.0 if op in ("flatten", "shrink") else -0.02)
                 accept = (lambda before, after: math.isfinite(after) and after <= before
                           ) if op == "dormant" else None
                 flops0 = org.flops

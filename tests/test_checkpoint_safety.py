@@ -28,6 +28,25 @@ class CheckpointSafetyTest(unittest.TestCase):
         self.assertEqual(self.e.devmem.stats['recall_hits'], 1)
         self.assertEqual(self.e.devmem.stats['reuse_saved'], 0)
 
+    def test_child_recall_accepts_valid_dense_ancestor_and_skips_bad_matrix(self):
+        from brainos.ecology.nets import TinyNet
+        f = self.e.forest
+        campaign = f.seasons.schedule()[0]
+        created = self.e.division.divide(f, f.by_id['n0'], 'test', {})
+        child = f.by_id[created['child']]
+        ancestor = TinyNet('ancestor', child.n_in, (child.n_hidden, 3), 9)
+        wrong = ancestor.snapshot()
+        wrong['dense']['w'][0].append(0.)
+        bad = self.e.devmem.archive_unit('bad-dense', wrong, [campaign], 0,
+                                         'pruned', profile={campaign: .01})
+        good = self.e.devmem.archive_unit('good-dense', ancestor.snapshot(), [campaign], 0,
+                                          'pruned', profile={campaign: .2})
+        self.e._train_created_child(child.id, campaign)
+        self.assertEqual(bad['uses'], 0)
+        self.assertEqual(good['uses'], 1)
+        self.assertEqual(child.architecture()['widths'], [child.n_in, child.n_hidden, 3, 1])
+        self.assertTrue(self.e.budgets.audit(self.e.budget_id)['balanced'])
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)

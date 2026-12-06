@@ -278,8 +278,11 @@ class DevopsMixin:
             # served this campaign seeds the child instead of blank
             # weights (inherit); the child still trains below.
             def compatible(payload):
-                return (len(payload.get("w2", [])) == child.n_hidden
-                        and len((payload.get("w1") or [[]])[0]) == child.n_in)
+                try:
+                    child.validate_snapshot_shape(payload, child.n_in)
+                except ValueError:
+                    return False
+                return len(payload["w1"]) == child.n_hidden
 
             t = mem.recall([campaign], f.cycle, compatible=compatible)
             snap = t.get("payload") if t else None

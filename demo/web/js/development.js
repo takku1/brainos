@@ -61,6 +61,23 @@ function developmentDecision(d){
   return html;
 }
 
+function developmentComparison(d){
+  const decision=d.decision||{},c=decision.comparison;
+  if(!c)return "";
+  const loss=v=>v==null?"unknown":Number(v).toFixed(4);
+  const arms=(decision.opportunities||[]).filter(o=>o.ceiling_flops!=null);
+  const confirmation=c.confirmation;
+  return `<h3>MATCHED DEVELOPMENTAL ALTERNATIVES</h3>
+    <p class="note">Same acquisition ceiling: ${esc(c.ceiling_flops)} native compute units per arm. Actual expenditure can differ. Screening selects a candidate; an independent probe confirms improvement. Cost conversion and horizon are declared policy assumptions.</p>`+
+    tbl(["alternative","state / reason","actual / ceiling","screen loss","projected execution","maintenance","promotion"],arms.map(o=>[
+      [esc(o.operation)],[esc(o.status)+" "+esc(o.reason||"")],
+      [esc(o.actual_flops)+" / "+esc(o.ceiling_flops)],[loss(o.selection_loss)],
+      [esc(o.cost_future?.execution_flops??"unknown")],
+      [esc(o.cost_future?.maintenance_units??"unknown")],
+      [esc(o.cost_future?.promotion_flops??"unknown")]]))+
+    `<p class="note">Selected: ${esc(c.selected??"none")}. ${confirmation?`Confirmation: control ${loss(confirmation.control_loss)}, candidate ${loss(confirmation.candidate_loss)}; ${confirmation.accepted?"accepted":"continuation retained"}; cost penalty ${loss(confirmation.cost_penalty)}.`:esc(c.reason||"Confirmation unavailable.")}</p>`;
+}
+
 function lineageList(s){
   const L=(s.lineage||[]).slice(-12).reverse();
   if(!L.length)return `<p class="note">no structural births recorded.</p>`;
@@ -84,7 +101,7 @@ function renderDevelopment(){
   <div class="kv"><span>diagnostic observations last window</span><b>${pressures}</b></div>
   <p class="note">Core diagnosis proposes competing explanations and bounded interventions. Trials compare held-out loss with a trained continuation and record attempted work. Loss improvement alone does not establish full-cost lifetime value. Promotion uses the existing governed structure owner.</p>
   <div class="devgrid">
-    <div style="grid-column:1/-1">${developmentDecision(d)}</div>
+    <div style="grid-column:1/-1">${developmentDecision(d)}${developmentComparison(d)}</div>
     <div style="grid-column:1/-1"><h3>WHO OWNS WHAT</h3>${ownershipMatrix(s)}</div>
     <div style="grid-column:1/-1"><h3>WINDOWS (latest first)</h3>${windowsTable(d)}</div>
     <div><h3>LINEAGE</h3>${lineageList(s)}</div>
