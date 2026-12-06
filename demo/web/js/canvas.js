@@ -97,11 +97,56 @@ function drawCircuit(W,H,s){
   });ctx.textAlign="left";
 }
 
+function drawTopology(W,H,d,sm){
+  const graph=d.network,nodes=graph.nodes||[],links=graph.links||[];
+  const maxDepth=Math.max(1,...nodes.map(n=>n.depth)),groups=new Map(),layout=new Map();
+  for(const n of nodes){if(!groups.has(n.depth))groups.set(n.depth,[]);groups.get(n.depth).push(n);}
+  for(const n of nodes){
+    const peers=groups.get(n.depth),lane=peers.indexOf(n),height=(H-110)/peers.length;
+    const values=sm.activations?.[n.id]||n.values||[],count=values.length;
+    const indices=Array.from({length:Math.min(12,count)},(_,k)=>Math.round(k*(count-1)/(Math.min(12,count)-1||1)));
+    const x=45+(W-95)*n.depth/maxDepth,top=70+lane*height;
+    layout.set(n.id,{x,top,values,points:indices.map((index,k)=>({index,x,y:top+18+(height-42)*(indices.length===1?.5:k/(indices.length-1))}))});
+  }
+  ctx.save();
+  for(const edge of links){
+    const a=layout.get(edge.source),b=layout.get(edge.target);if(!a||!b)continue;
+    const mx=(edge.weights||[]).reduce((max,row)=>row.reduce((m,w)=>Math.max(m,Math.abs(w)),max),1e-9);
+    for(const to of b.points)for(const from of a.points){
+      if(edge.diagonal!=null&&from.index!==to.index)continue;
+      const w=edge.diagonal??edge.weights?.[to.index]?.[from.index]??0;
+      ctx.strokeStyle=edge.kind==="skip"?C.amber:(w>=0?C.teal:C.lav);
+      ctx.globalAlpha=edge.kind==="skip"?.7:.12+.45*Math.min(1,Math.abs(w)/mx);
+      ctx.lineWidth=edge.kind==="skip"?1.3:.6;ctx.setLineDash(edge.kind==="skip"?[4,3]:[]);
+      ctx.beginPath();ctx.moveTo(from.x,from.y);
+      if(edge.kind==="skip")ctx.quadraticCurveTo((from.x+to.x)/2,Math.min(from.y,to.y)-22,to.x,to.y);
+      else ctx.lineTo(to.x,to.y);
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);ctx.globalAlpha=1;ctx.textAlign="center";ctx.font="10px sans-serif";
+  for(const n of nodes){
+    const l=layout.get(n.id);ctx.fillStyle=C.txt;
+    ctx.fillText(n.label,l.x,l.top-6);ctx.fillText(String(l.values.length)+" units",l.x,l.top+6);
+    for(const p of l.points){
+      const value=l.values[p.index]||0;ctx.fillStyle=value>=0?C.teal:C.lav;
+      ctx.globalAlpha=.3+.7*Math.min(1,Math.abs(value));ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();
+      if(n.id==="output"){ctx.globalAlpha=1;ctx.fillStyle=C.txt;ctx.fillText(Number(value).toFixed(3),p.x,p.y+18);}
+    }
+  }
+  ctx.globalAlpha=1;ctx.textAlign="left";ctx.fillStyle=C.hi;ctx.font="12px sans-serif";
+  ctx.fillText(d.id.toUpperCase()+" | "+d.params+" parameters | "+(d.architecture?.widths||[]).join(" / "),18,22);
+  ctx.fillStyle=C.muted;ctx.font="10px sans-serif";
+  ctx.fillText("Dotted amber: identity skip. Parallel paths share an input and sum. Up to 12 units shown per group.",18,H-14);
+  ctx.restore();
+}
+
 function drawCell(W,H){
   const d=S.detail;
   if(!S.sel){ctx.fillStyle=C.muted;ctx.font="12px sans-serif";ctx.fillText("Select a cell above to inspect its TinyNet.",20,30);return;}
   if(!d){ctx.fillStyle=C.muted;ctx.font="12px sans-serif";ctx.fillText("Loading "+S.sel.toUpperCase()+" …",20,30);return;}
   const sm=d.samples[S.cellSample%d.samples.length];
+  if(d.network){drawTopology(W,H,d,sm);return;}
   const xs=70,xh=W/2,xo=W-110,top=48,bot=H-32;
   ctx.fillStyle=C.hi;ctx.font="12px sans-serif";
   ctx.fillText(d.id.toUpperCase()+" · "+d.params+" params · mse "+(isFinite(d.mse)?d.mse.toFixed(4):"–"),18,22);

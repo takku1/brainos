@@ -40,6 +40,19 @@ class ForestDevelopmentFixture(unittest.TestCase):
 
 
 class ForestDevelopmentTest(ForestDevelopmentFixture):
+    def test_trial_acceptance_is_not_reported_as_refused_publication(self):
+        from unittest.mock import patch
+        d = self.dev(integrated=True)
+        entry = dict(window=1, needs=[], kept=('grow', self.forest.nets[0].id),
+                     opportunities=[dict(operation='grow', status='trial-accepted')])
+        def refuse(org, report):
+            report['refused'] = 'publication refused'
+        with patch.object(d.loop, 'step', return_value=entry), patch.object(d, '_commit', side_effect=refuse):
+            report = d.step(1, self.overloaded())
+        self.assertIsNone(report['entry']['kept'])
+        self.assertEqual(report['entry']['opportunities'][0]['status'], 'publication-blocked')
+        self.assertEqual(report['stage'], 'promotion')
+
     def test_need_observations_survive_refusal_and_checkpoint(self):
         d = self.dev(max_window_flops=1)
         target = self.forest.nets[0].id

@@ -234,7 +234,7 @@ function renderCellPanel(){
       <div class="kv"><span>cell ID · born</span><b>${esc(n.id.toUpperCase())} · ${cellLineage(s,n).born!=null?'cycle '+esc(cellLineage(s,n).born):'birth not recorded'}</b></div>
       <div class="kv"><span>origin / parentage</span><b>${esc(cellLineage(s,n).origin)}</b></div>
       <div class="kv"><span>lifecycle · status</span><b>active · ${esc(n.status)}</b></div>
-      <div class="kv"><span>architecture · flops share</span><b>4–${n.hidden}–1 (${n.params}p) · ${pct(n.flops_share)}</b></div>
+      <div class="kv"><span>architecture · flops share</span><b>${(n.architecture?.widths || [4, n.hidden, 1]).join(" / ")} (${n.params}p; ${n.architecture?.residual_blocks || 0} residual; ${n.architecture?.internal_branches || 0} branch paths) · ${pct(n.flops_share)}</b></div>
       <div class="kv"><span>runtime ticks · inbox · drops</span><b>${cr.ticks??"–"} · ${cr.inbox_len??0} · ${cr.dropped??0}</b></div>
     </div>
     <div class="card"><h3>2. Local Worldview</h3>

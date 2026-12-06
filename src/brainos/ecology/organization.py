@@ -168,6 +168,23 @@ CATALOGUE = {s["name"]: s for s in [
           "held-out error within tolerance at lower upkeep",
           "restore the snapshot (rollback)", False,
           "synaptic pruning; magnitude pruning (Han et al. 2015)"),
+    _spec("branch", "capacity", "parallel internal processing may help",
+          "add independent parallel residual paths", "two branch matrices and execution",
+          "beats continuation and cost gate", "restore snapshot", True,
+          "parallel residual pathways"),
+    _spec("bottleneck", "capacity", "a compact hierarchy may improve representation",
+          "distill into two dense tanh hidden layers", "teacher inference and candidate training",
+          "beats trained continuation on held-out evidence", "restore snapshot", True,
+          "two-hidden-layer representation learning"),
+    _spec("deepen", "capacity", "representation mismatch is a hypothesis",
+          "append an identity-initialized nonlinear residual block",
+          "quadratic width-dependent training and maintenance",
+          "beats trained continuation on held-out evidence",
+          "restore snapshot", True, "identity residual network morphism"),
+    _spec("flatten", "capacity", "depth may be unnecessary",
+          "remove final residual block", "lower execution and maintenance",
+          "beats trained continuation", "restore snapshot", False,
+          "structural compression"),
     # ---------------- responsibility ----------------
     _spec("reassign", "responsibility",
           "another cell is reliably more accurate on a responsibility "
@@ -442,7 +459,9 @@ class Organization:
         for k in keys:
             out += [(x, t.predict(x)) for x, _ in self.data(k, tag, n)]
         # teacher inference is compute too
-        self.flops += len(out) * (t.n_in * t.n_hidden + 2 * t.n_hidden + 1)
+        per = (t.n_params() if getattr(t, "dense", None) is not None or getattr(t, "blocks", [])
+               else t.n_in * t.n_hidden + 2 * t.n_hidden + 1)
+        self.flops += len(out) * per
         return out
 
     def _record(self, op, **fields):
@@ -588,6 +607,24 @@ class Organization:
     def grow(self, cid, units, seed=0):
         self.cells[cid].grow(units, seed)
         return self._record("grow", cell=cid, units=units)
+
+    def branch(self, cid, seed=0):
+        self.cells[cid].branch(seed)
+        return self._record("branch", cell=cid)
+
+    def bottleneck(self, cid, widths=(32, 16), seed=0, n=60, epochs=3, lr=.05):
+        data = self._distill_set(cid, self.keys_of(cid), n, "distill")
+        self.cells[cid].reconfigure(widths, seed)
+        self._train(cid, data, epochs, lr)
+        return self._record("bottleneck", cell=cid, widths=list(widths))
+
+    def deepen(self, cid):
+        self.cells[cid].deepen()
+        return self._record("deepen", cell=cid)
+
+    def flatten(self, cid):
+        self.cells[cid].flatten()
+        return self._record("flatten", cell=cid)
 
     def shrink(self, cid, units):
         self.cells[cid].shrink(units)

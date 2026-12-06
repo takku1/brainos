@@ -805,8 +805,9 @@ class Forest:
             if self.gains.samples.get(net.id, 0) < self.growth_min_samples:
                 continue
             old_params = net.n_params()
-            new_params = (old_params
-                          + self.growth_units * (net.n_in + 2))
+            new_params = (net.growth_params(self.growth_units)
+                          if hasattr(net, "growth_params") else
+                          old_params + self.growth_units * (net.n_in + 2))
             ctrl_epochs = max(1, round(2 * new_params / old_params))
             price = {"flops": int(
                 (2 * new_params + ctrl_epochs * old_params)

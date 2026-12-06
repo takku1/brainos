@@ -86,7 +86,7 @@ class Readouts:
             lrec = lin_by_child.get(n.id)
             nets.append({
                 "id": n.id, "params": n.n_params(), "flops": n.flops,
-                "hidden": n.n_hidden,
+                "hidden": n.n_hidden, "architecture": n.architecture(),
                 "experience": n.experience, "gains": n.gains(),
                 "mse": _finite_or_none(f.probe[n.id]),
                 "rho": _finite_or_none(f.rho[n.id]),
@@ -750,9 +750,14 @@ class Readouts:
             f = self.e.forest
             net = f.by_id[net_id]
             samples = []
+            network = None
             for x in self.e.cell_samples:
-                y, h, _ = net._forward(x)
-                samples.append({"x": list(x), "h": list(h), "y": y})
+                graph = net.activation_graph(x, include_weights=network is None)
+                if network is None:
+                    network = graph
+                values = {node["id"]: node["values"] for node in graph["nodes"]}
+                samples.append({"x": list(x), "h": values["hidden-1"],
+                                "y": values["output"][0], "activations": values})
             # Incoming learned messages, evaluated on the same label-blind
             # samples with the CURRENT adapter weights. c = w*(a*z+b) is
             # the edge's actual contribution to this net's output.
@@ -780,13 +785,23 @@ class Readouts:
             cur = net.snapshot()
             if prev:
                 def _l2(a, b):
-                    if isinstance(a, list):
-                        return sum((_l2(x, y) ** 2 for x, y in zip(a, b))) ** 0.5
-                    return abs(a - b)
+                    if isinstance(a, dict) or isinstance(b, dict):
+                        a = a if isinstance(a, dict) else {}
+                        b = b if isinstance(b, dict) else {}
+                        return sum(_l2(a.get(k, 0), b.get(k, 0))**2 for k in sorted(a.keys() | b.keys()))**.5
+                    if isinstance(a, list) or isinstance(b, list):
+                        a = a if isinstance(a, list) else []
+                        b = b if isinstance(b, list) else []
+                        return sum(_l2(a[k] if k < len(a) else 0,
+                                       b[k] if k < len(b) else 0)**2
+                                   for k in range(max(len(a), len(b))))**.5
+                    return abs((a or 0) - (b or 0))
                 delta = {"w": _l2(cur["w1"], prev["w1"])
                          + _l2(cur["w2"], prev["w2"])
                          + _l2(cur["b1"], prev["b1"])
-                         + abs(cur["b2"] - prev["b2"]),
+                         + abs(cur["b2"] - prev["b2"])
+                         + _l2(cur.get("dense"), prev.get("dense"))
+                         + _l2(cur.get("blocks"), prev.get("blocks")),
                          "mask_l1": sum(abs(a - b) for a, b in
                                         zip(cur["mask"], prev["mask"])),
                          "flops": cur["flops"] - prev["flops"],
@@ -802,7 +817,8 @@ class Readouts:
                     "w2": list(net.w2), "b2": net.b2,
                     "mse": _finite_or_none(f.probe[net.id]),
                     "rho": _finite_or_none(f.rho[net.id]),
-                    "samples": samples,
+                    "samples": samples, "network": network,
+                    "architecture": net.architecture(),
                     "in_messages": in_messages, "param_delta": delta,
                     "status": self.e.net_status.get(net_id, "unknown"),
                     "skips": self.e.tally.skip_tally.get(net_id, 0),

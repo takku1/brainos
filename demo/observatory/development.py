@@ -20,7 +20,7 @@ from ._shared import _guard_seed
 
 DEV_SEED_OFFSET = 700_000   # far from the live cycle seeds
 DEV_EVERY = 12              # cycles between development windows
-_TAGS = {"dev-train": 0, "dev-eval": 1}
+_TAGS = {"dev-train": 0, "dev-eval": 1, "dev-select": 2, "distill": 3}
 
 
 class MeasuredDevelopmentMixin:
@@ -30,7 +30,8 @@ class MeasuredDevelopmentMixin:
         self.develop = ForestDevelopment(
             f, self.runtime, self._development_data,
             budget_fraction=0.05, max_window_flops=1_500_000,
-            probe_n=30, persist=2, max_cells=self._development_cap(), integrated=True)
+            probe_n=30, persist=2, max_cells=self._development_cap(), integrated=True,
+            topology=True, comparative=True)
         self.develop.note_ids(n.id for n in f.nets)
         self.develop.note_ids(r.get("child") for r in self._lineage_records())
         self.dev_every = DEV_EVERY
@@ -58,16 +59,21 @@ class MeasuredDevelopmentMixin:
         f = self.forest
         if dev is None or f.cycle == 0 or f.cycle % self.dev_every:
             return None
-        reg = getattr(self, "organ_reg", None)
-        if reg is not None and reg.auto_regulate and (
-                getattr(reg, "defer_growth", False)
-                or self.treasury.reserves() < 2500):
-            return None
         router = getattr(self, "router", None)
         owners = ({k: list(v) for k, v in router.owners.items()}
                   if router is not None else
                   {r: [n.id for n in f.nets] for r in
                    dict.fromkeys(f.seasons.schedule())})
+        current = owners
+        owners = dev.expire_delegations(f.cycle // self.dev_every, owners)
+        if router is not None and owners != current:
+            router.owners.update(owners)
+            router.reconcile(f, f.cycle)
+        reg = getattr(self, "organ_reg", None)
+        if reg is not None and reg.auto_regulate and (
+                getattr(reg, "defer_growth", False)
+                or self.treasury.reserves() < 2500):
+            return None
         dev.loop.max_cells = self._development_cap()
         report = dev.step(f.cycle // self.dev_every, owners)
         entry = report.get("entry") or {}
@@ -97,6 +103,7 @@ class MeasuredDevelopmentMixin:
         last = dev.history[-1] if dev.history else None
         return {
             "mode": "measured",
+            "comparison_policy": dev.comparison_policy(),
             "every": self.dev_every,
             "max_cells": loop.max_cells,
             "flops_charged": dev.flops_charged,

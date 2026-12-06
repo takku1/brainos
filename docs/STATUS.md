@@ -27,6 +27,29 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Adaptive intracellular topology (2026-12-05): [ADR 0031](adr/0031-optional-residual-depth.md),
+[ADR 0032](adr/0032-conventional-two-hidden-layer-candidates.md) and
+[ADR 0033](adr/0033-matched-developmental-alternatives.md) implement optional
+unequal-width dense hidden layers, identity residual depth and parallel branches.
+The measured profile enables topology search under the existing governed owner;
+legacy controls retain their activation path. Continued training, internal
+adaptation, peer consultation, bounded delegation and functional division compete
+under equal native acquisition-compute ceilings. Independent confirmation protects
+every affected responsibility; the cost gate includes the entire search and
+projected execution/holding/promotion costs. Checkpoints retain policy and
+expiring delegations, and Observatory draws the actual layers/branches/skips.
+The isolated nine-case runner triggered seven comparisons; all budgets balanced
+and continued training was retained in all seven. This establishes bounded
+execution and conservative selection, not improved intelligence or calibrated
+lifetime economics. See ADR 0033 for commands and evidence limits. The running
+historical organism has not been restarted or rewritten.
+Final affected regression bundle: 98 Python tests pass; the repository test
+environment passes all 81 semantic-contract tests; all 10 UI fixture tests pass.
+Lint and diff checks pass. The broad system-Python run's recall error was fixed
+and rerun; its five missing-dependency import errors were covered by the semantic
+rerun. This is composite coverage, not a clean rerun of the full command.
+
+
 Integrated implementation (2026-12-05): [155](current/155-integrated-developmental-implementation.md)
 and ADR 0030 sequence consolidation through existing owners. I1 removes the
 measured-profile router's direct widening actuator: requests become durable
