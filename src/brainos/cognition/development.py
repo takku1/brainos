@@ -502,7 +502,7 @@ class DevelopmentLoop:
                     hist.append((r["after"] - r["before"]) / r["before"]
                                 if r["before"] else 0.0)
                 cost = org.flops - flops0
-                opportunity.update(status='adopted' if r['accepted'] else 'rejected',
+                opportunity.update(status='trial-accepted' if r['accepted'] else 'rejected',
                     outcome=dict(control_loss=r['before'], candidate_loss=r['after'],
                                  loss_delta=r['before'] - r['after'], compute_flops=cost,
                                  value_scope='diagnostic loss; full-cost lifetime value unqualified'))

@@ -41,6 +41,14 @@ prevents goal resolution from bypassing prerequisites. Domain admission rolls
 back objective/queue/descriptor state together on failure. The composed
 82-test bundle and final 17-test core bundle pass (overlapping scopes; doc 155).
 
+Committed-state Development diagnostics now distinguish incomplete diagnosis,
+trial acceptance, refused publication and adopted changes. Eight JavaScript
+behavior checks and a 36-test isolated integration bundle pass. The Population
+mode selector remains visible in Functional Specialization (8664f04 on main;
+handler round-trip regression passes). Final consolidation verification is
+isolated on `codex/integrated-development` because another session is changing
+neural topology in the shared checkout. No live cognitive profile was enabled.
+
 Post-reboot audit (2026-12-05):
 [154](current/154-post-reboot-developmental-audit.md) verifies continued run
 identity, balanced training accounting and the corrected live health label.

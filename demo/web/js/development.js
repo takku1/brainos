@@ -27,14 +27,36 @@ function ownershipMatrix(s){
 function windowsTable(d){
   const ws=(d.windows||[]).slice().reverse();
   if(!ws.length)return `<p class="note">no development window has run yet (every ${d.every} cycles).</p>`;
-  return tbl(["window","kept","tried (op · target · result)","spawned","retired","flops"],
+  return tbl(["window","kept","stage / waiting reason","tried (op · target · result)","spawned","retired","flops"],
     ws.map(w=>[
       [w.window],
       [w.kept?tag(w.kept.join(" "),"ok"):(w.refused?tag("refused","warn"):"none"),""],
+      [esc(w.stage||"unreported")+(w.refused?`<br>${esc(w.refused)}`:"")],
       [(w.tried||[]).map(t=>`${esc(t[0])} ${esc(t[1])} → ${t[2]===true?"<b style='color:var(--mint)'>kept</b>":t[2]===false?"rejected":esc(t[2])}`).join("<br>")||"–"],
       [esc((w.spawned||[]).join(", "))||"–"],
       [esc((w.retired||[]).join(", "))||"–"],
       [fmt(w.flops)]]));
+}
+
+function developmentDecision(d){
+  const decision=d.decision||{},needs=decision.needs||[],observations=d.needs||[];
+  const last=(d.windows||[]).slice(-1)[0]||{};
+  const loss=value=>value==null||!Number.isFinite(+value)?"not measured":(+value).toFixed(4);
+  let html="<h3>NEEDS AND COMPARATIVE OUTCOMES</h3>";
+  if(last.refused)html+=`<p class="note">${esc(last.stage||"unreported stage")}: ${esc(last.refused)}. An incomplete evaluation does not establish absence of useful opportunities.</p>`;
+  if(observations.length)html+=tbl(["observed need","context","state","waiting reason"],observations.slice(-8).reverse().map(n=>[
+    [esc(n.target)],[esc(n.context)],[esc(n.status)],[esc(n.reason||"not blocked")]]));
+  if(needs.length)html+=needs.slice(0,12).map(n=>`<p class="note"><b>${esc(n.kind)} · ${esc(n.target)}</b><br>Competing explanations: ${(n.hypotheses||[]).map(h=>`${esc(h.id)} (${esc(h.status)})`).join(", ")||"unknown"}</p>`).join("");
+  const opportunities=decision.opportunities||[];
+  if(opportunities.length)html+=tbl(["opportunity","target","state / reason","control loss","candidate loss","attempted FLOPs","lifetime net value"],opportunities.slice(-16).map(o=>{
+    const result=o.outcome||{};
+    return [[esc(o.operation)],[esc(o.target)],[esc(o.status)+(o.reason?`<br>${esc(o.reason)}`:"")],
+      [loss(result.control_loss)],[loss(result.candidate_loss)],
+      [result.compute_flops==null?"not measured":fmt(result.compute_flops)],
+      [o.net_value==null?"unknown":esc(o.net_value)]];
+  }));
+  if(!observations.length&&!needs.length&&!opportunities.length)html+=`<p class="note">${last.refused?"Diagnosis incomplete; developmental need remains unmeasured.":"No committed need or opportunity records are available for this window."}</p>`;
+  return html;
 }
 
 function lineageList(s){
@@ -51,14 +73,16 @@ function renderDevelopment(){
       `<div class="devgrid"><div><h3>RESPONSIBILITIES</h3>${ownershipMatrix(s)}</div><div><h3>LINEAGE</h3>${lineageList(s)}</div></div>`;
     return;
   }
-  const pressures=(d.pressures||[]).map(p=>tag(p[0]+" · "+p[1],p[0]==="interference"||p[0]==="saturation"?"warn":"")).join(" ")||`<span class="note" style="margin:0">none above threshold</span>`;
+  const last=(d.windows||[]).slice(-1)[0]||{};
+  const pressures=(d.pressures||[]).map(p=>tag(p[0]+" · "+p[1],p[0]==="interference"||p[0]==="saturation"?"warn":"")).join(" ")||`<span class="note" style="margin:0">${last.refused?"diagnosis incomplete":"none above threshold"}</span>`;
   el.innerHTML=`<h2>MEASURED DEVELOPMENT <span class="note" style="margin:0">src ForestDevelopment · general DevelopmentLoop over the live forest</span></h2>
   <div class="kv"><span>cadence · cell cap</span><b>every ${d.every} cycles · ≤ ${d.max_cells} cells</b></div>
   <div class="kv"><span>compute charged (development)</span><b>${fmt(d.flops_charged)}</b></div>
   <div class="kv"><span>overrun not funded</span><b style="color:${d.flops_unfunded?C.amber:C.mint}">${fmt(d.flops_unfunded)}</b></div>
-  <div class="kv"><span>pressures measured last window</span><b>${pressures}</b></div>
-  <p class="note">Each window mirrors the live cells, measures pressures (interference, redundancy, low value, saturation, divergence), trials the cheapest fitting operation against a budget-matched control, and keeps at most one change. Kept changes reach the forest only through the governed structure API.</p>
+  <div class="kv"><span>diagnostic observations last window</span><b>${pressures}</b></div>
+  <p class="note">Core diagnosis proposes competing explanations and bounded interventions. Trials compare held-out loss with a trained continuation and record attempted work. Loss improvement alone does not establish full-cost lifetime value. Promotion uses the existing governed structure owner.</p>
   <div class="devgrid">
+    <div style="grid-column:1/-1">${developmentDecision(d)}</div>
     <div style="grid-column:1/-1"><h3>WHO OWNS WHAT</h3>${ownershipMatrix(s)}</div>
     <div style="grid-column:1/-1"><h3>WINDOWS (latest first)</h3>${windowsTable(d)}</div>
     <div><h3>LINEAGE</h3>${lineageList(s)}</div>

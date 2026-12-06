@@ -101,3 +101,33 @@ including added cached-retrieval/idempotent-restore cases. Ruff passes.
 The existing subprocess entry check serves the original UI in isolated state.
 No live historical run was changed. This improves O1 integration, not autonomous
 agenda/value qualification or O2-O4 scientific acceptance.
+
+## Committed-state diagnostics and Population fix
+
+The existing Development view now renders the core need observations,
+hypotheses, opportunities, measured control/candidate loss, attempted compute
+and unknown lifetime value. Windows show their stage and actual refusal reason.
+An exhausted diagnosis is not described as absence of need. Trial acceptance
+and trusted publication are separate statuses; refused publication clears the
+adopted-change display and retains the trial evidence.
+
+Eight shipped-JavaScript behavior checks pass, and a 36-test isolated bundle
+covers ForestDevelopment, measured composition, objective research, architecture
+and the JavaScript wrapper. Browser visual inspection was unavailable because
+the browser access host is unavailable. No visual acceptance is asserted.
+
+The Population specialization selector bug is separately reproduced and fixed:
+the view hid `canvaswrap`, which also owns its mode selector and legend. Only
+the graph canvas is now hidden in specialization mode. A regression executes
+three round trips through the actual handlers. The default server serves the
+corrected static script; a browser refresh suffices without server restart.
+The small Population fix is also committed on main as 8664f04.
+
+Concurrent residual-depth edits appeared in the shared checkout during this
+increment. Final verification uses `codex/integrated-development` in
+`results/integrated-development-worktree`, based on 4a08316. Only this
+consolidation change set was transferred; concurrent neural/topology edits were
+preserved in the original checkout and are outside this artifact's evidence.
+The first two consolidation commits are already on main (4da1828, 4a08316).
+Merging the remaining diagnostics requires reconciliation with the other active
+writer, not overwriting or staging that writer's uncommitted files.

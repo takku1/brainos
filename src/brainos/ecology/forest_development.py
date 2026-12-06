@@ -336,6 +336,12 @@ class ForestDevelopment:
         report["flops"] = compute
         report['stage'] = 'promotion'
         self._commit(org, report)
+        for opportunity in entry.get('opportunities', []):
+            if opportunity['status'] == 'trial-accepted':
+                opportunity.update(status='publication-blocked' if report['refused'] else 'adopted',
+                                   reason=report['refused'])
+        if report['refused'] and entry.get('kept'):
+            entry['trial_kept'], entry['kept'] = entry['kept'], None
         report['stage'] = 'complete' if not report['refused'] else 'promotion'
         self._finish_needs(report)
         self.history.append(report)
