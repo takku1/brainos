@@ -27,6 +27,18 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Combined integration verified (2026-12-06): both the topology agent's `9c82529`
+and the health/development `f783bfa` lineages are integrated at `d05892b`.
+**1,231 tests pass in 591.144s**, plus ten Observatory JavaScript fixtures.
+The nine-case comparison runner preserves balanced budgets and continuation
+where alternatives do not earn adoption. An isolated 80-cycle cut/recover plus
+16-cycle continuation preserves model identity, domain knowledge, diagnostic
+progress and comparison policy. The growth-deferral/delegation interaction is
+reconciled and tested. See [155](current/155-integrated-developmental-implementation.md)
+for artifact identities, logs and limits. No live restart, database migration or
+O1-O4 scientific qualification is included. Earlier verification counts below
+remain scoped to their original artifacts.
+
 Health/development integration increment (2026-12-05, ADR 0034): integrated
 diagnosis rotates fresh cell/pair/removal units with checkpointed progress;
 unexamined needs remain pending. Committed health evidence reaches the existing

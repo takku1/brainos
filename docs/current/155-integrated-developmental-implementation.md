@@ -257,3 +257,46 @@ or integrated; baseline retention is unchanged. This is an inconclusive
 optimization attempt, not evidence of a speedup. Local plan, pinned source,
 research and STOPPED record are under `results/chili-diagnosis/`; lineage
 `63d4ffb5e38446ffb490b4634c38b95b`. BrainOS operating budgets were untouched.
+
+## Combined topology and health integration
+
+The closed-out topology agent's source was captured with file hashes, committed
+as `9c82529`, reconciled with `f783bfa`, and merged into the same history at
+`d05892b`. The combined source preserves bounded diagnostic rotation and health
+handoffs alongside dense second hidden layers, residual/parallel paths, native
+prediction metering, matched candidate envelopes, independent confirmation,
+governed architecture transitions, delegation expiry, checkpoint validation
+and actual-layer Observatory rendering.
+
+The integration found and reproduced a moved global guard that again deferred
+all development under growth deferral. The merged path expires delegations
+first, then allows admitted bounded development with the population cap held at
+the live count. The delegation regression now checks that combined contract,
+including owner restoration and resource conservation, per ADR 0034.
+
+The combined focused bundle passes 77 Python tests; all ten shipped-script UI
+fixtures pass, including comparison tables and dense/parallel/skip rendering.
+Changed Python files pass Ruff and diff checks. The deterministic nine-case
+runner produces seven comparisons, zero structural adoptions and balanced
+budgets throughout (`results/holistic-topology-comparison.json`). Continuation
+winning is retained evidence, not a failure requiring forced development.
+This verifies engineering wiring, not lifetime value or greater-depth advantage.
+
+Full combined regression at `d05892b`: **1,231 tests OK in 591.144s**, exit 0,
+using the repository virtual environment and isolated source path. Log:
+`results/holistic-full-suite.log`; source-tree identities and individual checks:
+`results/holistic-verification.json`. No failures or skips are reported. Existing
+socket/file ResourceWarnings remain outside this repair scope. Final ledger
+updates change documentation only; the checked source is unchanged.
+Source integration does not restart the historical demo, alter its database or
+grant new live authority. Earlier counts retain their original artifact scope.
+
+An additional isolated application check follows the server's authoritative
+in-store recovery-cut sequence with domain research enabled: 80 cycles, close,
+cold open/recover, then 16 more cycles. Model digests/competence versions,
+diagnostic cursor, comparison policy, health-need identities and retained domain
+knowledge survive recovery; continued operation remains fault-free and budget
+balanced. Output: `results/holistic-recovery-check.json`. An initial harness that
+saved only a named JSON checkpoint and reopened domain instruments before any
+authoritative cut was refused by the instrument funding-identity guard; it is
+not counted as a successful server recovery or an implementation repair.
