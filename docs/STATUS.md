@@ -27,6 +27,14 @@ causal qualification and cumulative performance, not new mechanisms.
 
 ## Active Focus
 
+Integrated implementation (2026-12-05): [155](current/155-integrated-developmental-implementation.md)
+and ADR 0030 sequence consolidation through existing owners. I1 removes the
+measured-profile router's direct widening actuator: requests become durable
+need observations, core comparative trials evaluate changes, and readouts
+distinguish need/hypotheses/opportunities/outcomes and refusal stages. Forty-six
+focused checks pass. Legacy controls remain distinct. This is implemented and
+tested in isolated state, not deployed or scientifically qualified.
+
 Post-reboot audit (2026-12-05):
 [154](current/154-post-reboot-developmental-audit.md) verifies continued run
 identity, balanced training accounting and the corrected live health label.

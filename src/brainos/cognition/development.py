@@ -30,6 +30,8 @@ import math
 
 from ..ecology.complement import lookahead_affinity
 from ..ecology.organization import CATALOGUE
+from ..ecology.valuation import candidate
+from ..kernel.contracts import digest
 
 __all__ = ["PRESSURES", "DevelopmentLoop"]
 
@@ -56,7 +58,8 @@ class DevelopmentLoop:
                  retrain=None, hidden=8, enabled=None,
                  seq_k=None, seq_min=0.01, backoff_k=None,
                  memory=None, select="fixed", max_trials=None, dormancy=False,
-                 reuse_value=1.0, dormancy_holding_cost=0.1, reuse_horizon=4):
+                 reuse_value=1.0, dormancy_holding_cost=0.1, reuse_horizon=4,
+                 integrated=False):
         if select not in ("fixed", "value"):
             raise ValueError("select must be fixed or value")
         if max_trials is not None and (type(max_trials) is not int or max_trials < 1):
@@ -65,6 +68,7 @@ class DevelopmentLoop:
                (reuse_value, dormancy_holding_cost, reuse_horizon)):
             raise ValueError("reuse assumptions must be finite and nonnegative")
         self.select, self.max_trials, self.dormancy = select, max_trials, dormancy
+        self.integrated = integrated
         self.reuse_value = reuse_value
         self.dormancy_holding_cost = dormancy_holding_cost
         self.reuse_horizon = reuse_horizon
@@ -108,6 +112,58 @@ class DevelopmentLoop:
         self._trial_cost = None
         self.last_err = {}
         self.log = []
+        self.current_entry = None
+
+    def _growth_blocked(self, op, persistent):
+        spec = CATALOGUE[op]
+        return spec['growth'] and (not persistent or (
+            (not self.integrated or spec['family'] != 'capacity')
+            and len(self.org.cells) >= self.max_cells))
+
+    def _stage(self, entry, value):
+        if self.integrated:
+            entry['stage'] = value
+
+    def _needs(self, window, measurements):
+        """Measurements identify needs; their causes remain competing hypotheses."""
+        explanations = {
+            'saturation': ['insufficient-training', 'capacity-limit',
+                           'representation-mismatch', 'distribution-change'],
+            'interference': ['shared-learning-interference', 'representation-mismatch'],
+            'redundancy': ['duplicated-competence', 'insufficiently-distinct-observations'],
+            'low-value': ['obsolete-demand', 'redundant-responsibility'],
+            'divergence': ['numerical-instability', 'invalid-observations'],
+        }
+        def safe(value):
+            if isinstance(value, dict):
+                return {str(k): safe(v) for k, v in value.items()}
+            if isinstance(value, (tuple, list)):
+                return [safe(v) for v in value]
+            if isinstance(value, float) and not math.isfinite(value):
+                return str(value)
+            return value
+        return [dict(id=digest([window, p, str(target)]), kind=p, target=str(target),
+                     window=window, evidence=safe(detail),
+                     hypotheses=[dict(id=h, status='unresolved')
+                                 for h in explanations.get(p, ['cause-unknown'])])
+                for p, target, detail in measurements]
+
+    def _opportunity(self, entry, pressure, target, operation):
+        if not self.integrated:
+            return {}  # historical control keeps its original record contract
+        need = next(n for n in entry['needs']
+                    if n['kind'] == pressure and n['target'] == str(target))
+        record = candidate(operation, purpose=None, deficiency=need['id'],
+            hypothesis=dict(alternatives=need['hypotheses'], cause_established=False),
+            evidence=[dict(window=entry['window'], need=need['id'])],
+            cost_now=None, cost_future=None, risk=None,
+            evaluation=dict(metric='held-out-loss', reference='trained-continuation'
+                            if self.retrain else 'unchanged-organization'),
+            estimator='bounded comparative trial; lifetime net value unknown')
+        record.update(target=str(target), status='proposed', reason=None,
+                      outcome=None, net_value=None)
+        entry['opportunities'].append(record)
+        return record
 
     def note_demand(self, keys, window):
         """Explicit observed arrivals, never inferred from assigned responsibilities."""
@@ -146,8 +202,7 @@ class DevelopmentLoop:
         estimates = []
         persistent = self.streak.get((pressure, str(target)), 0) >= self.persist
         feasible = [op for op in PRESSURES[pressure]
-                    if (not CATALOGUE[op]["growth"] or
-                        (persistent and len(self.org.cells) < self.max_cells))
+                    if not self._growth_blocked(op, persistent)
                     and self._apply_fn(op, target, detail) is not None]
         if not feasible:
             return -math.inf, "no feasible catalogue operation"
@@ -308,6 +363,10 @@ class DevelopmentLoop:
         change kept per window. Returns the log entry."""
         org = self.org
         org.memory_time = window
+        entry = {"window": window, "pressures": [], "tried": [], "kept": None}
+        if self.integrated:
+            entry.update(needs=[], opportunities=[], stage='diagnosis')
+        self.current_entry = entry
         pressures = self.measure(window)
         if self.enabled is not None:
             pressures = [r for r in pressures if r[0] in self.enabled]
@@ -319,9 +378,10 @@ class DevelopmentLoop:
                 self.streak[k] = 0
         for k in seen:
             self.streak[k] = self.streak.get(k, 0) + 1
-        entry = {"window": window, "pressures": [(p, str(t))
-                                                 for p, t, _ in pressures],
-                 "tried": [], "kept": None}
+        entry['pressures'] = [(p, str(t)) for p, t, _ in pressures]
+        if self.integrated:
+            entry['needs'] = self._needs(window, pressures)
+        self._stage(entry, 'comparative-evaluation')
         order = ["divergence", "interference", "redundancy", "low-value",
                  "saturation"]
         pressures.sort(key=lambda r: order.index(r[0])
@@ -352,6 +412,7 @@ class DevelopmentLoop:
                 entry["tried"].append(("wake", cid, r["accepted"]))
                 if r["accepted"]:
                     entry["kept"] = ("wake", cid)
+                    self._stage(entry, 'complete')
                     self.log.append(entry)
                     return entry
         for p, target, detail in pressures:
@@ -379,13 +440,15 @@ class DevelopmentLoop:
                 operations.sort(key=operation_score, reverse=True)
             for op in operations:
                 spec = CATALOGUE[op]
-                if spec["growth"] and (not persistent or
-                                       len(org.cells) >= self.max_cells):
+                opportunity = self._opportunity(entry, p, target, op)
+                if self._growth_blocked(op, persistent):
+                    opportunity.update(status='blocked', reason='not persistent or at population cap')
                     entry["tried"].append((op, str(target), "blocked: "
                                            "not persistent or at cap"))
                     continue
                 fn = self._apply_fn(op, target, detail)
                 if fn is None:
+                    opportunity.update(status='unsupported', reason='no applicable operation')
                     continue
                 tg = target if isinstance(target, tuple) else (target,)
                 keys = sorted({k for c in tg for k in org.keys_of(c)})
@@ -394,6 +457,7 @@ class DevelopmentLoop:
                 if (self.backoff_k and len(hist) >= self.backoff_k
                         and all(h > -self.seq_min
                                 for h in hist[-self.backoff_k:])):
+                    opportunity.update(status='deferred', reason='no measured gain in recent attempts')
                     entry["tried"].append((op, str(target),
                                            "backed off: no gain in %d "
                                            "attempts" % self.backoff_k))
@@ -401,6 +465,7 @@ class DevelopmentLoop:
                 attempt_id = "development:%r" % ((window, op, str(target)),)
                 if self.memory is not None and self.memory.should_skip(
                         op, keys, window, attempt_id=attempt_id):
+                    opportunity.update(status='deferred', reason='contextual negative evidence')
                     if self._trial_cost:
                         self.memory.credit_avoid(op, keys, self._trial_cost)
                     entry["tried"].append((op, str(target),
@@ -420,15 +485,27 @@ class DevelopmentLoop:
                         return (len(recent) == self.seq_k and
                                 all(x <= -self.seq_min for x in recent))
                 if self.max_trials is not None and trials >= self.max_trials:
+                    opportunity.update(status='deferred', reason='trial allowance exhausted')
+                    self._stage(entry, 'complete')
                     self.log.append(entry)
                     return entry
                 trials += 1
-                r = org.trial(fn, lambda o, ks=keys: self.evaluate(o, ks),
-                              margin=m, train=self.retrain, accept=accept)
+                opportunity['status'] = 'evaluating'
+                try:
+                    r = org.trial(fn, lambda o, ks=keys: self.evaluate(o, ks),
+                                  margin=m, train=self.retrain, accept=accept)
+                except BaseException as exc:
+                    opportunity.update(status='aborted', reason=type(exc).__name__,
+                                       outcome=dict(compute_flops=org.flops - flops0))
+                    raise
                 if not (self.seq_k and spec["growth"]):
                     hist.append((r["after"] - r["before"]) / r["before"]
                                 if r["before"] else 0.0)
                 cost = org.flops - flops0
+                opportunity.update(status='adopted' if r['accepted'] else 'rejected',
+                    outcome=dict(control_loss=r['before'], candidate_loss=r['after'],
+                                 loss_delta=r['before'] - r['after'], compute_flops=cost,
+                                 value_scope='diagnostic loss; full-cost lifetime value unqualified'))
                 self.trial_costs[hk] = cost
                 self._trial_cost = (cost if self._trial_cost is None
                                     else 0.7 * self._trial_cost + 0.3 * cost)
@@ -448,5 +525,6 @@ class DevelopmentLoop:
                     break
             if entry["kept"]:
                 break
+        self._stage(entry, 'complete')
         self.log.append(entry)
         return entry

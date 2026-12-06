@@ -21,6 +21,22 @@ def make():
 
 
 class DevelopmentValuationTest(unittest.TestCase):
+    def test_capacity_trial_at_population_cap_records_unknown_net_value(self):
+        o, ev = make()
+        loop = DevelopmentLoop(o, ev, persist=1, max_cells=2, integrated=True)
+        with patch.object(loop, 'measure', return_value=[
+                ('saturation', 'c0', {'error': .3, 'prev': .3})]):
+            entry = loop.step(1)
+        growth = [r for r in entry['tried'] if r[0] == 'grow']
+        self.assertEqual(growth, [('grow', 'c0', False)])
+        self.assertGreaterEqual(len(entry['needs'][0]['hypotheses']), 2)
+        trial = next(r for r in entry['opportunities'] if r['operation'] == 'grow')
+        self.assertEqual(trial['status'], 'rejected')
+        self.assertIsNone(trial['benefit'])
+        self.assertIsNone(trial['net_value'])
+        self.assertEqual(trial['outcome']['control_loss'], 1.0)
+        self.assertEqual(trial['outcome']['candidate_loss'], 1.0)
+
     def test_invalid_opt_in_configuration_refused(self):
         o, ev = make()
         with self.assertRaises(ValueError):

@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "demo")]
@@ -18,6 +19,22 @@ def engine(**kw):
 
 
 class MeasuredDevelopmentDemoTest(unittest.TestCase):
+    def test_router_capacity_request_cannot_bypass_comparative_owner(self):
+        e = engine()
+        try:
+            net = e.forest.nets[0]
+            hidden = net.n_hidden
+            move = dict(op='grow', cell=net.id, regime=e._regime(),
+                        why='repeated prediction shortfall', to=[net.id], **{'from': [net.id]})
+            with patch.object(e.router, 'rebalance', return_value=move):
+                snap = e.step_one()
+            self.assertEqual(net.n_hidden, hidden)
+            self.assertEqual(snap['development']['needs'][-1]['target'], net.id)
+            self.assertEqual(snap['development']['needs'][-1]['status'], 'awaiting-diagnosis')
+            self.assertTrue(e.budgets.audit(e.forest.budget_id)['balanced'])
+        finally:
+            e.store.close()
+
     def test_default_is_measured_and_structure_develops_governed(self):
         e = engine()
         try:

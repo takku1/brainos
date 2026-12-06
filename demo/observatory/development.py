@@ -30,7 +30,7 @@ class MeasuredDevelopmentMixin:
         self.develop = ForestDevelopment(
             f, self.runtime, self._development_data,
             budget_fraction=0.05, max_window_flops=1_500_000,
-            probe_n=30, persist=2, max_cells=self._development_cap())
+            probe_n=30, persist=2, max_cells=self._development_cap(), integrated=True)
         self.develop.note_ids(n.id for n in f.nets)
         self.develop.note_ids(r.get("child") for r in self._lineage_records())
         self.dev_every = DEV_EVERY
@@ -101,6 +101,8 @@ class MeasuredDevelopmentMixin:
             "max_cells": loop.max_cells,
             "flops_charged": dev.flops_charged,
             "flops_unfunded": dev.flops_unfunded,
+            "needs": [dict(r) for r in dev.needs],
+            "decision": (last or {}).get('entry'),
             "pressures": [list(p) for p in
                           ((last or {}).get("entry") or {}).get("pressures", [])],
             "windows": [{
@@ -108,6 +110,7 @@ class MeasuredDevelopmentMixin:
                 "kept": list((r.get("entry") or {}).get("kept") or []) or None,
                 "tried": [list(t) for t in (r.get("entry") or {}).get("tried", [])][-4:],
                 "spawned": r["spawned"], "retired": r["retired"],
-                "flops": r["flops"], "refused": r["refused"]}
+                "flops": r["flops"], "refused": r["refused"],
+                "stage": r.get('stage', 'legacy-unreported')}
                 for r in dev.history[-12:]],
         }

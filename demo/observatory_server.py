@@ -378,7 +378,12 @@ class Engine(MeasuredDevelopmentMixin, DiscoveryMixin, DevopsMixin, IntentMixin,
                     # Capacity for a dedicated, still-stuck owner: governed
                     # like every structural change (permit + charge).
                     net = f.by_id.get(mv["cell"])
-                    if net is not None:
+                    if net is not None and self.develop is not None:
+                        self.develop.note_need(net.id, mv['regime'], f.cycle,
+                            source='responsibility-routing', evidence=dict(reason=mv['why']))
+                        mv = dict(mv, op='development-need',
+                                  why=mv['why'] + ' (awaiting comparative diagnosis)')
+                    elif net is not None:
                         try:
                             cyc = f.cycle
                             self._structure_governor(

@@ -34,7 +34,7 @@ The caller supplies, never this module:
 import copy
 
 from ..cognition.development import DevelopmentLoop
-from ..kernel.contracts import Refused
+from ..kernel.contracts import Refused, digest
 from . import structure
 from .nets import TinyNet
 from .organization import Organization
@@ -179,6 +179,43 @@ class ForestDevelopment:
         self.history = []
         self.flops_charged = 0
         self.flops_unfunded = 0
+        self.needs = []
+
+    def note_need(self, target, context, cycle, *, source, evidence):
+        """Bounded observation handoff, never a structural instruction."""
+        if (target not in self.forest.by_id or type(cycle) is not int or cycle < 0
+                or any(not isinstance(v, str) or not v or len(v) > 256
+                       for v in (context, source)) or not isinstance(evidence, dict)):
+            raise Refused('scoped developmental need observation required')
+        identity = digest([target, context, source])
+        digest(evidence)  # finite JSON data only; never executable evaluators
+        previous = next((r for r in self.needs if r['id'] == identity), None)
+        if previous is not None and cycle <= previous['cycle']:
+            return copy.deepcopy(previous)
+        record = dict(id=identity, target=target, context=context, cycle=cycle,
+                      source=source, evidence=copy.deepcopy(evidence),
+                      competence_version=self.forest.by_id[target].competence_version(),
+                      status='awaiting-diagnosis', reason=None)
+        self.needs = [r for r in self.needs if r['id'] != identity]
+        self.needs.append(record)
+        del self.needs[:-64]
+        return copy.deepcopy(record)
+
+    def _finish_needs(self, report):
+        measured = ((report.get('entry') or {}).get('needs') or [])
+        for observation in self.needs:
+            if observation['status'] not in {'awaiting-diagnosis', 'blocked'}:
+                continue
+            if observation['target'] not in self.forest.by_id:
+                observation.update(status='invalidated', reason='participant no longer live')
+            elif report['refused']:
+                observation.update(status='blocked', reason=report['refused'])
+            elif report.get('ran'):
+                reproduced = [n['id'] for n in measured
+                              if n['target'] == observation['target']]
+                observation.update(status='evaluated' if reproduced else 'not-reproduced',
+                                   reason=None, measured_needs=reproduced)
+        report['needs'] = copy.deepcopy(self.needs)
 
     # -- identities --------------------------------------------------
     def note_ids(self, ids):
@@ -246,12 +283,13 @@ class ForestDevelopment:
         report = {"window": window, "ran": False, "entry": None,
                   "spawned": [], "retired": [], "updated": [],
                   "owners": copy.deepcopy(owners), "flops": 0,
-                  "refused": None}
+                  "refused": None, "stage": "admission"}
         available = int(rt.store.get("budget", f.budget_id)
                         .get("available", {}).get("flops", 0))
         cap = min(self.max_window_flops, int(available * self.budget_fraction))
         if cap <= 0 or len(f.nets) == 0:
             report["refused"] = "no development reserve"
+            self._finish_needs(report)
             self.history.append(report)
             return report
         try:
@@ -259,9 +297,12 @@ class ForestDevelopment:
                                   started=True)
         except Refused as exc:
             report["refused"] = str(exc)
+            self._finish_needs(report)
             self.history.append(report)
             return report
         meter = _Meter(cap)
+        self.loop.current_entry = None
+        report['stage'] = 'diagnosis'
         try:
             org = self._mirror(owners, meter)
             entry = self.loop.step(window)
@@ -274,6 +315,11 @@ class ForestDevelopment:
             report.update(ran=True, flops=int(meter.total),
                           refused="development reserve exhausted")
             report["detail"] = str(exc)
+            report['entry'] = copy.deepcopy(self.loop.current_entry)
+            if report['entry']:
+                report['stage'] = report['entry'].get('stage', 'diagnosis')
+                report['entry']['kept'] = None
+            self._finish_needs(report)
             self.loop.probe_n = max(10, self.loop.probe_n // 2)
             self.history.append(report)
             del self.history[:-50]
@@ -288,7 +334,10 @@ class ForestDevelopment:
         report["ran"] = True
         report["entry"] = entry
         report["flops"] = compute
+        report['stage'] = 'promotion'
         self._commit(org, report)
+        report['stage'] = 'complete' if not report['refused'] else 'promotion'
+        self._finish_needs(report)
         self.history.append(report)
         del self.history[:-50]
         return report
@@ -458,6 +507,9 @@ class ForestDevelopment:
             "last_err": loop.last_err, "probe_n": loop.probe_n,
             "flops_charged": self.flops_charged,
             "flops_unfunded": self.flops_unfunded,
+            "needs": self.needs,
+            "trial_costs": [[list(k), v] for k, v in loop.trial_costs.items()],
+            "trial_cost": loop._trial_cost,
             "history": self.history[-20:]})
 
     def restore_state(self, state):
@@ -471,4 +523,7 @@ class ForestDevelopment:
         loop.probe_n = int(state["probe_n"])
         self.flops_charged = int(state["flops_charged"])
         self.flops_unfunded = int(state["flops_unfunded"])
+        self.needs = copy.deepcopy(state.get('needs', []))[-64:]
+        loop.trial_costs = {tuple(k): v for k, v in state.get('trial_costs', [])}
+        loop._trial_cost = state.get('trial_cost')
         self.history = copy.deepcopy(state["history"])

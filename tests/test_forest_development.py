@@ -40,6 +40,25 @@ class ForestDevelopmentFixture(unittest.TestCase):
 
 
 class ForestDevelopmentTest(ForestDevelopmentFixture):
+    def test_need_observations_survive_refusal_and_checkpoint(self):
+        d = self.dev(max_window_flops=1)
+        target = self.forest.nets[0].id
+        first = d.note_need(target, self.regimes[0], 10, source='routing',
+                            evidence={'error': .4})
+        duplicate = d.note_need(target, self.regimes[0], 10, source='routing',
+                                evidence={'error': .4})
+        self.assertEqual(first, duplicate)
+        self.assertEqual(len(d.needs), 1)
+        report = d.step(1, self.overloaded())
+        self.assertEqual(report['refused'], 'development reserve exhausted')
+        self.assertEqual(d.needs[0]['status'], 'blocked')
+        self.assertEqual(report['stage'], 'diagnosis')
+        again = self.dev()
+        again.restore_state(d.snapshot_state())
+        self.assertEqual(again.needs, d.needs)
+        self.assertEqual(again.history[-1]['stage'], 'diagnosis')
+        self.assertTrue(self.rt.budgets.audit(self.bid)['balanced'])
+
 
     def test_window_is_charged_and_budget_stays_balanced(self):
         d = self.dev()
