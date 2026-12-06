@@ -49,6 +49,13 @@ handler round-trip regression passes). Final consolidation verification is
 isolated on `codex/integrated-development` because another session is changing
 neural topology in the shared checkout. No live cognitive profile was enabled.
 
+Final isolated verification of `0c6c892`: **1,199 tests OK in 748.436 seconds,
+exit 0**, using the project environment with explicit worktree import paths.
+No skipped tests/import errors; cleanup ResourceWarnings remain. Source inputs
+were stable. This does not cover the second agent's uncommitted layer-two
+changes. The operator stopped the demo during this pass; it remains stopped,
+without reset or migration. Exact scope/log and reconciliation needs: doc 155.
+
 Post-reboot audit (2026-12-05):
 [154](current/154-post-reboot-developmental-audit.md) verifies continued run
 identity, balanced training accounting and the corrected live health label.

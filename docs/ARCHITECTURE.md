@@ -35,7 +35,9 @@ owners ([ADR 0028](adr/0028-objectives-evolve-through-existing-owners.md),
 owns durable goals and their links to explicit intentions; local policies
 propose revisions from evidence. Shared goals and competence references do not
 imply shared authority or automatic cell creation. This is an O1 architectural
-requirement; implementation and O1-O4 qualification remain pending.
+requirement. Activities-owned records and objective-bound research admission are
+implemented; the full objective lifecycle, autonomous policy and O1-O4
+qualification remain pending ([155](current/155-integrated-developmental-implementation.md)).
 
 Developmental need denotes evidence of a purpose-relevant shortfall or
 uncertainty. A developmental opportunity is a feasible proposed change with a
@@ -127,12 +129,16 @@ not yet share one admission, capacity, version and settlement contract:
 | Neural training | `Forest.run_custom_cycle` (`ecology/forest.py:706`), `training_wave.py` | Driven by the Observatory, outside Activities |
 | Observatory cycle | `Engine.advance` (`demo/observatory_server.py:325`), `FrameworkServices.advance` (`demo/observatory/framework.py:259`) | Composes the above |
 
-`FrameworkServices` opens Activities with only its `summarize-validation`
-handler (`framework.py:61`) and never activates the concurrent profile.
+`FrameworkServices` opens either the serial reference or the explicitly selected
+concurrent Activities profile. The base handler summarizes validation; the
+domain-research opt-in adds governed acquisition stages. Native Forest training
+still uses its private training path rather than staged Activities jobs.
 
-**Competence is represented twice.** Forest holds the real weights; Scheduler
-companion Cells carry descriptors. Descriptors must not pass as learned
-competence (R3).
+**The runtime still mirrors Forest cells.** Forest holds real weights;
+`ForestCell.competence_version` now binds Activities to the authoritative neural
+version (ADR 0021 S2). Companion descriptors remain display metadata. The mirror
+tick path and native training remain separate execution strategies requiring
+the common admission/recovery contract (R2/R3/R7).
 
 **Live orchestration lives in `demo/`.** The live entry imports flat demo
 modules through `sys.path`. Only demonstrated, domain-independent orchestration

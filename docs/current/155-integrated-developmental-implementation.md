@@ -18,6 +18,43 @@ One inline implementation owner controls coupled changes; no parallel source
 writers. Existing mechanisms are ADOPT/EXTEND; the direct measured widening
 actuator is REPLACE; DRCF is DEFER. No phase is qualified by this ledger.
 
+## Repository implementation reconciliation
+
+Source inventory at this artifact: 76 modules (49 active-core, five integration
+candidates, seven optional capabilities, 15 experimental controls); demo inventory
+100 modules (39 environment, 13 integration candidates, 42 experimental controls,
+two optional capabilities, four rejected). `tools/architecture.py reach --json`
+is retained in `results/module-reachability.json`; it is import reachability,
+not evidence of execution. Full classification and boundary checks are enforced
+by `tests/test_architecture.py`. Historical findings in doc 129 and accepted
+ADRs are not rewritten as contemporary execution evidence.
+
+| Operational mechanism | Authoritative owner / evidence boundary | Current integration and remaining consolidation |
+| --- | --- | --- |
+| Purpose / authority | Purposes, Authority; versioned authorization | Domain acquisition binds the existing authorized purpose; Observatory mission text alone is not authority. No descendant grants itself purpose revision. |
+| Resource admission / settlement | Budgets; governed, governed_job, spending | Existing source owners admit and settle attempts. R7 interruption checks remain required on each composed path; diagnostic loss does not convert different resource units into utility. |
+| Cells / competence | Forest weights; ForestCell version bridge | Actual weights/version guard Activities; mirror descriptions are display metadata. S3 private waves remain native Forest execution. |
+| Jobs / dispatch | Activities, Scheduler | Serial reference and explicit concurrent profile coexist as different strategies. No new dispatcher was added. Cancellation and commit fencing remain in Activities. |
+| Objectives / commitments | Activities with ObjectiveRecords | Exact revisions now bind ResearchService admission, pre-acquisition and publication. Dependencies gate resolution. Broader autonomous proposal policy remains incomplete. |
+| Research / retained knowledge | ResearchService, KnowledgeBase | Existing queue, evidence epochs and retained results stay authoritative. Bound consumers invalidate independently. Domain adapter admission now commits atomically; validation summaries remain labeled observations. |
+| Instruments / procedural capabilities | Instruments, SkillRegistry, SkillExecutor and qualified S6 owners | Opt-in acquisition uses governed observations and retained skill bindings. Unsupported representations stay explicit. The current estate is a bounded simulation, not realistic semantic cyber competence. |
+| Research-informed neural learning | Forest; receipt-backed LearnedContexts data adapter | Verified samples can rehearse actual weights, with separate held-out inputs and competence versions. Current fixed rehearsal allocation and unknown agenda value are not a qualified purpose optimizer. |
+| Developmental diagnosis / opportunities | DevelopmentLoop | Integrated records separate observations, unresolved hypotheses and trial evidence. Fixed library controls keep their original records. Full compatible cost/horizon utility remains open. |
+| Structural evaluation / adoption | Organization trial, ForestDevelopment promotion | Trained continuation survives rejected interventions; attempts are paid. Measured router direct widening is retired. Trial acceptance does not imply publication. |
+| Responsibility routing | core ResponsibilityRouter; ForestWorld adapter | Routes exposure and records demand-related observations. Pending outgoing trials are protected. Eligible-opportunity fairness and recurring responsibility discovery still need qualification. |
+| Consultation / transport | Directory, Exchange, Medium, EdgeAdapter | Transport and evidence independence are distinct from interpretation and learning. Directory remains an integration candidate; no forced relationship activation or retired-ID reuse was added. |
+| Retention / recall | DevelopmentalMemory and typed knowledge/competence owners | Versioned evidence remains with its owners. H4/recall evidence does not establish live qualification; one universal knowledge store is rejected. |
+| Lifecycle / persistence | Forest population, Lifecycle, Store recovery and existing Observatory cut | Existing checkpoint ownership remains. New need observations and research bindings use those snapshots, not a second recovery layer. Plain historical mirror counters are not lifetime neural experience. |
+| Concepts / inquiry / model selection | ConceptRefiner, inquiry/modelset owners | Existing capability mechanisms remain available; not all execute on the live path. The observation/reference heuristic is not proof of learned conceptual agenda formation. |
+| Plato's Key / DRCF | existing latent/semantic mechanisms; deferred DRCF framework | No central identity node, oscillator or consensus hub added. Existing experimental classification and negative evidence stand. |
+| Observatory | readouts/workbench and existing JavaScript views | Pure committed-state projections; new diagnostics display blocked and unmeasured states. Environment-specific adapters still contain logic to move into existing core owners in later O1 slices. |
+
+The preserved run's actual enabled/executing evidence remains doc 154's dated
+capture. An opt-in composed test does not silently upgrade that run's status.
+Remaining experimental controls, rejected directions and compatibility paths
+remain in the inventory until their named parity/qualification removal gates
+are met; they are not bulk-deleted based on superficial code similarity.
+
 ## I1 design and boundaries
 
 ADR 0030 retires the measured-profile direct widening branch after regression
@@ -131,3 +168,33 @@ preserved in the original checkout and are outside this artifact's evidence.
 The first two consolidation commits are already on main (4da1828, 4a08316).
 Merging the remaining diagnostics requires reconciliation with the other active
 writer, not overwriting or staging that writer's uncommitted files.
+
+## Combined consolidation verification
+
+Artifact: `0c6c89266f15b119edc9d523e3613cc98d157c7a` on
+`codex/integrated-development`. Python source, shipped JavaScript and tests
+remained unchanged throughout the deciding run; subsequent edits are this
+evidence record and reconciliation of stale architecture prose.
+
+With the existing project environment and `PYTHONPATH` explicitly selecting
+this worktree's `src` and repository root:
+
+```text
+Z:\brainos\.venv\Scripts\python.exe -m unittest discover -s tests -q
+Ran 1199 tests in 748.436s
+OK
+exit 0
+```
+
+Log: `results/consolidation-full-suite.log` inside this worktree. No skipped
+tests or import failures are reported. ResourceWarnings for socket/file cleanup
+remain visible; this scope does not claim those warnings were repaired.
+Ruff and diff checks pass. The suite includes the existing recovery/concurrency,
+ownership, semantic contract and architecture checks plus the new integration
+and UI regressions. Test success establishes this engineering artifact, not
+O1-O4 scientific qualification, physical-compute accuracy or layer-two neural
+compatibility. That second agent's changing source is outside this artifact.
+
+The operator stopped `py demo/observatory_server.py` during verification. It
+was left stopped; its saved state was not reset or migrated. Restart and
+cognitive-profile activation remain separate from these source commits.
