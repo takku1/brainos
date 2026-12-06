@@ -289,6 +289,7 @@ class ResearchService:
         self._lp_max = 1e-9
         self.invalidations = []
         self.history = []
+        self.activities = None  # trusted composition; never checkpoint Python owners
 
     # ---------------- governance ----------------
     def snapshot_state(self):
@@ -354,6 +355,87 @@ class ResearchService:
         return c * self.aggregate(gains) - cost - maint
 
     # ---------------- requests ----------------
+    def request_for_objective(self, requester, key, domain, expected_gain, cycle,
+                              *, objective, revision, direction='reactive', intention=None):
+        """Adopt exact-revision research through existing Activities and queue.
+
+        Queue admission has no acquisition effects. A cached answer uses the
+        existing governed retrieval path outside rollbackable admission work.
+        """
+        owner = self.activities
+        if (owner is None or owner.store is not self.store
+                or owner.runtime.principal != self.principal):
+            raise Refused('scoped Activities owner required for objective research')
+        with self.store.mutex:
+            goal = owner.objective_ready(objective, revision)
+            if (requester not in owner.runtime.scheduler.cells
+                    or (goal['participants'] and requester not in goal['participants'])):
+                raise Refused('available responsible research participant required')
+            binding = dict(objective=objective, revision=revision,
+                           intention=intention or 'research:' + digest([key, requester, objective, revision]))
+            if key in self.queue and self.queue[key]['domain'] != domain:
+                raise Refused('objective research question domain mismatch')
+            previous = self.queue.get(key, {}).get('objective_bindings', {}).get(requester)
+            if previous is not None:
+                if previous != binding:
+                    raise Refused('research waiter already has a different objective commitment')
+                return dict(status='coalesced', key=key, intention=binding['intention'])
+            cached = (self.kb.lookup(key, require_verified=True) if self.require_verified
+                      else self.kb.lookup(key))
+            if cached is not None:
+                if self.store.db.in_transaction:
+                    raise Refused('paid retrieval must be outside objective admission transaction')
+                return self.request(requester, key, domain, expected_gain, cycle, direction)
+            saved = self.snapshot_state()
+            try:
+                with self.store.transaction():
+                    ticket = self.request(requester, key, domain, expected_gain, cycle, direction)
+                    if ticket['status'] in {'queued', 'coalesced'}:
+                        existing = self.store.find('activity-intention', id=binding['intention'])
+                        if existing:
+                            committed = owner._get('intention', binding['intention'])
+                            if (committed.get('objective'), committed.get('objective_revision')) != (objective, revision):
+                                raise Refused('research intention revision mismatch')
+                        else:
+                            owner.intention(binding['intention'], purpose=goal['purpose'],
+                                resolution=goal['criteria'], objective=objective,
+                                objective_revision=revision)
+                        self.queue[key].setdefault('objective_bindings', {})[requester] = binding
+                        ticket['intention'] = binding['intention']
+                    return ticket
+            except BaseException:
+                self.restore_state(saved)
+                raise
+
+    def _revalidate_objective_waiters(self, question, cycle):
+        bindings = question.get('objective_bindings') or {}
+        if not bindings:
+            return
+        owner = self.activities
+        if owner is None or owner.store is not self.store:
+            raise Refused('objective research requires its restored Activities owner')
+        waiters, gains = [], []
+        with self.store.mutex:
+            for waiter, gain in zip(question['waiters'], question['gains']):
+                binding = bindings.get(waiter)
+                try:
+                    if binding:
+                        goal = owner.objective_ready(binding['objective'], binding['revision'])
+                        commitment = owner._get('intention', binding['intention'])
+                        if ((commitment.get('objective'), commitment.get('objective_revision'))
+                                != (binding['objective'], binding['revision'])
+                                or waiter not in owner.runtime.scheduler.cells
+                                or (goal['participants'] and waiter not in goal['participants'])):
+                            raise Refused('research commitment or participant changed')
+                except Refused as exc:
+                    self.store.event('research-waiter-invalidated', key=question['key'],
+                        requester=waiter, objective=binding['objective'], cycle=cycle, reason=str(exc))
+                    bindings.pop(waiter, None)
+                    continue
+                waiters.append(waiter)
+                gains.append(gain)
+            question.update(waiters=waiters, gains=gains)
+
     def request(self, requester, key, domain, expected_gain, cycle,
                 direction="reactive"):
         """Ask a question. Returns a ticket: answered (payload from
@@ -432,6 +514,12 @@ class ResearchService:
         {delivered: [(requester, key, payload)], notifications:
         [(subscriber, domain, kind)], served, capacity}."""
         cap = self._effective_capacity()
+        for key, question in list(self.queue.items()):
+            self._revalidate_objective_waiters(question, cycle)
+            if not question['waiters']:
+                del self.queue[key]
+                self.store.event('research-terminal', key=key, cycle=cycle,
+                                 status='invalidated', reason='no current objective commitments')
         memo = {}
         for q in self.queue.values():
             if any(gain is None for gain in q['gains']) and (
@@ -494,13 +582,18 @@ class ResearchService:
                 self.store.event("research-rejected", key=key,
                                  domain=dom, cycle=cycle)
                 continue
-            self.kb.consolidate(key, dom, payload, source=slot,
-                                cycle=cycle, confidence=conf,
-                                verified=verified)
-            self.completed += 1
-            self.latency.append(cycle - q["asked"])
-            for w in q["waiters"]:
-                delivered.append((w, key, payload))
+            with self.store.mutex:
+                self._revalidate_objective_waiters(q, cycle)
+                if not q['waiters']:
+                    self.store.event('research-terminal', key=key, cycle=cycle,
+                                     status='invalidated', reason='objectives changed during acquisition')
+                    continue
+                self.kb.consolidate(key, dom, payload, source=slot,
+                                    cycle=cycle, confidence=conf, verified=verified)
+                self.completed += 1
+                self.latency.append(cycle - q["asked"])
+                for w in q["waiters"]:
+                    delivered.append((w, key, payload))
             for s in sorted(self.subscribers.get(dom, ())):
                 if s not in q["waiters"]:
                     notes.append((s, dom, "knowledge-updated"))

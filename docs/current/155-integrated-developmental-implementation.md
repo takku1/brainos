@@ -46,6 +46,24 @@ authorization, a verified committed checkpoint and rollback target, then checks
 of run identity, conservation, pending terminal progress and loaded behavior.
 No restart or experimental activation is authorized merely by this ledger.
 
+## I2 admission and revision contract
+
+Extend ResearchService with objective-bound admission using its existing queue
+and Activities' exact goal revision/intention records. Admission must roll back
+queue policy state if intention creation fails. Before acquisition and before
+publication, revalidate each bound waiter separately; one obsolete objective
+must not cancel a coalesced valid waiter. Old unbound validation research keeps
+its existing semantics. Rebind the Activities owner when reconstructing the
+existing FrameworkServices composition, never persist Python owner objects.
+
+The domain adapter must transact objective creation, queued request, descriptor
+and its checkpointed policy state together, restoring in-memory owners on
+failure. Paid retrieval must not run inside a rollbackable admission transaction.
+Cached retrieval remains an explicit governed operation. Resolving an objective
+must obey its hard prerequisites just as pursuing it does (doc 151); a matching
+outcome string cannot bypass blocked dependencies. These are extensions of ADR
+0028, not a new objective controller or research service.
+
 ## I1 executed result
 
 Measured operation now enables the integrated record path in DevelopmentLoop;
@@ -63,3 +81,23 @@ new regressions that failed before implementation. Ruff and diff checks pass.
 No live deployment or full lifetime utility qualification is claimed. Current
 trial screening still uses independent diagnostic loss against trained
 continuation; full-cost purpose/horizon net value is explicitly unknown.
+
+## I2 executed result
+
+ResearchService now admits objective-bound questions through the existing
+Activities owner, adopts exact-revision intentions and checkpoints bindings in
+its existing queue state. Waiters are individually revalidated before paid
+acquisition and publication. Stale waiters terminate without cancelling a valid
+coalesced requester; spent acquisition remains charged if all commitments become
+stale during work. Retries preserve one commitment. Cached retrieval is refused
+inside rollbackable admission transactions and remains governed outside them.
+
+The domain adapter transacts objective admission, descriptors and saved policy
+state, restoring its in-memory owners on failure. It no longer separately
+queues research before adoption. Goal resolution now checks hard prerequisites.
+The composed live-domain, epistemic, temporal, Activities, objective and
+architecture bundle passes 82 tests; the final core bundle passes 17 tests,
+including added cached-retrieval/idempotent-restore cases. Ruff passes.
+The existing subprocess entry check serves the original UI in isolated state.
+No live historical run was changed. This improves O1 integration, not autonomous
+agenda/value qualification or O2-O4 scientific acceptance.

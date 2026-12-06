@@ -84,6 +84,7 @@ class FrameworkServices:
                 read_only=('summarize-validation',))
         else:
             self.activities = engine.runtime.open_activities(handlers)
+        self.research.activities = self.activities
         self.analysis_intention = 'framework:' + engine.runtime.budget_id
         # Communication Rev2 (docs 101-103): research deliveries travel as
         # governed epistemic messages with kernel-derived lineage. Cell

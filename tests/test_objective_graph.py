@@ -104,6 +104,15 @@ class ObjectiveGraphTest(unittest.TestCase):
         self.assertEqual(self.a._get('objective', 'parent'), revised)
         self.assertEqual(self.a._get('objective', 'dependency'), dependency)
 
+    def test_resolution_cannot_bypass_unresolved_prerequisite(self):
+        goal, dependency = self.goal('parent'), self.goal('dependency')
+        self.a.objective_relation('parent', 'requires', dependency['id'],
+            evidence=self.evidence, reason='independent prerequisite')
+        with self.assertRaisesRegex(Refused, 'prerequisite'):
+            self.revise(goal, state='resolved', outcome=dict(
+                criterion=goal['criteria'], satisfied=True, evaluator='probe'))
+        self.assertEqual(self.a._get('objective', 'parent'), goal)
+
     def test_revision_stops_queued_work_and_does_not_infer_adoption(self):
         g = self.goal('investigate')
         self.assertFalse(self.a.snapshot()['intention'])

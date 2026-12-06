@@ -35,6 +35,12 @@ distinguish need/hypotheses/opportunities/outcomes and refusal stages. Forty-six
 focused checks pass. Legacy controls remain distinct. This is implemented and
 tested in isolated state, not deployed or scientifically qualified.
 
+I2 now connects objective-bound research admission and intention adoption through
+ResearchService/Activities, fences each coalesced waiter independently, and
+prevents goal resolution from bypassing prerequisites. Domain admission rolls
+back objective/queue/descriptor state together on failure. The composed
+82-test bundle and final 17-test core bundle pass (overlapping scopes; doc 155).
+
 Post-reboot audit (2026-12-05):
 [154](current/154-post-reboot-developmental-audit.md) verifies continued run
 identity, balanced training accounting and the corrected live health label.

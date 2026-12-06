@@ -10,6 +10,8 @@ import socket
 import subprocess
 import time
 import urllib.request
+from unittest.mock import patch
+from brainos.kernel.contracts import Refused
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'demo'), str(ROOT / 'src')]
@@ -18,6 +20,19 @@ from brainos.cognition.epistemic import KnowledgeBase
 
 
 class LiveDomainLearningTest(unittest.TestCase):
+    def test_refused_queue_admission_leaves_no_orphan_objective(self):
+        learning = self.engine.framework.domain_learning
+        state = deepcopy(learning.state)
+        descriptors = deepcopy(self.engine.framework.descriptors)
+        before = self.engine.framework.activities.objective_graph()
+        with patch.object(self.engine.framework.research, 'request',
+                          side_effect=Refused('test admission refusal')):
+            with self.assertRaisesRegex(Refused, 'test admission'):
+                learning.request(24)
+        self.assertEqual(learning.state, state)
+        self.assertEqual(self.engine.framework.descriptors, descriptors)
+        self.assertEqual(self.engine.framework.activities.objective_graph(), before)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

@@ -189,15 +189,27 @@ class DomainLearning:
                     evidence=provenance['receipt'], parent=provenance['parent'],
                     pressure=provenance.get('pressure') or ('relational' if provenance['parent'] else 'epistemic'),
                     expected_gain=None, cycle=cycle, cost=10)
-        self._commit_objective(goal)
-        self.framework.descriptors[key] = goal
-        ticket = self.framework.research.request(requester, key, 'domain:' + component,
-                                                None, cycle, direction='exploratory')
-        if not any(g['key'] == key for g in self.state['goals']):
-            self.state['goals'].append(goal)
-        self.state['last_request'] = cycle
-        self.state['blocked'] = None
-        self.save()
+        saved_state = deepcopy(self.state)
+        saved_descriptors = deepcopy(self.framework.descriptors)
+        saved_research = self.framework.research.snapshot_state()
+        try:
+            with self.host.store.transaction():
+                objective = self._commit_objective(goal)
+                ticket = self.framework.research.request_for_objective(
+                    requester, key, 'domain:' + component, None, cycle,
+                    objective=key, revision=objective['revision'],
+                    direction='exploratory', intention=key)
+                self.framework.descriptors[key] = goal
+                if not any(g['key'] == key for g in self.state['goals']):
+                    self.state['goals'].append(goal)
+                self.state['last_request'] = cycle
+                self.state['blocked'] = None
+                self.save()
+        except BaseException:
+            self.state = saved_state
+            self.framework.descriptors = saved_descriptors
+            self.framework.research.restore_state(saved_research)
+            raise
         return ticket
 
     def investigate(self, key, descriptor):

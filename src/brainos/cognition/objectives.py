@@ -85,6 +85,7 @@ class ObjectiveRecords:
                 self._objective_purpose(goal)
             refs = self._objective_evidence(evidence)
             if target == 'resolved':
+                self._objective_prerequisites(goal)
                 if (not isinstance(outcome, dict) or set(outcome) != {'criterion', 'satisfied', 'evaluator'}
                         or outcome['criterion'] != goal['criteria'] or outcome['satisfied'] is not True
                         or not isinstance(outcome['evaluator'], str) or not outcome['evaluator']):
@@ -158,6 +159,11 @@ class ObjectiveRecords:
         self._objective_purpose(goal)
         if goal['revision'] != revision or goal['state'] != 'active':
             raise Refused('objective is stale or inactive')
+        self._objective_prerequisites(goal)
+        return goal
+
+    def _objective_prerequisites(self, goal):
+        key, revision = goal['id'], goal['revision']
         requirements = {}
         for r in self._records('objective-relation'):
             if r['source'] == key and r['relation'] == 'requires':
@@ -172,7 +178,6 @@ class ObjectiveRecords:
             if ((revision, dependency['revision']) not in versions
                     or dependency['state'] != 'resolved'):
                 raise Refused('objective prerequisite unresolved or stale')
-        return goal
 
     def decompose_objective(self, parent, expected_revision, children, *, evidence, reason):
         """Atomic refinement; child specs use objective()'s named fields."""
